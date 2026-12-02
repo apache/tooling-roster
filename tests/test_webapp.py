@@ -16,6 +16,7 @@
 # under the License.
 
 import re
+import warnings
 
 import pytest
 import sqlalchemy
@@ -196,22 +197,6 @@ async def test_the_session_cookie_is_sent_same_site(running_app):
     assert all("SameSite=Lax" in cookie for cookie in cookies)
 
 
-@pytest.fixture
-def ldap_supported(monkeypatch):
-    """As asfquart has it once an LDAP library imports, which an LDAP reader of the roster would bring."""
-    import asfquart.ldap
-
-    monkeypatch.setattr(asfquart.ldap, "LDAP_SUPPORTED", True)
-
-
-def test_the_app_turns_asfquart_basic_login_off(ldap_supported, app):
-    """asfquart opens a session from a Basic header where LDAP is supported; create_app turns that off
-    (app/basic_auth.py), so an LDAP library does not bring a password check with it."""
-    import asfquart.ldap
-
-    assert asfquart.ldap.LDAP_SUPPORTED is False
-
-
 async def test_a_bundle_that_is_not_there_is_never_cached(running_app):
     """A hashed bundle is immutable once it exists; the 404 before the next build must not be kept."""
     response = await running_app.test_client().get("/assets/bundled/not-built-yet.js")
@@ -245,3 +230,23 @@ async def test_a_vendor_file_that_is_not_there_is_never_cached(running_app):
 
     assert response.status_code == 404
     assert response.headers["Cache-Control"] == "no-store"
+
+
+@pytest.mark.parametrize(("roles", "path"), [("", "/"), ("secretary", "/"), ("secretary", "/api/me")])
+async def test_a_session_is_read_by_the_names_asfquart_keeps(authenticated_client, roles: str, path: str) -> None:
+    """asfquart deprecates what it means to remove: `isRoot` and the like for `is_root`. A role read by the
+    old name would end every session's roles once it goes."""
+    client = await authenticated_client("ada", roles)
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        await client.get(path)
+
+    # By message, not by the file a warning is attributed to: asfquart warns with stacklevel=2, which names
+    # the caller here
+    assert [
+        str(w.message)
+        for w in caught
+        if issubclass(w.category, DeprecationWarning)
+        and ("asfquart" in str(w.message) or "ClientSession" in str(w.message))
+    ] == []

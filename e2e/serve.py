@@ -59,8 +59,10 @@ def main(config_path: str = "e2e/e2e-config.yaml") -> None:
 
     application = app.webapp.create_app(str(REPO_ROOT), config_path, development=True)
     # The e2e server runs over plain HTTP, so the session cookie must not be
-    # marked Secure (a Secure cookie is never sent back over HTTP).
+    # marked Secure (a Secure cookie is never sent back over HTTP), and so cannot carry the
+    # `__Host-` prefix asfquart gives its name, which a browser refuses without Secure.
     application.config["SESSION_COOKIE_SECURE"] = False
+    application.config["SESSION_COOKIE_NAME"] = "session"
 
     server_config = app.config.get().server
     application.run(
