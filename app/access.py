@@ -34,6 +34,7 @@ from typing import TYPE_CHECKING, Any
 import asfquart.session
 import quart
 from asfquart.auth import AuthenticationFailed, Requirements
+from asfquart.base import ASFQuartException
 
 from app import config
 from app.models.role import Role
@@ -76,7 +77,7 @@ def roles_of(client_session: asfquart.session.ClientSession) -> frozenset[Role]:
     if uid in configured.secretary:
         roles.add(Role.SECRETARY)
     # Tooling maintains the instance, as in BAT; infra-root may too.
-    if client_session.isRoot or "tooling" in (client_session.committees or []):
+    if client_session.is_root or "tooling" in (client_session.committees or []):
         roles.add(Role.ADMIN)
 
     if e2e_enabled():
@@ -90,8 +91,16 @@ def roles_of(client_session: asfquart.session.ClientSession) -> frozenset[Role]:
 
 
 async def current_user() -> User | None:
-    client_session = await asfquart.session.read()
-    if client_session is None:
+    try:
+        client_session = await asfquart.session.read()
+    except ASFQuartException as ex:
+        # A 401 is credentials asfquart takes no login by - a Basic header, since asfquart 0.2 leaves Basic
+        # off - and is somebody not signed in
+        if ex.errorcode != 401:
+            raise
+        return None
+    # The roster keeps no server-side session store, so what is read is a ClientSession or nothing
+    if not isinstance(client_session, asfquart.session.ClientSession):
         return None
     return User(
         uid=str(client_session.uid),
