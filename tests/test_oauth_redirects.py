@@ -46,7 +46,7 @@ TARGETS = [
     ("/auth", "/"),
     ("/x/../auth", "/"),
     ("/documentation", "/documentation"),
-    # a query of more than one parameter, which asfquart 0.2 quotes in the login redirect of a signed-out reader
+    # a query of more than one parameter, which must come back whole after the login
     ("/admin/data?page_size=2&offset=1", "/admin/data?page_size=2&offset=1"),
 ]
 

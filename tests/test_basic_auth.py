@@ -74,3 +74,5 @@ async def test_another_authorization_scheme_is_read_signed_out(
     response = await running_app.test_client().get(path, headers={"Authorization": scheme})
 
     assert response.status_code == status, await response.get_data(as_text=True)
+    if status == 200:
+        assert "/auth?login=/" in await response.get_data(as_text=True), "offered a sign-in"
