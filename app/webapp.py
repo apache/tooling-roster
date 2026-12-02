@@ -28,7 +28,7 @@ import asfquart.base as base
 import asfquart.generics
 import quart_schema
 
-from app import access, db, security_headers
+from app import access, db, oauth_endpoint, security_headers
 
 if TYPE_CHECKING:
     from app.config import AppConfig
@@ -121,6 +121,7 @@ def create_app(
         token_file = str((app_config.base.state_dir_path / "apptoken.txt").absolute())
 
     quart_app = asfquart.construct("roster", app_dir, cfg_file, token_file)
+    oauth_endpoint.install(quart_app)
 
     # asfquart defaults the session cookie to SameSite=Strict, which makes the browser withhold
     # an existing, valid session cookie whenever a link into the app is followed from another
