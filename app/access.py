@@ -94,9 +94,9 @@ async def current_user() -> User | None:
     try:
         client_session = await asfquart.session.read()
     except ASFQuartException as ex:
-        # A 401 is credentials asfquart takes no login by - a Basic header, since asfquart 0.2 leaves Basic
-        # off - and is somebody not signed in
-        if ex.errorcode != 401:
+        # Credentials asfquart takes no login by are somebody not signed in: a Basic header, since asfquart 0.2
+        # leaves Basic off, is a 401, and a scheme it has no login for at all is a 501
+        if ex.errorcode not in (401, 501):
             raise
         return None
     # The roster keeps no server-side session store, so what is read is a ClientSession or nothing

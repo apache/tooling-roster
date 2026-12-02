@@ -63,3 +63,14 @@ async def test_an_api_read_with_a_basic_header_is_refused(running_app, directory
 
     assert response.status_code == 401, await response.get_data(as_text=True)
     assert directory_accepts_any_login == [], "asfquart was asked to check the header at all"
+
+
+@pytest.mark.parametrize("scheme", ["Digest username=jorn", "Negotiate YWJj"])
+@pytest.mark.parametrize(("path", "status"), [("/", 200), ("/api/me", 401)])
+async def test_another_authorization_scheme_is_read_signed_out(
+    running_app, scheme: str, path: str, status: int
+) -> None:
+    """asfquart answers a scheme it has no login for with a 501, from the session read of every page."""
+    response = await running_app.test_client().get(path, headers={"Authorization": scheme})
+
+    assert response.status_code == status, await response.get_data(as_text=True)
