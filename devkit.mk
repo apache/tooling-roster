@@ -49,7 +49,7 @@ check-all:
 # as a `pre-push` prek hook; see CONTRIBUTING.md. CI runs it in the frontend job, beside the
 # vitest run that shares its yarn install.
 lint:
-	cd assets && yarn lint
+	@if [ -f assets/package.json ]; then cd assets && yarn lint; else echo "lint: no frontend (assets/package.json)"; fi
 
 # pytest runs across worker processes (pytest-xdist). Each worker pays the import of the
 # application and its own setup before it runs a test, so past about six of them that
@@ -93,10 +93,12 @@ test-python:
 		$(FAST_STAGE) record --junit state/fast-stage/junit.xml --status $$status; exit $$status
 	-$(FAST_STAGE) passed python
 
+# A repository with no frontend - a library - passes this half with nothing to run, so that `test` and the fast
+# stage's record of a whole green run still have both halves.
 test-frontend:
 	rm -f state/fast-stage/frontend.json
 	-$(FAST_STAGE) begin frontend
-	cd assets && yarn test
+	@if [ -f assets/package.json ]; then cd assets && yarn test; else echo "test-frontend: no frontend (assets/package.json)"; fi
 	-$(FAST_STAGE) passed frontend
 
 # The fast stage, for while you iterate: the tests most likely to catch a mistake in this change,
@@ -160,7 +162,7 @@ verify-fresh:
 # combines fine across xdist workers, but the numbers are what this target is
 # for, so it stays on the one code path that produces them unconditionally.
 test-coverage:
-	uv run pytest --cov=app --cov-report=term-missing --cov-report=html --cov-report=json
+	uv run pytest --cov=$(PACKAGE) --cov-report=term-missing --cov-report=html --cov-report=json
 
 # --- The quality ratchet -------------------------------------------------
 #
@@ -348,6 +350,9 @@ container-shell:
 MAKEFILE_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 # checkout-id.sh reads devkit.conf from the directory of the script that sources it: script_dir.
 SERVICE := $(shell sed -n 's/^DEVKIT_SERVICE=//p' $(MAKEFILE_DIR)/devkit.conf | head -n 1)
+# Where the repository's own Python code is, which coverage and the quality meters read: `app` unless devkit.conf
+# says otherwise, as a library under src/ does.
+PACKAGE := $(or $(shell sed -n 's/^DEVKIT_PACKAGE=//p' $(MAKEFILE_DIR)/devkit.conf | head -n 1),app)
 CHECKOUT_SUFFIX := $(shell script_dir=$(MAKEFILE_DIR)/scripts; . $(MAKEFILE_DIR)/scripts/checkout-id.sh && \
 	checkout_suffix "$(MAKEFILE_DIR)")
 KEEP_NAME ?= $(SERVICE)-keep$(CHECKOUT_SUFFIX)

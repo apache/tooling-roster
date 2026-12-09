@@ -47,6 +47,12 @@ if [ "${DEVKIT_NODE_INSTALL:-}" = "skip" ]; then
     exit 0
 fi
 
+# A repository with no frontend - a library - has nothing to install. Every container command
+# runs this, so failing on the missing directory would stop all of them.
+if [ ! -f "$assets/package.json" ]; then
+    exit 0
+fi
+
 fingerprint=$(
     cd "$assets" && git hash-object yarn.lock .yarnrc.yml package.json
 )
