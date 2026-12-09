@@ -152,6 +152,18 @@ def _assets() -> pathlib.Path:
     return TREE / "assets"
 
 
+def _source() -> str:
+    """Where the measured tree's own Python code is: `DEVKIT_PACKAGE` in its devkit.conf, as a library keeps it under
+    src/, or `app`. Read from the tree measured, not this checkout, so that a base and a branch are each measured
+    where their own code is."""
+    try:
+        lines = (TREE / "devkit.conf").read_text(encoding="utf-8").split("\n")
+    except OSError:
+        lines = []
+    named = [line.removeprefix("DEVKIT_PACKAGE=").strip() for line in lines if line.startswith("DEVKIT_PACKAGE=")]
+    return named[0] if named and named[0] else "app"
+
+
 def _sources(*names: str) -> list[str]:
     """The measured tree's top-level source paths, absolute.
 
@@ -203,7 +215,7 @@ def _ruff(codes: list[str], *, targets: list[str], config: list[str] | None = No
 def python_cyclomatic() -> dict[str, float]:
     return _ruff(
         ["C901", "PLR0911", "PLR0912", "PLR0913", "PLR0915"],
-        targets=_sources("app", "scripts", "server.py"),
+        targets=_sources(_source(), "scripts", "server.py"),
         config=[f"lint.mccabe.max-complexity={MAX_CYCLOMATIC}"],
     )
 
@@ -217,7 +229,7 @@ def python_cognitive() -> dict[str, float]:
     but it may not get one point worse.
     """
 
-    sources = _sources("app", "scripts", "server.py")
+    sources = _sources(_source(), "scripts", "server.py")
     if not sources:
         return {}
     output = _run(
@@ -251,7 +263,7 @@ def python_cognitive() -> dict[str, float]:
 def python_dead_code() -> dict[str, float]:
     """Code that costs reading and earns nothing: commented-out code and unused arguments."""
 
-    return _ruff(["ERA001", "ARG001", "ARG002", "ARG003"], targets=_sources("app", "scripts", "server.py"))
+    return _ruff(["ERA001", "ARG001", "ARG002", "ARG003"], targets=_sources(_source(), "scripts", "server.py"))
 
 
 def frontend_complexity() -> dict[str, float]:
@@ -334,7 +346,7 @@ def _source_files() -> list[pathlib.Path]:
 
     found = [TREE / "server.py"] if (TREE / "server.py").exists() else []
     for directory, patterns in (
-        (TREE / "app", ("*.py",)),
+        (TREE / _source(), ("*.py",)),
         (TREE / "scripts", ("*.py",)),
         (_assets() / "src", ("*.ts", "*.svelte")),
     ):
@@ -362,12 +374,14 @@ def file_length() -> dict[str, float]:
 
 
 def python_coverage() -> dict[str, float]:
-    """Line coverage of app/, from the report `pytest --cov-report=json` leaves behind."""
+    """Line coverage of the repository's own code (`_source`), from the report `pytest --cov-report=json` leaves
+    behind."""
 
     report = TREE / "coverage.json"
     if not report.exists():
         raise MeterError(
-            "no coverage.json - produce one with:\n  scripts/container.sh uv run pytest --cov=app --cov-report=json"
+            "no coverage.json - produce one with:\n"
+            f"  scripts/container.sh uv run pytest --cov={_source()} --cov-report=json"
         )
     totals = json.loads(report.read_text())["totals"]
     return {"line-percent": round(totals["percent_covered"], 2)}
@@ -404,7 +418,7 @@ METERS = [
     ),
     Meter(
         "python-coverage",
-        "line coverage of app/",
+        "line coverage of the repository's own code (DEVKIT_PACKAGE, app by default)",
         python_coverage,
         direction="up",
         needs_report="pytest --cov-report=json",
