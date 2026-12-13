@@ -125,6 +125,8 @@ async def test_an_admin_sees_the_server_status_and_the_data_browser(authenticate
     # Admin is told how many Secretaries there are, never who: the uid is the Secretary's own
     assert "1 configured" in text
     assert re.search(r"\bada\b", text) is None
+    # the sidebar reaches the data browser, and the page carries no second link to it
+    assert text.count('href="/admin/data"') == 1
 
     browser = await client.get("/admin/data")
     assert browser.status_code == 200
