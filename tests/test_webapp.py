@@ -36,7 +36,8 @@ async def test_home_offers_a_sign_in_to_somebody_signed_out(running_app):
 
     assert response.status_code == 200
     page = await response.get_data(as_text=True)
-    assert "/auth?login=/" in page
+    # the closing quote: a bare / with no query leaves no encoded "?" behind it
+    assert '/auth?login=/"' in page
     assert 'id="role-summary"' not in page
 
 

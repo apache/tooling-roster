@@ -8,5 +8,5 @@ and how many people hold each role.
 
 ## Data browser
 
-*Data browser*, below it in the sidebar, lists the tables an admin may browse, and
+*Data browser*, above it in the sidebar, lists the tables an admin may browse, and
 only the columns listed for each.
