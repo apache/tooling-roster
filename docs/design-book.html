@@ -261,6 +261,18 @@ p code, li code, td code {
 }
 .note strong { color: var(--ink); }
 
+/* ---------- standing notice specimen (section 14) ---------- */
+.devbanner {
+  border: 2px solid var(--stop); background: var(--tint-stop); border-radius: 4px;
+  padding: .8rem 1rem; font-size: 14px; color: var(--ink); max-width: 46rem;
+}
+.devbanner .act { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .45rem; }
+.devbanner label { font-size: 14px; }
+.devbanner select {
+  font: inherit; font-size: 13px; padding: .25rem .5rem; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 4px;
+}
+
 /* ---------- specimen plate ---------- */
 .plate {
   background: var(--plate); border: 1px solid var(--rule);
@@ -2013,7 +2025,7 @@ nav.rail .part-label:first-of-type { margin-top: 0; }
         <tr><td><strong>The mark</strong></td><td>A bat, on an 11:8 grid, filled with the four inks of the ASF feather (<code>#7C297D &rarr; #D22128 &rarr; #DD552C &rarr; #F79A23</code>). One wing is drawn and mirrored; wing, thumb claw, torso, head and ears all overlap, so the silhouette is one connected shape with nothing in it that depends on detail &mdash; the floor is 16&nbsp;px and it is still a bat with ears. 44&nbsp;px above the name, 28&nbsp;px in the rail (which carried no brand at all before it), 24&nbsp;px in the page head below <code>lg</code> and 20 below <code>sm</code>, where the sidebar is a drawer and the brand would otherwise be off screen with it. It is drawn rather than photographed, so each of those is a choice: what holds the sidebar's height constant when the rail closes is the box around the mark, not the mark being one size everywhere. On a navy roundel for square boxes: the favicon, where the Foundation's own icon used to make a BAT tab indistinguishable from every other apache.org page.</td></tr>
         <tr><td><strong>Status chip</strong></td><td>Icon + word + optional count. 12&nbsp;px, tinted ground, 3&nbsp;px radius. Never icon-only, never colour-only.</td></tr>
         <tr><td><strong>Tabs</strong></td><td>The agenda's nine panes. Underline-style, Label type. Note that every pane currently renders into the DOM at once &mdash; 141 chips exist on a page showing at most 66.</td></tr>
-        <tr><td><strong>Alert / notification</strong></td><td>Tinted ground, hairline in the same hue, icon + text. The websocket notification stack is a live region (&#167;17).</td></tr>
+        <tr><td><strong>Alert / notification</strong></td><td>Tinted ground, hairline in the same hue, icon + text. The websocket notification stack is a live region (&#167;17). One that stays on every page and is never dismissed is a standing notice (&#167;14).</td></tr>
         <tr><td><strong>Modal</strong></td><td>Title in Subsection type as an <code>&lt;h2&gt;</code> of the dialog, body at prose measure, actions bottom-right: destructive left, primary right. <kbd class="kbd">esc</kbd> always closes.</td></tr>
         <tr><td><strong>Switch</strong></td><td>Knob and label are one flex row, centred on each other, with the label in UI type so it matches the buttons beside it. The label does not flip with the state: it names the setting, the knob says which way it is set. Clickable. Must not retain focus after a click &mdash; Mousetrap ignores every binding while a form control is focused, so a sticky switch silently kills arrow-key traversal.</td></tr>
         <tr><td><strong>Presentation strip</strong></td><td>A row on the bottom edge, visible to anyone once a meeting is running, at every width. It carries who is presenting (a person, &#167;07 &mdash; not a chip: presenting is a fact about that row, never an exception), the current stop named in text and marked <em>go</em> with a play glyph, and a switch to follow. Below the medium breakpoint the name is clipped the way a chip word is (&#167;18): only the chair or the vice chair can hold the presentation, so it is the half of that row a reader can infer. The order itself is behind a disclosure on it, and opens upward into a capped, scrolling panel.</td></tr>
@@ -2169,6 +2181,64 @@ nav.rail .part-label:first-of-type { margin-top: 0; }
     runs after the response is sent, and Quart only logs what it throws. So success is confirmed
     when the change arrives back over the websocket &mdash; not when the POST resolves. Until
     then the row is in a busy state, not a saved one.
+  </div>
+
+  <h3>Standing notices</h3>
+  <p>
+    A notification is an event, and goes. A standing notice is a fact about the whole instance, so it
+    sits on every page and cannot be dismissed. It is the alert of &#167;12 on the loudest ground the
+    product has, and it is used for one thing so far: telling a reader that the instance in front of them
+    is not the real one.
+  </p>
+
+  <div class="plate plate--surface">
+    <div class="plate-label"><span>Dev banner, an admin acting as the Secretary</span><span class="rhs">tooling-secretary-records#40</span></div>
+    <div class="devbanner">
+      This instance is running in dev mode and is <strong>not</strong> connected to production data.
+      Do not enter real personal data here: an admin can act as the Secretary and read what is sent.
+      <div class="act">
+        <label for="spec-act-as">Act as</label>
+        <select id="spec-act-as"><option>Admin only</option><option selected>Secretary</option><option>Assistant Secretary</option><option>Secretarial team</option></select>
+        <button type="button" class="btn btn--secondary">Apply</button>
+      </div>
+      <div>Your own role is Admin. You are acting as <strong>Secretary</strong></div>
+    </div>
+  </div>
+
+  <div class="tbl-wrap">
+    <table class="spec">
+      <thead><tr><th>Part</th><th>Rule</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Where</strong></td><td>Above the page head, in the main column, on every page of an instance in dev mode. A production instance has none: it has nothing to say.</td></tr>
+        <tr><td><strong>Ground</strong></td><td>The red tint with a 2&nbsp;px red edge. Louder than any notification on purpose: the data under everything on the page is not the real thing.</td></tr>
+        <tr><td><strong>Words</strong></td><td>Two things, in plain sentences: that the instance is not connected to production data, and that real personal data is not to be entered, because an admin can act as the Secretary and read what is sent.</td></tr>
+        <tr><td><strong>Dismiss, print</strong></td><td>It cannot be dismissed. It does not print with the page (&#167;19).</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Act as</h3>
+  <p>
+    An instance in dev mode holds no real submissions, and an admin does not read the queue, so the one
+    way for an admin to test what a secretarial role sees is to act as it. The control lives in the dev
+    banner.
+  </p>
+  <div class="tbl-wrap">
+    <table class="spec">
+      <thead><tr><th>Part</th><th>Rule</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Who</strong></td><td>An admin, and nobody else. It is not drawn for anyone else, and the route that takes the choice does not exist outside dev mode.</td></tr>
+        <tr><td><strong>Control</strong></td><td>A label bound to a native select, and a button in the secondary style (&#167;12, &#167;13). The options are <em>Admin only</em>, then each role an admin may act as, and never Admin itself. A plain form post, so it needs no script, and the page it returns to is the one the admin was on.</td></tr>
+        <tr><td><strong>What it does</strong></td><td>The admin keeps the Admin role and acts as the chosen one besides, one at a time, so that what an admin is refused stays true to test. The choice belongs to the session. It ends with dev mode, and with the person being an admin.</td></tr>
+        <tr><td><strong>Said on every page</strong></td><td>While it is on, a second line in the banner: <em>Your own role is Admin. You are acting as</em> and the role. It is text, never hue alone, and a reader who is acting as another role sees it wherever they are.</td></tr>
+        <tr><td><strong>Why in the banner</strong></td><td>Nothing in the sidebar differs between a dev and a production instance, the choice sits beside the statement that makes it safe, and the banner is on every page already.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note">
+    <strong>Not a way to read production data.</strong> The control is for instances that hold none, which
+    the banner says in its first sentence. An instance with real submissions must not be in dev mode, and
+    an admin there does not read the queue.
   </div>
 
   <h3>Errors that are not notifications</h3>
