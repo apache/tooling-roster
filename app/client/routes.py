@@ -29,7 +29,7 @@ from asfquart import session as asf_session
 
 from app import access
 from app.access import require_role
-from app.models.role import EDITOR_ROLES, Role
+from app.models.role import DOCUMENTATION_ROLES, EDITOR_ROLES, Role
 
 from . import CLIENT
 
@@ -65,7 +65,8 @@ async def e2e_login(uid: str) -> werkzeug.wrappers.Response:
     asf_session.write(
         {
             "uid": uid,
-            "fullname": uid,
+            # not the uid, so that a page showing the reader's name is caught showing it
+            "fullname": f"Named {uid}",
             "email": f"{uid}@example.org",
             "isMember": True,
             "isChair": False,
@@ -119,7 +120,7 @@ def _render_markdown(key: str) -> str:
 
 
 @CLIENT.route("/documentation")
-@require_role(*EDITOR_ROLES, Role.ADMIN, to="read the documentation")
+@require_role(*DOCUMENTATION_ROLES, to="read the documentation")
 async def documentation() -> str:
     user = await access.user_or_abort()
     sections = [

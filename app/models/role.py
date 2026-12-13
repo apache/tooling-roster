@@ -31,3 +31,6 @@ EDITOR_ROLES: tuple[Role, ...] = (Role.SECRETARY,)
 """The roles that may see and change the roster: it holds personal data, so reading is theirs
 alone. Admin is not among them - Tooling maintains the instance, and does not read the roster.
 A stand-in until the roster's access rules are decided (apache/tooling-migration, target-architecture)."""
+
+DOCUMENTATION_ROLES: tuple[Role, ...] = (*EDITOR_ROLES, Role.ADMIN)
+"""Who may read the documentation page: the route asks it, and the sidebar asks it before offering the link."""

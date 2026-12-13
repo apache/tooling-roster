@@ -24,6 +24,37 @@
         })();
     </script>
     {% block stylesheets %}
+      {# The two faces www.apache.org serves, as BAT takes them (its layouts/base.html says why
+         at length): preloaded and promoted on arrival rather than linked as stylesheets, so a
+         host that hangs holds neither first paint nor the load event. Each link is promoted on
+         its own load and again on the page's, since a preload can finish before the listener is
+         attached. The noscript copy is for a browser that runs no script. #}
+      <link rel="preconnect" href="https://www.apache.org" />
+      <link rel="preload"
+            as="style"
+            data-asf-face
+            href="https://www.apache.org/css/Montserrat-300-600-800.css" />
+      <link rel="preload"
+            as="style"
+            data-asf-face
+            href="https://www.apache.org/css/OpenSans.css" />
+      <script nonce="{{ csp_nonce() }}">
+          document.querySelectorAll('link[rel="preload"][data-asf-face]').forEach(function(link) {
+              function promote() {
+                  if (link.rel === 'preload') {
+                      link.rel = 'stylesheet';
+                  }
+              }
+              link.addEventListener('load', promote);
+              addEventListener('load', promote);
+          });
+      </script>
+      <noscript>
+        <link rel="stylesheet"
+              href="https://www.apache.org/css/Montserrat-300-600-800.css" />
+        <link rel="stylesheet" href="https://www.apache.org/css/OpenSans.css" />
+      </noscript>
+      <meta name="theme-color" content="#28265e" />
       <link rel="stylesheet"
             href="{{ url_for('client.static', filename='vendor/css/bootstrap.min.css') }}" />
       <link rel="stylesheet"
@@ -35,35 +66,105 @@
     {% endblock stylesheets %}
   </head>
   <body>
-    <div class="roster-ribbon"></div>
-    <header class="roster-header">
-      <a class="roster-brand" href="{{ url_for('client.home') }}">Roster</a>
-      <nav aria-label="Main">
-        {% if current_user %}
-          {% if current_user.roles %}<a href="{{ url_for('client.documentation') }}">Documentation</a>{% endif %}
-          {% if current_user.has_role('admin') %}
-            <a href="{{ url_for('client.admin.server_status') }}">Server status</a>
-          {% endif %}
-          <a href="{{ url_for("oauth_endpoint") }}?logout=/">Sign out</a>
-        {% else %}
-          <a href="{{ url_for("oauth_endpoint") }}?login={{ request.path }}">Sign in</a>
-        {% endif %}
-      </nav>
-    </header>
-    {% if dev_mode %}
-      <div class="roster-dev-banner">
-        This instance is running in dev mode and is <strong>not</strong> connected to production data.
+    <div class="wrapper">
+      <div class="ribbon fixed-top"></div>
+      <div class="content d-flex">
+        {% include "includes/sidebar.html" %}
+
+        <div class="bat-backdrop"></div>
+        {# Below the large breakpoint the sidebar is a drawer, and its trigger shares the page
+           head's row, with the tool's glyph beside it: the sidebar that carries the name is off
+           screen there until asked for. #}
+        {% macro drawer_trigger() %}
+          <button type="button"
+                  class="bat-menu-btn d-lg-none"
+                  aria-label="Menu"
+                  aria-controls="app-sidebar"
+                  aria-expanded="false">
+            <i class="bi bi-list" aria-hidden="true"></i>
+          </button>
+          <a href="{{ url_for('client.home') }}"
+             class="bat-drawer-brand d-lg-none"
+             aria-label="Roster">
+            <i class="bi bi-diagram-3-fill" aria-hidden="true"></i>
+          </a>
+        {% endmacro %}
+        <div class="main-container flex-column flex-grow-1">
+          <main class="main-content">
+            {% if dev_mode %}
+              <div class="warning-banner mt-2 mb-2 p-2">
+                This instance is running in dev mode and is <strong>not</strong> connected to production data.
+              </div>
+            {% endif %}
+            <div class="bat-page-head d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+              <div class="d-flex align-items-center gap-2 min-w-0">
+                {{ drawer_trigger() }}
+                {# The page title is the document's one h1, at the h4 size: the level is the
+                   outline, the class the appearance. #}
+                <h1 class="h4 mb-0">
+                  {% block page_title %}
+                  {% endblock page_title %}
+                </h1>
+              </div>
+              {% block page_subtitle %}
+              {% endblock page_subtitle %}
+            </div>
+            {% block content %}
+            {% endblock content %}
+          </main>
+          {% include "includes/footer.html" %}
+
+        </div>
       </div>
-    {% endif %}
-    <main class="roster-main">
-      <h1 class="h4 mb-4">
-        {% block page_title %}
-        {% endblock page_title %}
-      </h1>
-      {% block content %}
-      {% endblock content %}
-    </main>
+    </div>
     {% block javascripts %}
+      {# Listeners rather than onclick attributes, which the Content Security Policy does not run.
+         At large widths the sidebar narrows to icons, and that choice is remembered in a cookie the
+         sidebar reads; below it the sidebar is a drawer, which is a moment rather than a preference. #}
+      <script nonce="{{ csp_nonce() }}">
+          (function() {
+              const menu = document.querySelector('.bat-menu-btn');
+
+              // Opening moves focus to the drawer's first link, and closing returns it to the
+              // button that opened it, so a keyboard is never left behind the drawer. The closed
+              // drawer is out of the tab order through its CSS (visibility).
+              function setDrawer(open) {
+                  if (document.body.classList.contains('bat-drawer-open') === open) {
+                      return;
+                  }
+                  document.body.classList.toggle('bat-drawer-open', open);
+                  menu?.setAttribute('aria-expanded', String(open));
+                  if (open) {
+                      document.querySelector('.sidebar .sidebar-link')?.focus();
+                  } else if (menu?.checkVisibility()) {
+                      menu.focus();
+                  }
+              }
+
+              document.querySelector('.sidebar .toggle-btn')?.addEventListener('click', function(event) {
+                  const collapsed = document.querySelector('.sidebar').classList.toggle('collapsed');
+                  event.currentTarget.setAttribute('aria-label', collapsed ? 'Widen the sidebar' : 'Narrow the sidebar');
+                  document.cookie = 'sidebar=' + (collapsed ? 'collapsed' : 'visible') + '; path=/; SameSite=Lax';
+              });
+              // a page the browser restores from its cache would otherwise come back with the drawer open
+              document.querySelectorAll('.sidebar a').forEach(function(link) {
+                  link.addEventListener('click', function() {
+                      setDrawer(false);
+                  });
+              });
+              document.querySelector('.bat-backdrop')?.addEventListener('click', function() {
+                  setDrawer(false);
+              });
+              menu?.addEventListener('click', function() {
+                  setDrawer(!document.body.classList.contains('bat-drawer-open'));
+              });
+              document.addEventListener('keydown', function(event) {
+                  if (event.key === 'Escape') {
+                      setDrawer(false);
+                  }
+              });
+          })();
+      </script>
       {% if svelte_page is defined %}
         <script type="module" src="{{ asset('js/pages/' + svelte_page + '.ts') }}"></script>
       {% endif %}

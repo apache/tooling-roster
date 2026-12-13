@@ -1,11 +1,15 @@
-/* The design tokens are BAT's, copied from apache/tooling-agenda's assets/src/css/app.css
-   with docs/design-book.html: this tool follows that book, and the `--bat-*` names are the
-   book's own. Change a token there first. */
+/* The design tokens, the page frame, the Bootstrap bridge and the chips are BAT's, copied
+   from apache/tooling-agenda's assets/src/css/app.css with docs/design-book.html: this tool
+   follows that book, and the `--bat-*` and `.bat-*` names are the book's own. Change a token
+   there first. */
 
 /* Design tokens. Every colour, size, spacing step and duration resolves to one of
    these; docs/design-book.html says what each is for. Named for meaning rather than
    appearance, so a value can change without its uses becoming wrong. */
 :root {
+  --sidebar-width: 230px;
+  --sidebar-width-collapsed: 55px;
+
   /* Brand: the custom properties www.apache.org declares in its own :root. */
   --bat-navy: #28265e;
   --bat-purple: #7c297d;
@@ -281,52 +285,753 @@ h3,
 h4,
 h5,
 h6,
-.card-header {
+.card-header,
+.bat-chip {
   font-family: 'Montserrat', var(--bs-font-sans-serif);
 }
 
-/* The page frame: the brand ribbon, a header naming the tool, and a single column. The
-   sidebar BAT has arrives when there is more than one page worth navigating to. */
-.roster-ribbon {
-  height: 4px;
-  background: linear-gradient(90deg, var(--bat-navy), var(--bat-purple), var(--bat-red), var(--bat-orange));
+/* A bare URL has no break opportunity, so it would set its container's minimum width and
+   push the page sideways; `anywhere` breaks only where it cannot fit. */
+a {
+  overflow-wrap: anywhere;
 }
 
-.roster-header {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--bat-space-2) var(--bat-space-4);
-  align-items: baseline;
-  justify-content: space-between;
-  padding: var(--bat-space-3) var(--bat-space-4);
-  border-bottom: 1px solid var(--bat-rule);
-  background: var(--bat-surface);
-}
-
-.roster-header .roster-brand {
-  font-family: 'Montserrat', var(--bs-font-sans-serif);
-  font-size: var(--bat-text-section);
+h1,
+h2,
+h3 {
   font-weight: 600;
-  color: var(--bat-ink);
-  text-decoration: none;
 }
 
-.roster-header nav {
+h1,
+.h1 {
+  font-size: var(--bat-text-display);
+  margin-bottom: 1.5rem;
+}
+
+h2,
+.h2 {
+  font-size: var(--bat-text-section);
+}
+
+h3,
+.h3,
+h4,
+.h4,
+h5,
+.h5,
+h6,
+.h6 {
+  font-size: var(--bat-text-sub);
+}
+
+/* Bootstrap's size utilities resolve to the scale rather than to its own six steps. */
+.fs-1 {
+  font-size: var(--bat-text-display) !important;
+}
+
+.fs-2,
+.fs-3 {
+  font-size: var(--bat-text-section) !important;
+}
+
+.fs-4,
+.fs-5,
+.fs-6 {
+  font-size: var(--bat-text-sub) !important;
+}
+
+.small,
+small {
+  font-size: var(--bat-text-ui);
+}
+
+table th {
+  text-align: left;
+}
+
+/* overflow-wrap rather than break-all, which splits names mid-letter: a cell breaks a word
+   only where it cannot fit, such as a long dn. */
+table td {
+  overflow-wrap: anywhere;
+}
+
+/* Wide content scrolls inside its own container, so the page body never scrolls sideways. */
+.table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+summary {
+  cursor: pointer;
+}
+
+/* ---------------------------------------------------------------------------
+   The page frame, as BAT has it: the ribbon, a sidebar that narrows to a rail of
+   icons at large widths and is a drawer below them, the page head, and the footer.
+   --------------------------------------------------------------------------- */
+.wrapper {
+  min-height: 100vh;
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--bat-space-4);
-  font-size: var(--bat-text-ui);
+  flex-direction: column;
 }
 
-.roster-main {
-  max-width: 60rem;
-  margin: 0 auto;
-  padding: var(--bat-space-6) var(--bat-space-4);
+.ribbon {
+  height: 8px;
+  background: linear-gradient(90deg, #282661 0%, #662f8f 20%, #9e2165 40%, #cb2138 60%, #ea7826 80%, #f7ae18 100%);
 }
 
-.roster-dev-banner {
-  padding: var(--bat-space-2) var(--bat-space-4);
+.content {
+  flex: 1;
+  display: flex;
+}
+
+.main-container {
+  background-color: var(--bat-paper);
+  min-height: 100vh;
+  padding: 10px;
+  transition: margin-left var(--bat-move) var(--bat-ease);
+  z-index: 1;
+
+  /* a flex item of .content: without this, wide unbroken content deep inside would make
+     the column, and so the page, wider than the viewport */
+  min-width: 0;
+}
+
+.main-content {
+  padding: 0.5rem;
+}
+
+/* Louder than any notice on purpose: the data under everything on the page is not the
+   real thing. */
+.warning-banner {
+  border: 2px solid var(--bat-missing);
+  background: var(--bat-tint-missing);
+  padding: 1rem;
+  margin: 0 0 2rem;
+  border-radius: 4px;
+}
+
+footer {
+  padding: 1rem;
+  background-color: var(--bat-plate);
   font-size: var(--bat-text-ui);
+  margin: 2rem;
+  color: var(--bat-muted);
+  border-radius: 0.5rem;
+  border: 2px solid var(--bat-rule);
+  text-align: center;
+}
+
+footer a,
+footer a:visited {
+  color: var(--bat-navy);
+}
+
+footer p {
+  margin-bottom: 0;
+}
+
+/* Below the large breakpoint the sidebar is a drawer: full width for its labels, off
+   screen until asked for, and reached from the menu button in the page head. Closed, it is
+   hidden as well as moved, once it has slid out, so its links are not stops for a keyboard
+   that cannot see them. The rail is a large-screen choice and does not reach the drawer:
+   every rule that narrows the sidebar is in the large-breakpoint block below. */
+.sidebar {
+  width: var(--sidebar-width);
+  height: 100vh;
+  background-color: var(--bat-plate);
+  border-right: 1px solid var(--bat-rule);
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition:
+    transform var(--bat-move) var(--bat-ease),
+    width var(--bat-move) var(--bat-ease),
+    visibility 0s linear var(--bat-move);
+  z-index: 1045;
+}
+
+body.bat-drawer-open .sidebar {
+  transform: none;
+  visibility: visible;
+  transition-delay: 0s;
+  box-shadow: 0 0 2rem rgb(0 0 0 / 25%);
+}
+
+/* The drawer covers the page rather than standing beside it, so the column starts at the
+   edge; on a phone the frame's own padding goes too. */
+@media (width < 768px) {
+  .main-container {
+    padding: 0;
+  }
+}
+
+/* The trigger sits in the page head, so the head stays reachable while a long page
+   scrolls, where the sidebar is a drawer. */
+@media (width < 992px) {
+  .bat-page-head {
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    background: var(--bat-surface);
+  }
+}
+
+/* On a phone the head is one row, and the title gives way rather than wrapping. */
+@media (width < 768px) {
+  .bat-page-head {
+    flex-wrap: nowrap !important;
+  }
+}
+
+.bat-page-head > * {
+  min-width: 0;
+}
+
+.bat-page-head h1 {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bat-menu-btn {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--bat-surface);
+  border: 1px solid var(--bat-rule);
+  border-radius: var(--bat-radius-sm);
+  color: var(--bat-ink);
+}
+
+.bat-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgb(23 22 31 / 40%);
+  z-index: 1040;
+  display: none;
+}
+
+body.bat-drawer-open .bat-backdrop {
+  display: block;
+}
+
+/* One height at both sidebar widths, so the nav below does not move when the rail closes. */
+.sidebar-logo {
+  transition: opacity var(--bat-quick) var(--bat-ease);
+  display: none;
+  height: 4.75rem;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The lockup stacks: the mark, and the name under it in Label type. */
+.sidebar-logo .site-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--bat-space-2);
+  text-decoration: none;
+  color: inherit;
+}
+
+/* The name, said quietly under the mark. nowrap and hidden overflow clip it in the rail
+   rather than wrapping it, so the box keeps one height at every width. */
+.site-wordmark {
+  align-self: stretch;
+  font-family: 'Montserrat', var(--bs-font-sans-serif);
+  font-size: var(--bat-text-label);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  text-align: center;
+  margin-bottom: 0;
+  color: var(--bat-muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* The tool's mark is the glyph BAT's sidebar gives it, in the navy that means
+   structure, at the height BAT's mark has: 2.75rem in the sidebar, 1.75rem in the rail. */
+.roster-mark {
+  font-size: 2.75rem;
+  line-height: 1;
+  color: var(--bat-navy);
+}
+
+/* On a phone the glyph rides in the page head, beside the trigger, at the trigger's scale. */
+.bat-drawer-brand {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  font-size: 1.5rem;
+  color: var(--bat-navy);
+}
+
+.sidebar-link {
+  color: var(--bat-body);
+  transition:
+    color var(--bat-quick) var(--bat-ease),
+    background-color var(--bat-quick) var(--bat-ease);
+  border-radius: var(--bat-radius-sm);
+  margin: 2px var(--bat-space-2);
+  border-left: 3px solid transparent;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.sidebar-link:hover {
+  color: var(--bat-ink);
+  background-color: var(--bat-surface);
+}
+
+/* where you are, marked by a rule rather than by a second background colour */
+.sidebar-link.active {
+  color: var(--bat-navy);
+  background-color: var(--bat-surface);
+  border-left-color: var(--bat-navy);
+  font-weight: 600;
+}
+
+.sidebar hr {
+  border: none;
+  border-top: 1px solid var(--bat-rule);
+  margin: 0.3rem auto;
+  width: 90%;
+  height: 0;
+}
+
+.sidebar .user-section {
+  margin-bottom: 0.5rem;
+  text-align: center;
+  border-top: 1px solid var(--bat-rule);
+  border-bottom: 1px solid var(--bat-rule);
+  padding: 0.5rem 0;
+  transition: opacity var(--bat-quick) var(--bat-ease);
+}
+
+/* clipped rather than wrapped, so this box keeps its height when the rail closes */
+.sidebar .user-info {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar .user-actions {
+  flex-wrap: nowrap !important;
+  overflow: hidden;
+}
+
+.user-actions > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.toggle-btn {
+  position: absolute;
+  right: -13px;
+  top: 20px;
+  background-color: var(--bat-surface);
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--bat-rule);
+  color: var(--bat-muted);
+  cursor: pointer;
+  transition: transform var(--bat-move) var(--bat-ease);
+  font-weight: bold;
+  display: none;
+}
+
+.collapsed .toggle-btn {
+  transform: rotate(180deg);
+}
+
+/* From the large breakpoint the sidebar is a column that can narrow to a rail. */
+@media (width >= 992px) {
+  .sidebar {
+    width: var(--sidebar-width);
+    transform: none;
+    visibility: visible;
+    box-shadow: none;
+  }
+
+  .sidebar.collapsed {
+    width: var(--sidebar-width-collapsed);
+  }
+
+  .main-container {
+    margin-left: var(--sidebar-width);
+    z-index: unset;
+  }
+
+  .collapsed ~ .main-container {
+    margin-left: var(--sidebar-width-collapsed);
+  }
+
+  /* a fade rather than display: none, since nothing below these changes height */
+  .collapsed .hide-on-collapse {
+    opacity: 0%;
+    visibility: hidden;
+  }
+
+  .collapsed .sidebar-link {
+    padding: 0.5rem !important;
+  }
+
+  .collapsed .sidebar-link i {
+    margin: 0 !important;
+  }
+
+  .collapsed .roster-mark {
+    font-size: 1.75rem;
+  }
+
+  .sidebar-logo {
+    display: block;
+  }
+
+  .toggle-btn {
+    display: block;
+  }
+
+  .bat-menu-btn,
+  .bat-backdrop {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   The Bootstrap bridge, as BAT has it. Bootstrap compiles literal hexes into its
+   per-component variables (.btn-primary sets --bs-btn-bg: #0d6efd), so the tokens
+   reach a component only where it is mapped here.
+
+   Hover and active are the hue carried part of the way toward the ink, so a filled
+   button darkens on a light ground and lightens on a dark one. The text on a fill is
+   --bat-surface, the ground the fill covered, in either theme.
+   --------------------------------------------------------------------------- */
+.btn-primary {
+  --bs-btn-color: var(--bat-surface);
+  --bs-btn-hover-color: var(--bat-surface);
+  --bs-btn-active-color: var(--bat-surface);
+  --bs-btn-disabled-color: var(--bat-surface);
+  --bs-btn-bg: var(--bat-navy);
+  --bs-btn-border-color: var(--bat-navy);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--bat-navy) 72%, var(--bat-ink));
+  --bs-btn-hover-border-color: color-mix(in srgb, var(--bat-navy) 72%, var(--bat-ink));
+  --bs-btn-active-bg: color-mix(in srgb, var(--bat-navy) 55%, var(--bat-ink));
+  --bs-btn-active-border-color: color-mix(in srgb, var(--bat-navy) 55%, var(--bat-ink));
+  --bs-btn-disabled-bg: var(--bat-navy);
+  --bs-btn-disabled-border-color: var(--bat-navy);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--bat-navy);
+  --bs-btn-border-color: var(--bat-navy);
+  --bs-btn-hover-color: var(--bat-surface);
+  --bs-btn-active-color: var(--bat-surface);
+  --bs-btn-hover-bg: var(--bat-navy);
+  --bs-btn-hover-border-color: var(--bat-navy);
+  --bs-btn-active-bg: var(--bat-navy);
+  --bs-btn-active-border-color: var(--bat-navy);
+  --bs-btn-disabled-color: var(--bat-navy);
+  --bs-btn-disabled-border-color: var(--bat-navy);
+}
+
+.btn-secondary {
+  --bs-btn-color: var(--bat-surface);
+  --bs-btn-hover-color: var(--bat-surface);
+  --bs-btn-active-color: var(--bat-surface);
+  --bs-btn-disabled-color: var(--bat-surface);
+  --bs-btn-bg: var(--bat-muted);
+  --bs-btn-border-color: var(--bat-muted);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--bat-muted) 72%, var(--bat-ink));
+  --bs-btn-hover-border-color: color-mix(in srgb, var(--bat-muted) 72%, var(--bat-ink));
+  --bs-btn-active-bg: color-mix(in srgb, var(--bat-muted) 55%, var(--bat-ink));
+  --bs-btn-active-border-color: color-mix(in srgb, var(--bat-muted) 55%, var(--bat-ink));
+}
+
+.btn-outline-secondary {
+  --bs-btn-color: var(--bat-body);
+  --bs-btn-border-color: var(--bat-rule);
+  --bs-btn-hover-color: var(--bat-ink);
+  --bs-btn-hover-bg: var(--bat-plate);
+  --bs-btn-hover-border-color: var(--bat-muted);
+  --bs-btn-active-color: var(--bat-ink);
+  --bs-btn-active-bg: var(--bat-rule-soft);
+  --bs-btn-active-border-color: var(--bat-muted);
+  --bs-btn-disabled-color: var(--bat-muted);
+  --bs-btn-disabled-border-color: var(--bat-rule);
+}
+
+.btn-danger {
+  --bs-btn-color: var(--bat-surface);
+  --bs-btn-hover-color: var(--bat-surface);
+  --bs-btn-active-color: var(--bat-surface);
+  --bs-btn-disabled-color: var(--bat-surface);
+  --bs-btn-bg: var(--bat-missing);
+  --bs-btn-border-color: var(--bat-missing);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--bat-missing) 72%, var(--bat-ink));
+  --bs-btn-hover-border-color: color-mix(in srgb, var(--bat-missing) 72%, var(--bat-ink));
+  --bs-btn-active-bg: color-mix(in srgb, var(--bat-missing) 55%, var(--bat-ink));
+  --bs-btn-active-border-color: color-mix(in srgb, var(--bat-missing) 55%, var(--bat-ink));
+}
+
+.btn-outline-danger {
+  --bs-btn-color: var(--bat-missing);
+  --bs-btn-border-color: var(--bat-missing);
+  --bs-btn-hover-color: var(--bat-surface);
+  --bs-btn-active-color: var(--bat-surface);
+  --bs-btn-hover-bg: var(--bat-missing);
+  --bs-btn-hover-border-color: var(--bat-missing);
+  --bs-btn-active-bg: var(--bat-missing);
+  --bs-btn-active-border-color: var(--bat-missing);
+}
+
+/* The book's four button roles - primary, secondary, quiet, destructive - over Bootstrap's
+   six variants: info, success and their outlines are secondary actions and look like it,
+   so two secondary buttons do not differ by a hue that says nothing. */
+.btn-info,
+.btn-success,
+.btn-outline-success,
+.btn-outline-info {
+  --bs-btn-color: var(--bat-body);
+  --bs-btn-bg: var(--bat-surface);
+  --bs-btn-border-color: var(--bat-rule);
+  --bs-btn-hover-color: var(--bat-ink);
+  --bs-btn-hover-bg: var(--bat-plate);
+  --bs-btn-hover-border-color: var(--bat-muted);
+  --bs-btn-active-color: var(--bat-ink);
+  --bs-btn-active-bg: var(--bat-rule-soft);
+  --bs-btn-active-border-color: var(--bat-muted);
+}
+
+/* Quiet: navigation dressed as a control. */
+.btn-link {
+  --bs-btn-color: var(--bat-navy);
+  --bs-btn-hover-color: var(--bat-ink);
+}
+
+/* A control waiting on what it does - an undo in flight - is not pressable and says so. */
+.btn[aria-busy='true'] {
+  opacity: 65%;
+  cursor: wait;
+}
+
+/* The surfaces that float above the page take the card's ground, which in the dark theme
+   is what tells a dialog from the page behind it. */
+.modal {
+  --bs-modal-bg: var(--bat-surface);
+  --bs-modal-border-color: var(--bat-rule);
+  --bs-modal-header-border-color: var(--bat-rule);
+  --bs-modal-footer-border-color: var(--bat-rule);
+}
+
+.dropdown-menu {
+  --bs-dropdown-bg: var(--bat-surface);
+  --bs-dropdown-border-color: var(--bat-rule);
+  --bs-dropdown-link-color: var(--bat-body);
+  --bs-dropdown-link-hover-bg: var(--bat-plate);
+  --bs-dropdown-link-hover-color: var(--bat-ink);
+}
+
+.popover {
+  --bs-popover-bg: var(--bat-surface);
+  --bs-popover-border-color: var(--bat-rule);
+  --bs-popover-header-bg: var(--bat-plate);
+}
+
+.tooltip {
+  --bs-tooltip-bg: var(--bat-ink);
+  --bs-tooltip-color: var(--bat-surface);
+}
+
+/* Bootstrap compiles the text on these fills as a literal #fff, right only while the fill
+   is dark; in the dark theme every semantic hue is the light half of its pair. */
+:root[data-bs-theme='dark']
+  :is(.text-bg-primary, .text-bg-secondary, .text-bg-success, .text-bg-danger, .text-bg-info) {
+  color: var(--bat-surface) !important;
+}
+
+:root[data-bs-theme='dark'] .text-bg-light {
+  color: var(--bat-ink) !important;
+  background-color: var(--bat-plate) !important;
+}
+
+:root[data-bs-theme='dark'] .bg-light {
+  background-color: var(--bat-plate) !important;
+}
+
+/* Cards are the main structural surface: a hairline and a plate header. */
+.card {
+  --bs-card-border-color: var(--bat-rule);
+  --bs-card-cap-bg: var(--bat-plate);
+  --bs-card-bg: var(--bat-surface);
+  --bs-card-border-radius: var(--bat-radius);
+}
+
+/* A card header names its container: a label, not a line of prose (chapter 12). */
+.card-header {
+  --bs-card-cap-padding-y: var(--bat-space-1);
+
+  font-size: var(--bat-text-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bat-muted);
+  line-height: 1.4;
+}
+
+/* A heading inside a header keeps its level, which is the outline, and takes the header's
+   label treatment, which is its role. */
+.card-header :is(h1, h2, h3, h4, h5, h6):not(.card-title) {
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  line-height: inherit;
+  margin: 0;
+}
+
+.table {
+  --bs-table-border-color: var(--bat-rule-soft);
+  --bs-table-color: var(--bat-body);
+}
+
+/* An empty state names what is absent and what would fill it (chapter 11). */
+.bat-empty {
+  border: 1px dashed var(--bat-rule);
+  border-radius: var(--bat-radius);
+  padding: var(--bat-space-6);
+  text-align: center;
+  color: var(--bat-muted);
+  background-color: var(--bat-surface);
+}
+
+.bat-empty b {
+  display: block;
+  color: var(--bat-ink);
+  margin-bottom: var(--bat-space-1);
+}
+
+/* Status chips (chapter 08): one meaning per hue, and an icon and a word as well as the
+   colour. A new state needs a decision in the book, not a class. Each edge is a mix of its
+   own hue, so one set of rules serves both themes. */
+.bat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--bat-text-micro);
+  font-weight: 600;
+  line-height: 1;
+  padding: 0.3em 0.55em;
+  border: 1px solid transparent;
+  border-radius: var(--bat-radius-sm);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.bat-chip-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.bat-chip-missing {
+  background-color: var(--bat-tint-missing);
+  color: var(--bat-missing);
+  border-color: color-mix(in srgb, var(--bat-missing) 30%, transparent);
+}
+
+.bat-chip-flagged {
+  background-color: var(--bat-tint-flagged);
+  color: var(--bat-orange-text);
+  border-color: color-mix(in srgb, var(--bat-flagged) 40%, transparent);
+}
+
+.bat-chip-awaiting {
+  background-color: var(--bat-tint-awaiting);
   color: var(--bat-amber-text);
-  background: var(--bat-tint-awaiting);
+  border-color: color-mix(in srgb, var(--bat-awaiting) 45%, transparent);
+}
+
+.bat-chip-comment {
+  background-color: var(--bat-tint-comment);
+  color: var(--bat-comment);
+  border-color: color-mix(in srgb, var(--bat-comment) 30%, transparent);
+}
+
+.bat-chip-done {
+  background-color: var(--bat-tint-done);
+  color: var(--bat-done);
+  border-color: color-mix(in srgb, var(--bat-done) 30%, transparent);
+}
+
+.bat-chip-action {
+  background-color: var(--bat-tint-action);
+  color: var(--bat-navy);
+  border-color: color-mix(in srgb, var(--bat-navy) 25%, transparent);
+}
+
+/* A link that leaves this tool ends in an outward arrow, always (chapter 09). */
+.bat-away {
+  font-size: 0.75em;
+  margin-inline-start: 0.25em;
+  vertical-align: baseline;
+}
+
+/* ---------------------------------------------------------------------------
+   Print (chapter 19): chrome does not print, a control does not print, and paper is
+   white whichever theme the screen is in.
+   --------------------------------------------------------------------------- */
+@media print {
+  :root[data-bs-theme='dark'] {
+    color-scheme: light;
+
+    --bs-body-bg: #ffffff;
+    --bs-body-bg-rgb: 255, 255, 255;
+  }
+
+  .sidebar,
+  .ribbon,
+  .toggle-btn,
+  .bat-menu-btn,
+  .bat-drawer-brand,
+  footer,
+  .warning-banner,
+  .btn,
+  button,
+  .modal {
+    display: none !important;
+  }
+
+  .main-container,
+  .collapsed ~ .main-container {
+    margin-left: 0 !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+
+  .card {
+    border: 0 !important;
+    break-inside: avoid;
+  }
+
+  .card-header {
+    background: transparent !important;
+    border-bottom: 1px solid #999999 !important;
+    padding-left: 0 !important;
+  }
+
+  /* colour is not a carrier on paper */
+  .bat-chip {
+    background: transparent !important;
+    border: 1px solid #333333 !important;
+    color: #000000 !important;
+  }
 }

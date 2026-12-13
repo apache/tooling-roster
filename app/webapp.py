@@ -29,6 +29,7 @@ import asfquart.generics
 import quart_schema
 
 from app import access, db, oauth_endpoint, security_headers
+from app.models.role import DOCUMENTATION_ROLES
 
 if TYPE_CHECKING:
     from app.config import AppConfig
@@ -68,6 +69,7 @@ def _setup_context(quart_app: base.QuartApp, app_config: AppConfig) -> None:
         return {
             "current_user": await access.current_user(),
             "dev_mode": app_config.base.dev_mode,
+            "documentation_roles": DOCUMENTATION_ROLES,
         }
 
 

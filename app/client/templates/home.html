@@ -28,7 +28,7 @@
   {% else %}
     <p>
       This tool keeps the roster: the ASF's bodies, the people in them, invitations and account requests.
-      <a href="{{ url_for("oauth_endpoint") }}?login={{ request.path }}">Sign in</a> with your Apache account to continue.
+      <a href="{{ url_for("oauth_endpoint") }}?login={{ request.full_path.rstrip("?") | urlencode }}">Sign in</a> with your Apache account to continue.
     </p>
   {% endif %}
 {% endblock content %}
