@@ -220,10 +220,10 @@ revision, a report body are rendered), the component set and the states each one
 must answer, the keyboard and accessibility model, and a page-by-page account of
 BAT's routes.
 
-The book is BAT's, and this repository keeps a copy of it: this tool follows the
-same design system. BAT's copy is the
-source. A change to the book is made there first and copied here, so the two
-tools do not drift apart. The tokens in `assets/src/css/app.css` are the book's,
+The book is BAT's, and this tool follows the same design system. It is a
+file of the kit (`AGENTS.shared.md`, "Changing a file that comes from the kit"):
+`design/design-book.html` in apache/tooling-devkit, copied here by
+`scripts/devkit-sync.sh`. Do not edit the copy; the drift check fails on it. The tokens in `assets/src/css/app.css` are the book's,
 under the book's own `--bat-*` names.
 
 Read the chapter that covers what you are touching before you touch it. Most
@@ -240,7 +240,7 @@ can extend stops being one. Three gates, matched to what is actually at stake:
 | ------ | ------------- |
 | **Using the system** — a new page from existing components, a new column, new copy | Nothing. Build it. If composing a page needs a discussion, the book has failed. |
 | **A new configuration** — a component variant, a new empty state, a new field type | A line in the PR description saying which existing thing it extends. Cheap to review, and it stops two people inventing the same variant twice. |
-| **A new token, hue, chip, icon meaning or type role** | An issue first, and a change to the book in the same PR. |
+| **A new token, hue, chip, icon meaning or type role** | An issue first, a change to the book in the kit, and the sync of it in the PR that adds the code. |
 
 That third gate is the one that matters. In BAT, the Bootstrap class `bg-warning` came to
 mean three different things — flagged, awaiting pre-approval, and raises board
@@ -248,7 +248,9 @@ issues — because no gate existed and each addition was locally reasonable.
 
 #### Rules that keep it honest
 
-- **The book changes in the same commit as the code.** A design book that
+- **The book changes with the code.** The kit's pull request for the book merges
+  first, and the PR that changes the interface carries the sync that brings it
+  here. A design book that
   documents last quarter's product is worse than none, because it is trusted.
 - **A chip marks an exception, not a fact.** Roles, offices, dates and counts are
   facts and belong in a labelled column. If a value is true of nearly every row,

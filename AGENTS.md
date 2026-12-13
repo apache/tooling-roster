@@ -46,8 +46,8 @@ feature.
   before you touch it, and follow
   [CONTRIBUTING.md](CONTRIBUTING.md#design-changes) for which changes may just
   be built, which need a line in the PR description, and which need an issue and
-  a change to the book. The copy here is BAT's; BAT's is the source, so a change
-  to the book is made there first and copied here.
+  a change to the book. The book is a file of the kit: a change to it is made in
+  apache/tooling-devkit and synced here.
 
 The shared non-negotiables are in AGENTS.shared.md. Where it names a `make` target this repository does not
 have yet (`make container-test-fast`: the fast stage of `scripts/ci/fast_stage.py` is in the kit, and nothing

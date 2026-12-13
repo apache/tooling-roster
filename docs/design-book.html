@@ -1,7 +1,5 @@
 <!DOCTYPE html>
-<!-- A copy of the Board Agenda Tool's design book. BAT's copy, docs/design-book.html in
-     apache/tooling-agenda, is the source: change it there first and copy it here, so the
-     two tools keep one design system (REQUIREMENTS.md, N-6 and section 5). -->
+<!-- Comes from apache/tooling-devkit (devkit.files): change it there, not in a copy. -->
 <html lang="en">
 <head>
 <meta charset="utf-8" />
@@ -334,6 +332,7 @@ table.spec .was { color: var(--muted); text-decoration: line-through; text-decor
 .chip--gold   { background: var(--tint-gold);   color: var(--gold-text); border-color: color-mix(in srgb, var(--gold) 45%, transparent); }
 .chip--note   { background: var(--tint-violet); color: var(--violet);    border-color: color-mix(in srgb, var(--violet) 30%, transparent); }
 .chip--go     { background: var(--tint-go);     color: var(--go);        border-color: color-mix(in srgb, var(--go) 30%, transparent); }
+.unread-dot { display: inline-block; flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--violet); }
 .chip--navy   { background: var(--tint-navy);   color: var(--navy);      border-color: color-mix(in srgb, var(--navy) 25%, transparent); }
 .chip--yours  { background: transparent; color: var(--stop); border-color: var(--stop); border-style: dashed; }
 .chip--quiet  { background: transparent; color: var(--ink);  border-color: var(--rule); }
@@ -540,8 +539,6 @@ nav.rail .part-label:first-of-type { margin-top: 0; }
 </defs></svg>
 
 <div class="ribbon"></div>
-
-<p style="margin:0;padding:.5rem 1rem;font:14px/1.4 system-ui,sans-serif;background:#fdf6e2;color:#8a6003">This is a copy, kept in apache/tooling-roster because Roster follows the same design system. The source is <a href="https://github.com/apache/tooling-agenda/blob/main/docs/design-book.html">docs/design-book.html in apache/tooling-agenda</a>: change the book there first, then copy it here.</p>
 
 <div class="shell">
 
@@ -1137,8 +1134,8 @@ nav.rail .part-label:first-of-type { margin-top: 0; }
 
   <h3>Glyphs with a fixed meaning</h3>
   <p>
-    A glyph that stands for a kind of thing means that kind of thing everywhere. Two are settled,
-    and they are the two that appear beside a name:
+    A glyph that stands for a kind of thing means that kind of thing everywhere. Three are settled:
+    the two that appear beside a name, and the one that appears beside a file of BAT's own source:
   </p>
   <div class="tbl-wrap">
     <table class="spec">
@@ -1155,6 +1152,13 @@ nav.rail .part-label:first-of-type { margin-top: 0; }
           <td>A committee, the body rather than anyone in it</td>
           <td>The roster link on a committee's own item, and the project an action item is filed
             against where the row's title does not name one. Both read &ldquo;the PMC&rdquo;.</td>
+        </tr>
+        <tr>
+          <td class="mono">bi-github</td>
+          <td>A file of BAT's own source, on GitHub</td>
+          <td>The <em>Edit</em> link beside an email template's path on Schedules, which opens that
+            file in GitHub's editor on <code>main</code>. It leads the word, and the outward arrow
+            of &sect;09 follows it: the mark says where you go, the arrow that you leave BAT.</td>
         </tr>
       </tbody>
     </table>
@@ -1271,7 +1275,13 @@ nav.rail .part-label:first-of-type { margin-top: 0; }
     The second line is the <strong>uid, as plain text</strong>. It is the identity people actually
     use for each other &mdash; in commit logs, in agenda authorship, in conversation &mdash; and it
     disambiguates the two Michaels without needing a photo. The whole block is one link, to the
-    person's BAT profile.
+    person's profile: their BAT profile, and on the pages that show the roster's record the roster's
+    page of them, <code>/roster/people/&lt;uid&gt;</code> &mdash; what the roster records them as
+    being on, which is what a reader of a roster came to follow. Those pages are Officers &amp;
+    Directors, a committee's page (its chair, its members, and the roster's own cards: the PMC, the
+    committers, the history, the invitations) and an office's page (its officer and its advisory
+    committee). The inline form follows the block there. Still one link: which profile is the
+    page's service, not a second target in the row.
   </p>
 
   <div class="note">
@@ -1452,7 +1462,7 @@ nav.rail .part-label:first-of-type { margin-top: 0; }
         <tr>
           <td>Raw text / diff</td>
           <td>Mono, no wrap, own scroller</td>
-          <td>Long-line marker at 78 characters stays. Diff add/delete keep tinted rows, never colour alone &mdash; a leading <code>+</code>/<code>&minus;</code> is always present.</td>
+          <td>Long-line marker at 78 characters stays. Diff add/delete keep tinted rows, never colour alone &mdash; a leading <code>+</code>/<code>&minus;</code> is always present. Inside a line an edit changed, what went is <code>&lt;del&gt;</code> and what came is <code>&lt;ins&gt;</code>: a deeper tint of the row's own hue, struck through or underlined in it, so the mark is not colour alone either. A mark of whitespace alone is outlined in the hue instead, since a struck space reads as a dash and an underlined one as <code>_</code>; it takes no width, and no <code>&middot;</code> stands in for it, because column position carries meaning here. <code>DiffView</code> draws both.</td>
         </tr>
         <tr>
           <td>Email &amp; mailing list</td>
@@ -1557,6 +1567,18 @@ nav.rail .part-label:first-of-type { margin-top: 0; }
     is wrong with either &mdash; so they join the outlined ink family below. The third is
     genuinely <em>awaiting somebody</em>, which is what the gold already says, so it takes the
     gold and a glyph of its own rather than a tenth colour.
+  </div>
+
+  <div class="note">
+    <strong>A state of the comments chip, not a seventeenth</strong> (2026-11, #1124). A director or
+    admin sees a dot after the word on the comments chip when the item has comments they have
+    not seen and did not write. One that was edited since they read it counts as unseen. The dot
+    is the comments hue and spends no hue and no glyph. How many is in the chip's accessible
+    name and is not drawn, so a phone, which clips the word, still shows one chip per row. The
+    dot comes last, so the icon stays what the chip is known by. The expanded index puts the
+    same dot after the author of each such comment, for the same reason. Everyone else sees the
+    chip alone.
+    <span class="chip chip--note"><svg aria-hidden="true"><use href="#i-comment"/></svg><span class="ct">2</span><span class="w">comments</span><span class="unread-dot" aria-hidden="true"></span></span>
   </div>
 
   <div class="note">
@@ -2645,7 +2667,7 @@ nav.rail .part-label:first-of-type { margin-top: 0; }
         <tr>
           <td class="mono">/offices/&lt;id&gt;</td>
           <td>An entire card and table to show one fact: who the officer is.</td>
-          <td>The officer belongs in the page header. Card only for the advisory committee, when there is one.</td>
+          <td>The officer belongs in the page header, and whom the office reports to beside it: the body, linked, or <em>not on record</em>, linked to that section of the org chart. Card only for the advisory committee, when there is one.</td>
         </tr>
         <tr>
           <td class="mono">/users</td>
@@ -2656,6 +2678,16 @@ nav.rail .part-label:first-of-type { margin-top: 0; }
           <td class="mono">/users/&lt;uid&gt;</td>
           <td>Three cards; membership status is stated in prose <em>and</em> encoded in the uid's font weight. Committees list gives affiliation but not whether they chair it.</td>
           <td>Person header with status chip; roles as chips; committees as rows with a Chair chip. The drop-role <code>confirm()</code> becomes a modal.</td>
+        </tr>
+        <tr>
+          <td class="mono">/roster/people/&lt;uid&gt;</td>
+          <td>New: the roster's page of a person. The roster answers uids and ids; the name is the directory's, and the fixture's directory knows nobody.</td>
+          <td>Person block as the heading; the record said in one sentence at section size; then a card per kind of seat in /roster's shape, the role as a labelled column (Chair) and the day as Since; the account's LDAP groups in a card of their own.</td>
+        </tr>
+        <tr>
+          <td class="mono">/roster/orgchart</td>
+          <td>New: whom each office, board committee and President's committee reports to, public as /roster is. The roster gives each line a basis - a resolution, the body's kind, or none - and some lines end at nothing: no line on record, a line to a body that has ended, a President's committee with no President, a line that leads back to itself.</td>
+          <td>Nested lists drawn as a tree, a rule down what reports to a body and a tick to each, indenting three levels at most. The board at the top, saying the Members elect it; under each body its reports grouped by kind, each group headed as /roster heads its cards, then by name. A row is the name linked to its page, the holder inline (&#167;07, a committee's labelled Chair), and an office's board history out of BAT (&#167;09). A line by kind reads as a line by resolution, unmarked: the kind's line is what the body's kind already says, not a guess, and a mark on most rows would mark nothing (&#167;08). What cannot be placed is one more card, <em>Reporting line not on record</em>, each row saying why in words rather than with a chip; what reports to it is under it there. The PMCs are one line, linking to /committees for a reader who is signed in and to projects.apache.org, marked as leaving BAT, for one who is not, since /committees needs a sign-in; staff and contractors one sentence. Before the roster has read its record, a 503 and the empty state of &#167;14 - what is absent, what fills it, and Officers &amp; Directors meanwhile. Below 768&nbsp;px the indent narrows and each name and holder is a 44&nbsp;px target.</td>
         </tr>
         <tr>
           <td class="mono">/meetings</td>
@@ -3387,7 +3419,7 @@ nav.rail .part-label:first-of-type { margin-top: 0; }
         <tr>
           <td>A <span class="mono">draft</span> chip on a resolution, a pencil, among the states that are not settled yet (&#167;08)</td>
           <td><span class="mono">meeting only</span>, the envelope struck through: the resolution is excluded from action without a meeting</td>
-          <td>The state never said anything about the wording. All it does is keep the resolution from being put to the board by mail and consented to in writing (Bylaws 5.12), so it goes to the meeting; a resolution so marked is voted on there like any other. Called a draft, it read as unfinished. The checkbox says <em>Excluded from action without a meeting</em>, and the chip says where the resolution is decided instead. The agenda file keeps its <code>draft: yes</code> line. The calendar was not used because it is already the <span class="mono">special meeting</span> chip.</td>
+          <td>The state never said anything about the wording. All it does is keep the resolution from being put to the board by mail and consented to in writing (Bylaws 5.12), so it goes to the meeting; a resolution so marked is voted on there like any other. Called a draft, it read as unfinished. The checkbox says <em>Excluded from action without a meeting</em>, and the chip says where the resolution is decided instead. The agenda file says <code>meeting-only: yes</code>, and an agenda written before it had that name says <code>draft: yes</code>, which is read the same. The calendar was not used because it is already the <span class="mono">special meeting</span> chip.</td>
         </tr>
       </tbody>
     </table>
