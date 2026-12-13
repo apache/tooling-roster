@@ -47,5 +47,10 @@
     "bootstrap": "^5.3.5",
     "bootstrap-icons": "^1.11.3"
   },
+  "resolutions": {
+    "node-gyp": "link:./.yarn/stubs/node-gyp",
+    "minimatch@npm:^9.0.4": "^11.0.8",
+    "minimatch@npm:^10.2.5": "^11.0.8"
+  },
   "packageManager": "yarn@4.12.0"
 }
