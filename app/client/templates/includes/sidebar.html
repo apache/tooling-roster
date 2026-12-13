@@ -1,0 +1,72 @@
+{# The sidebar as BAT has it (design book chapter 12, "Sidebar lockup"): the mark with the tool's
+   name under it, the pages, the administration pages for an admin, and who is signed in. The mark
+   is the glyph BAT's own sidebar gives the roster. The reader is named by uid alone. A link is named by its aria-label: in the rail its words are
+   hidden, and would take its accessible name with them. #}
+{% macro sidebar_link(endpoint, icon, label) %}
+  <a href="{{ url_for(endpoint) }}"
+     class="sidebar-link {{ 'active' if request.endpoint == endpoint }} text-decoration-none ps-3 p-2"
+     aria-label="{{ label }}"
+     title="{{ label }}"
+     {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>
+    <i class="bi {{ icon }} me-1" aria-hidden="true"></i>
+    <span class="hide-on-collapse">{{ label }}</span>
+  </a>
+{% endmacro %}
+{% set collapsed = request.cookies.get("sidebar") == 'collapsed' %}
+<nav id="app-sidebar"
+     aria-label="Main"
+     class="sidebar position-fixed {{ 'collapsed' if collapsed }} d-flex flex-column vh-100">
+  {# Named for what a press does, and renamed by the script in the layout when it does it. #}
+  <button type="button"
+          class="toggle-btn"
+          aria-label="{{ 'Widen the sidebar' if collapsed else 'Narrow the sidebar' }}">
+    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+  </button>
+
+  <div class="p-2">
+    <div class="sidebar-logo">
+      <a href="{{ url_for('client.home') }}"
+         class="site-title"
+         aria-label="Roster">
+        <i class="bi bi-diagram-3-fill roster-mark" aria-hidden="true"></i>
+        <div class="site-wordmark hide-on-collapse">Roster</div>
+      </a>
+    </div>
+  </div>
+
+  <div class="overflow-y-auto pb-4 overflow-x-hidden">
+    <div class="nav d-flex flex-column">
+      {{ sidebar_link('client.home', 'bi-house-door', 'Home') }}
+      {% if current_user and current_user.has_any_role(documentation_roles) %}
+        {{ sidebar_link('client.documentation', 'bi-question-circle', 'Documentation') }}
+      {% endif %}
+    </div>
+    {% if current_user and current_user.has_role('admin') %}
+      <hr />
+      <h2 class="h5 hide-on-collapse mb-0 p-3 pb-1">Administration</h2>
+      <div class="nav flex-column overflow-x-hidden">
+        {{ sidebar_link('client.admin.data', 'bi-database', 'Data browser') }}
+        {{ sidebar_link('client.admin.server_status', 'bi-heart-pulse-fill', 'Server status') }}
+      </div>
+    {% endif %}
+
+    <div class="p-2">
+      <div class="user-section d-flex flex-column hide-on-collapse">
+        {% if current_user %}
+          <div class="user-info">
+            <code>{{ current_user.uid }}</code>
+          </div>
+          <div class="user-actions d-flex flex-wrap justify-content-center gap-2">
+            <a href="{{ url_for("oauth_endpoint") }}?logout=/"
+               class="btn btn-outline-secondary btn-sm">Sign out</a>
+          </div>
+        {% else %}
+          <div class="flex-grow-0">
+            <a href="{{ url_for("oauth_endpoint") }}?login={{ request.full_path.rstrip("?") | urlencode }}"
+               class="btn btn-secondary btn-sm">Sign in</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</nav>

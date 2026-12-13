@@ -36,7 +36,8 @@ async def test_home_offers_a_sign_in_to_somebody_signed_out(running_app):
 
     assert response.status_code == 200
     page = await response.get_data(as_text=True)
-    assert "/auth?login=/" in page
+    # the closing quote: a bare / with no query leaves no encoded "?" behind it
+    assert '/auth?login=/"' in page
     assert 'id="role-summary"' not in page
 
 
@@ -250,3 +251,41 @@ async def test_a_session_is_read_by_the_names_asfquart_keeps(authenticated_clien
         if issubclass(w.category, DeprecationWarning)
         and ("asfquart" in str(w.message) or "ClientSession" in str(w.message))
     ] == []
+
+
+def _sidebar(page: str) -> str:
+    return page[page.index('<nav id="app-sidebar"') : page.index("</nav>")]
+
+
+def _sidebar_links(page: str) -> list[str]:
+    """The pages the sidebar offers, by the name each link carries."""
+    return re.findall(r'class="sidebar-link[^"]*"\s+aria-label="([^"]+)"', _sidebar(page))
+
+
+async def test_the_sidebar_offers_each_reader_the_pages_they_may_open(running_app, authenticated_client):
+    signed_out = await (await running_app.test_client().get("/")).get_data(as_text=True)
+    assert _sidebar_links(signed_out) == ["Home"]
+    assert "Sign in</a>" in _sidebar(signed_out) and "Administration" not in signed_out
+
+    secretary = await (await (await authenticated_client("ada")).get("/")).get_data(as_text=True)
+    assert _sidebar_links(secretary) == ["Home", "Documentation"]
+    assert "<code>ada</code>" in _sidebar(secretary) and "Administration" not in secretary
+    # the reader by uid alone: the test login's name for ada is "Named ada"
+    assert "Named ada" not in secretary
+
+    nobody = await (await (await authenticated_client("zed")).get("/")).get_data(as_text=True)
+    assert _sidebar_links(nobody) == ["Home"], "a signed-in reader with no role is offered no Documentation link"
+
+    admin = await (await (await authenticated_client("zed", "admin")).get("/admin/data")).get_data(as_text=True)
+    assert _sidebar_links(admin) == ["Home", "Documentation", "Data browser", "Server status"]
+    assert re.search(r'aria-label="Data browser"[^>]*aria-current="page"', admin), "the page open is marked"
+
+
+async def test_signing_in_returns_to_the_page_with_its_query_as_one_value(running_app):
+    page = await (await running_app.test_client().get("/nothing-here?table=x&logout=/y")).get_data(as_text=True)
+
+    assert "/auth?login=/nothing-here%3Ftable%3Dx%26logout%3D/y" in page
+
+    # the link in the home page's own text, which the sidebar's does not stand in for
+    home = await (await running_app.test_client().get("/?x=1")).get_data(as_text=True)
+    assert "/auth?login=/%3Fx%3D1" in home[home.index("<main") :]
