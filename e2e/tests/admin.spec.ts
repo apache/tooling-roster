@@ -3,14 +3,15 @@ import { expect, test } from './support/fixtures';
 // The admin pages are Admin's alone: the Tooling PMC and infra root, who keep the tool running and
 // read nothing of the roster itself.
 
-test('an admin reaches the server status from the sidebar and browses the database', async ({ page }) => {
+test('an admin reaches the server status and the data browser from the sidebar', async ({ page }) => {
   await page.goto('/e2e/login/admin-browser?roles=admin');
+  const sidebar = page.getByRole('navigation', { name: 'Main' });
 
-  await page.getByRole('link', { name: 'Server status' }).click();
+  await sidebar.getByRole('link', { name: 'Server status' }).click();
   await expect(page).toHaveURL(/\/admin\/server-status$/);
   await expect(page.getByTestId('server-status')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Browse the database' }).click();
+  await sidebar.getByRole('link', { name: 'Data browser' }).click();
   await expect(page).toHaveURL(/\/admin\/data$/);
   await expect(page.getByTestId('no-tables')).toBeVisible();
 

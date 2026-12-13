@@ -125,6 +125,10 @@ async def test_an_admin_sees_the_server_status_and_the_data_browser(authenticate
     # Admin is told how many Secretaries there are, never who: the uid is the Secretary's own
     assert "1 configured" in text
     assert re.search(r"\bada\b", text) is None
+    # the sidebar reaches the data browser, and the page carries no second link to it
+    sidebar = text[text.index('<nav id="app-sidebar"') : text.index("</nav>")]
+    assert 'href="/admin/data"' in sidebar
+    assert 'href="/admin/data"' not in text.replace(sidebar, "")
 
     browser = await client.get("/admin/data")
     assert browser.status_code == 200
