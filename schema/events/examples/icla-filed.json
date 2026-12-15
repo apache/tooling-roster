@@ -1,0 +1,16 @@
+{
+  "id": "7f3c1d2e-5b4a-4c8e-9a01-2b3c4d5e6f70",
+  "source": "secretary-records",
+  "type": "org.apache.secretary-records.icla-filed",
+  "time": "2027-01-22T14:05:00Z",
+  "subject": "inv-2027-0001",
+  "dataschema": "https://apache.org/foundation/board/schema/events/icla-filed-1.json",
+  "data": {
+    "name": "Jane Doe",
+    "email": "jane@example.org",
+    "filed": "2027-01-22",
+    "invitation": "inv-2027-0001",
+    "project": "arbustum",
+    "preferred_uid": "janedoe"
+  }
+}

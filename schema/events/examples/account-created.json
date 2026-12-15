@@ -1,0 +1,12 @@
+{
+  "id": "infra-account-1871",
+  "source": "infra",
+  "type": "org.apache.infra.account-created",
+  "time": "2027-01-24T11:00:00Z",
+  "subject": "janedoe",
+  "dataschema": "https://apache.org/foundation/board/schema/events/account-created-1.json",
+  "data": {
+    "uid": "janedoe",
+    "request": "roster-account-request-42"
+  }
+}

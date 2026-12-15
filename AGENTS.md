@@ -64,15 +64,20 @@ here runs it), use `make container-pytest` for the question you have.
 - Pages: routes in `app/client/routes.py`, templates in `app/client/templates/`,
   each Svelte island an entry in `assets/src/js/pages/` (and in the `input` list
   of `assets/vite.config.js`).
-- API routes: add a module under `app/api/routes/` and import it in
-  `app/api/routes/__init__.py`, or its routes do not exist.
-- Roles: `app/models/role.py`, worked out per request in `app/access.py`.
-  Every mutating route carries `require_role(..., to="...")`, and so does every
-  route that reads the roster.
-- Database: add models in `app/db/models.py` plus a sequential Alembic
-  migration (`0001`, `0002`, ...) in `app/db/migrations/versions/`; migrations
-  auto-apply on startup, and startup refuses to serve when the models and the
-  migrated schema disagree.
+- The roster: `app/roster/`, moved from apache/tooling-agenda (docs/roster.md). Its routes are in
+  `app/roster/api/`, on the shared `API` blueprint of `asfauthz.quart.api`, and `app/api/__init__.py` imports
+  them; the scaffold's own API routes are under `app/api/routes/`, each imported in `app/api/routes/__init__.py`,
+  or its routes do not exist. What it does besides answering a request is `app/tasks.py`.
+- The services it asks: the directory (`app/directory/client.py`) and the board records feed
+  (`app/actions/board_record_client.py`), each over HTTP alone - BAT's clients, trimmed to the roster's calls.
+  Keep each call answering what BAT's does: the two are one contract, changed in both repositories.
+- Roles: `asfauthz.roles.Role` (`app/models/role.py`), which the roster reads itself (`app/roster/roles.py`) and
+  `app/access.py` registers with asfauthz, beside the test login's while `ROSTER_E2E` is set. Every mutating
+  route carries `require_role(..., to="...")`, and so does every route that reads the roster.
+- Database: the roster's tables are in `app/roster/tables.py`, on `DBBase` (`app/db/models.py`), with a
+  sequential Alembic migration (`0001`, `0002`, ...) in `app/db/migrations/versions/`; migrations auto-apply on
+  startup, and startup refuses to serve when the tables and the migrated schema disagree. Revisions 0001 to 0007
+  are BAT's own for the roster, so a database BAT made is at head here: do not change one.
 - Admin pages: `app/admin/`, for the Admin role alone.
 - Frontend: components in `assets/src/js/components/`, pure logic in
   `assets/src/js/libs/`. Use Svelte 5 runes (`$state`, `$derived`, `$props`).

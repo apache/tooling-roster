@@ -1,0 +1,14 @@
+[
+  {
+    "ask": "GET /api/directory/people",
+    "status": 403,
+    "type": "text/plain; charset=utf-8",
+    "body": "You need to be logged in to access this endpoint."
+  },
+  {
+    "ask": "GET /api/directory/people/zed",
+    "status": 403,
+    "type": "text/plain; charset=utf-8",
+    "body": "You need to be logged in to access this endpoint."
+  }
+]

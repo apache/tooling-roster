@@ -1,0 +1,174 @@
+[
+  {
+    "ask": "GET /api/board-records/publications",
+    "status": 200,
+    "type": "application/json",
+    "body": []
+  },
+  {
+    "ask": "GET /api/board-records/decisions?since=0001-01-01",
+    "status": 200,
+    "type": "application/json",
+    "body": [
+      {
+        "id": 1,
+        "origin": "authored",
+        "agenda_id": "2025-06-18",
+        "decided_on": "2025-06-18",
+        "entity_id": "arbustum",
+        "title": "Voted at June's meeting",
+        "outcome": "approved",
+        "changes": [
+          {
+            "change_type": "ChangeCommitteeChair",
+            "verb": "chair",
+            "payload": {
+              "project": "arbustum",
+              "chair": "jorn"
+            }
+          }
+        ],
+        "reports_to": null
+      },
+      {
+        "id": 4,
+        "origin": "authored",
+        "agenda_id": "2025-04-16",
+        "decided_on": "2025-06-11",
+        "entity_id": "arbustum",
+        "title": "Consented in June",
+        "outcome": "approved",
+        "changes": [
+          {
+            "change_type": "ChangeCommitteeChair",
+            "verb": "chair",
+            "payload": {
+              "project": "arbustum",
+              "chair": "jorn"
+            }
+          }
+        ],
+        "reports_to": null
+      },
+      {
+        "id": 2,
+        "origin": "authored",
+        "agenda_id": "2025-06-18",
+        "decided_on": "2025-06-02",
+        "entity_id": "arbustum",
+        "title": "Consented before June's meeting",
+        "outcome": "approved",
+        "changes": [
+          {
+            "change_type": "ChangeCommitteeChair",
+            "verb": "chair",
+            "payload": {
+              "project": "arbustum",
+              "chair": "jorn"
+            }
+          }
+        ],
+        "reports_to": null
+      },
+      {
+        "id": 3,
+        "origin": "authored",
+        "agenda_id": "2025-06-18",
+        "decided_on": "2025-05-20",
+        "entity_id": "arbustum",
+        "title": "Consented the day before May",
+        "outcome": "approved",
+        "changes": [
+          {
+            "change_type": "ChangeCommitteeChair",
+            "verb": "chair",
+            "payload": {
+              "project": "arbustum",
+              "chair": "jorn"
+            }
+          }
+        ],
+        "reports_to": null
+      }
+    ]
+  },
+  {
+    "ask": "GET /api/board-records/appointments?since=0001-01-01",
+    "status": 200,
+    "type": "application/json",
+    "body": []
+  },
+  {
+    "ask": "GET /api/board-records/decisions?since=2025-05-21",
+    "status": 200,
+    "type": "application/json",
+    "body": [
+      {
+        "id": 1,
+        "origin": "authored",
+        "agenda_id": "2025-06-18",
+        "decided_on": "2025-06-18",
+        "entity_id": "arbustum",
+        "title": "Voted at June's meeting",
+        "outcome": "approved",
+        "changes": [
+          {
+            "change_type": "ChangeCommitteeChair",
+            "verb": "chair",
+            "payload": {
+              "project": "arbustum",
+              "chair": "jorn"
+            }
+          }
+        ],
+        "reports_to": null
+      },
+      {
+        "id": 4,
+        "origin": "authored",
+        "agenda_id": "2025-04-16",
+        "decided_on": "2025-06-11",
+        "entity_id": "arbustum",
+        "title": "Consented in June",
+        "outcome": "approved",
+        "changes": [
+          {
+            "change_type": "ChangeCommitteeChair",
+            "verb": "chair",
+            "payload": {
+              "project": "arbustum",
+              "chair": "jorn"
+            }
+          }
+        ],
+        "reports_to": null
+      },
+      {
+        "id": 2,
+        "origin": "authored",
+        "agenda_id": "2025-06-18",
+        "decided_on": "2025-06-02",
+        "entity_id": "arbustum",
+        "title": "Consented before June's meeting",
+        "outcome": "approved",
+        "changes": [
+          {
+            "change_type": "ChangeCommitteeChair",
+            "verb": "chair",
+            "payload": {
+              "project": "arbustum",
+              "chair": "jorn"
+            }
+          }
+        ],
+        "reports_to": null
+      }
+    ]
+  },
+  {
+    "ask": "GET /api/board-records/appointments?since=2025-05-21",
+    "status": 200,
+    "type": "application/json",
+    "body": []
+  }
+]

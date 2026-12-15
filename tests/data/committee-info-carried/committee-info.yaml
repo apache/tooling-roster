@@ -1,0 +1,135 @@
+# committee-info.yaml
+# ===================
+
+#                               DRAFT DRAFT DRAFT
+#                               DRAFT DRAFT DRAFT
+
+# Details of committees that cannot be stored in committee-info.txt
+
+# The intention is that the details will be kept even after a committee retires, e.g. for Attic use.
+
+# committee-info.txt is still the canonical source of committee existence and membership
+
+# This file is intended for use by Whimsy (and Attic)
+# Its content and location should not be relied on by other applications.
+
+# N.B. the established date is the date of the original TLP creation, and is not changed
+# if a TLP retires and resumes.
+
+# TODO: should this hold the various overrides currently stored in Whimsy?
+# e.g. httpcomponents website is at hc.apache.org
+
+
+---
+
+:cttees:
+  brand:
+    :name: Brand Management
+    :mail: trademarks@apache.org
+    :site: https://www.apache.org/foundation/marks/pmcs
+    :description: Define how Apache projects should refer to trademarks and display their brand
+  comdev:
+    :name: Community Development
+    :mail: community.apache.org
+    :site: https://community.apache.org/
+    :description: Resources to help people become involved with Apache projects
+  concom:
+    :name: Conferences
+    :mail: planners@apachecon.org
+    :site: https://apache.org/foundation/conferences.html
+    :description: Conferences
+  dataprivacy:
+    :name: Data Privacy
+    :mail: privacy@apache.org
+    :site: https://privacy.apache.org/
+    :description: Managing the ASF's data privacy strategy
+  diversity:
+    :name: Diversity and Inclusion
+    :site: https://diversity.apache.org/
+    :description: Understanding and promoting the diversity and inclusion of our open source communites
+  fundraising:
+    :name: Fundraising
+    :mail: fundraising-private@apache.org
+    :site: https://www.apache.org/foundation/contributing.html
+    :description: Fund Raising
+  infrastructure:
+    :name: Infrastructure
+    :mail: infra.apache.org
+    :site: https://www.apache.org/dev/infrastructure.html
+    :description: Infrastructure Team
+  tooling:
+    :site: https://tooling.apache.org/
+    :description: Tooling Team
+    :name: Tooling
+  legal:
+    :name: Legal Affairs
+    :mail: legal-private@apache.org
+    :site: https://www.apache.org/legal/
+    :description: Establishing and managing legal policies
+  security:
+    :name: Security
+    :site: https://www.apache.org/security/
+    :description: Security Team
+  tac:
+    :name: Travel Assistance
+    :site: https://tac.apache.org/
+    :description: Travel Assistance Committee
+  w3crelations:
+    :name: W3C Relations
+    :mail: w3c.apache.org
+    :site: https://www.apache.org/foundation/foundation-projects.html#w3c
+    :description: Liaison between the ASF and the World Wide Web Consortium
+
+:tlps:
+  apr:
+    :name: Portable Runtime
+    :site: https://apr.apache.org/
+    :established: 2000-12
+    :diary:
+    - 2000-12 established
+    - 2002-10 reestablished
+  arbustum:
+    :name: Arbustum
+    :established: 2002-01
+    :description: Something very important
+  carrack:
+    :name: Carrack
+    :site: https://carrack.apache.org/
+    :established: 2007-05
+  fardel:
+    :name: Fardel
+    :site: https://fardel.apache.org/
+    :established: 1999-07
+    :retired: 2011-12
+    :diary:
+    - 2011-12 retired; its subprojects moved to other PMCs
+  gallet:
+    :name: Gallet
+    :mail: gallet-private@apache.org
+    :site: https://gallet.apache.org/
+    :established: 2013-11
+    :diary:
+    - 2022-01 retired to the Attic
+    - 2022-06 re-established
+  pteric:
+    :name: Pteric
+    :site: https://pteric.apache.org/
+    :established: 2004-10
+    :diary:
+    - 2011-07 rebooted
+    - 2019-02 rebooted again
+  rosmarine:
+    :name: RosMarine
+    :mail: rm.apache.org
+    :site: https://rosmarine.apache.org/
+    :established: 2011-02
+  rugine:
+    :name: Rugine
+    :mail: rugine-private@apache.org
+    :established: 2024-04
+    :retired: 2025-08
+...
+# Do not remove the previous line. It is used by Whimsy to find the end of the :tlps section.
+
+#                               DRAFT DRAFT DRAFT
+#                               DRAFT DRAFT DRAFT

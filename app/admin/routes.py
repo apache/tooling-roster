@@ -31,6 +31,7 @@ import sqlalchemy
 
 from app import config, db
 from app.db.models import DBBase
+from app.roster import roles
 
 from . import ADMIN
 
@@ -63,16 +64,33 @@ async def server_status() -> str:
             ("Database", str(db.db_path())),
             ("Database revision", await _database_revision() or "none"),
             ("Outgoing mail", app_config.smtp.host if app_config.smtp is not None else "none - no smtp block"),
-            ("Secretary", f"{len(app_config.roles.secretary)} configured"),
+            ("Working copy", app_config.roster.working_copy or "none - no roster.working_copy"),
+            ("Directory", app_config.directory.url),
+            ("Board records", app_config.board_records.url),
+            ("Secretary", f"{roles.secretaries_read()} read from the roster"),
         ],
     )
 
 
-BROWSABLE: Final[dict[str, tuple[str, ...]]] = {}
+BROWSABLE: Final[dict[str, tuple[str, ...]]] = {
+    # not `detail`, which says why a publication or a change failed, and can name the uid it was for
+    "feedconsumption": ("id", "consumer", "agenda_id", "sequence", "state", "ran_at"),
+    "changecursor": ("consumer", "applied_through", "stopped_at", "at"),
+    "rosterreading": ("id", "source", "at"),
+    # not `gaps`, which say where a role's history is missing, by the people it is missing for
+    "rosterhistorycoverage": ("id", "body_id", "role", "source", "covered_from", "covered_until"),
+    # not `document` nor `layout`, which hold every person on the body and in the files
+    "rosterbody": ("id", "kind", "current", "updated_at"),
+    "rosterlayout": ("name", "read_at"),
+}
 """Each table an admin may browse, with the columns shown. Name no column holding personal data: a
 name, an address, anything from a document."""
 
-NOT_BROWSABLE: Final[frozenset[str]] = frozenset()
+NOT_BROWSABLE: Final[frozenset[str]] = frozenset(
+    # each names people throughout: who was invited and where to write to them, who joined or left what, who
+    # held a role, and what committee-info said of each
+    {"invitation", "rosterevent", "rosterchange", "rosterhistory", "rosterreadback"}
+)
 """The tables deliberately kept out of the browser, because what they hold is the Secretary's."""
 
 

@@ -1,0 +1,795 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://apache.org/foundation/board/schema/board-records-2.1.json",
+  "title": "Board records feed, version 2.1",
+  "description": "Exactly what 2.1 defines and nothing else, held against any 2.x file. 2.1 adds `reports_to` to a decision: the line the decision set for an office - whom its holder reports to, the board, the President, or another office - when the decision created the office or set its line anew. Until 2.1 the feed said that an office existed and who held it, but not where it sat. See docs/board-records-feed.md.",
+  "type": "object",
+  "required": [
+    "schema",
+    "meeting",
+    "origin",
+    "published",
+    "sequence",
+    "decisions"
+  ],
+  "unevaluatedProperties": false,
+  "properties": {
+    "schema": {
+      "type": "object",
+      "required": [
+        "major",
+        "minor"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "major": {
+          "const": 2
+        },
+        "minor": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Not pinned to 1. This schema is the vocabulary and shape as of 2.1, held against any 2.x file, so a consumer is told when a file carries something it cannot account for rather than every time the minor moves."
+        }
+      }
+    },
+    "meeting": {
+      "$ref": "#/$defs/date"
+    },
+    "origin": {
+      "enum": [
+        "authored",
+        "derived"
+      ],
+      "description": "authored: written when the secretary applied the meeting, from what BAT held. Never regenerated - there is nothing upstream of it - so a correction is a new file with a higher sequence. derived: read back from published minutes, and rewritten whenever the reader improves, which is what lets 27 years of them be re-read at once."
+    },
+    "published": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "corrects": {
+      "$ref": "#/$defs/date"
+    },
+    "supersedes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "decisions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/decision"
+      }
+    },
+    "reports": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/report"
+      },
+      "description": "Every report this meeting had before it, received or not. Optional, because a minor is additive and nothing else - requiring it would make every 1.0 file fail this schema, and a consumer pinned at 1.1 would read a file older than itself as one newer than itself. Absent means this file does not account for the reports; an empty array means the meeting had none, which the record does have. A producer replaying these files to reconstruct what the record names has to emit it. Not unique: a meeting that recessed and reconvened can have two sections of one kind, and the same body's report appears in both with nothing in this projection to tell them apart. Refusing that would refuse the record."
+    },
+    "appointments": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/appointment"
+      },
+      "description": "Who the board put in an office at this meeting, and who left one. Optional, like every field a minor adds. Absent means this file does not account for them; an empty array means the meeting made none."
+    }
+  },
+  "dependentRequired": {
+    "corrects": [
+      "supersedes"
+    ],
+    "supersedes": [
+      "corrects"
+    ]
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "origin": {
+            "const": "derived"
+          }
+        },
+        "required": [
+          "origin"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "corrects"
+          ]
+        },
+        "description": "A derived file is regenerated rather than corrected, so it never supersedes one."
+      }
+    }
+  ],
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$",
+      "description": "RFC 3339, UTC, seconds. A pattern rather than `format`, which validators treat as an annotation unless told otherwise."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+    },
+    "uid": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+    },
+    "anchor": {
+      "type": "string",
+      "pattern": "^(section|attachment)-[0-9A-Za-z.-]+$",
+      "description": "Where to read it in the published minutes. Two namespaces, both the record's own: an item is anchored by its section, and an attachment by its letter - appointments read out of an attachment carry 'attachment-BO'."
+    },
+    "displayName": {
+      "type": "string",
+      "pattern": "^\\S(.*\\S)?$",
+      "description": "As the record writes it, without leading or trailing space. For humans; nothing joins on it."
+    },
+    "appointment": {
+      "type": "object",
+      "description": "One person put into an office, or leaving one. Its own entry rather than an action on a decision, because one resolution fills many offices: the record's 1999 officer elections appoint the Board Chair and the President from the same clause, and it has gone on doing so. `anchor` is what joins an appointment back to the decision that made it, where a decision made it at all.",
+      "required": [
+        "office",
+        "person_name",
+        "verb",
+        "source"
+      ],
+      "unevaluatedProperties": false,
+      "properties": {
+        "office": {
+          "$ref": "#/$defs/id",
+          "description": "The office or committee the person is appointed to."
+        },
+        "office_name": {
+          "$ref": "#/$defs/displayName",
+          "description": "As this meeting names it, where it does. Optional for the same reason every added field is: a meeting that appoints to an office without naming it in full cannot supply one, and requiring it would make the producer invent a title. A replay assembles titles across meetings the way the index does - all 331 offices the record appoints to are titled by some meeting, none by every meeting."
+        },
+        "person": {
+          "$ref": "#/$defs/uid",
+          "description": "The committer id, where the record settles it. Absent for a person it does not - two of the record's appointments name somebody no account can be attached to, and a consumer joining on an invented id would attribute an office to the wrong person."
+        },
+        "person_name": {
+          "$ref": "#/$defs/displayName",
+          "description": "The name the record writes. Required, because it is what the record has: an appointment always names a person and does not always settle an account. Display only - a consumer joins on `person`."
+        },
+        "verb": {
+          "enum": [
+            "appointed",
+            "reappointed",
+            "resigned"
+          ],
+          "description": "appointed: put into the office. reappointed: continued in it, which the record distinguishes. resigned: left it, which is not something the board did to them - the phrasing turns round but the fact is the same kind."
+        },
+        "anchor": {
+          "$ref": "#/$defs/anchor"
+        },
+        "source": {
+          "enum": [
+            "resolution",
+            "written-consent",
+            "reported"
+          ],
+          "description": "How the board came to it. resolution and written-consent both have a decision in this file at the same anchor. reported means it was stated in a report rather than resolved at all - the President appoints their own vice presidents, and the Board Chair reports what the board did in executive session - so there is no decision to join to."
+        },
+        "reported_in": {
+          "$ref": "#/$defs/id",
+          "description": "The office whose report stated it. Only a reported appointment has one, and it is how a consumer finds where to read it."
+        }
+      },
+      "if": {
+        "properties": {
+          "source": {
+            "const": "reported"
+          }
+        },
+        "required": [
+          "source"
+        ]
+      },
+      "then": {
+        "required": [
+          "reported_in"
+        ]
+      }
+    },
+    "report": {
+      "type": "object",
+      "description": "One report the meeting had before it. Present whether or not it arrived: a committee listed on the agenda that filed nothing is part of what the meeting was given, and a file that left it out would say the board was never expecting it. The entity and its name together are the vocabulary of bodies the record names - a body is titled by the reports it files, which is why a project that graduated under another name is known by both.",
+      "required": [
+        "entity",
+        "name",
+        "group"
+      ],
+      "unevaluatedProperties": false,
+      "properties": {
+        "entity": {
+          "$ref": "#/$defs/id",
+          "description": "The committee or office whose report this is. A podling's is its own, not the Incubator's."
+        },
+        "name": {
+          "$ref": "#/$defs/displayName",
+          "description": "As the record heads it. For humans, and nothing joins on it - but it is the only place many bodies are spelled out, so it is required rather than optional."
+        },
+        "group": {
+          "enum": [
+            "committee",
+            "executive",
+            "officer",
+            "podling"
+          ],
+          "description": "Which kind of report, which decides whether it is approved at all: executive reports are the board's own and are not put to approval, and a podling's is a heading inside the Incubator's attachment rather than an item the board approves."
+        },
+        "outcome": {
+          "enum": [
+            "approved",
+            "not-approved",
+            "not-received",
+            "not-required"
+          ],
+          "description": "approved: covered by the meeting's approval of its section. not-approved: filed, and excluded from that approval by name. not-received: listed and empty, which the record minutes as the committee having filed nothing. not-required: a report no approval is asked for - every executive report and every podling's. Absent means the minutes do not say, which is most of the record before 2010: 213 of the 331 published meetings carry an approval sentence at all, three name an exception to one, and 2004-2005 approve reports individually instead. A file that read silence as approval would be inventing the commonest fact in it."
+        },
+        "anchor": {
+          "type": "string",
+          "description": "Where to read it. Two namespaces, and the one that applies follows from `group`: a report the agenda numbers is anchored `section-6A`, and a podling is anchored by name inside the Incubator report that carries it - whimsy's pod_anchor, which is the heading lowercased with its spaces removed. Narrowed below."
+        },
+        "shepherd": {
+          "$ref": "#/$defs/uid",
+          "description": "The director who reviewed it, where the heading names one. A committer id: the record writes a first name, and a file that repeated it would make a consumer guess which person it meant."
+        },
+        "filed_by": {
+          "$ref": "#/$defs/displayName",
+          "description": "Who filed it, as the record's own heading names them. Display only, and present because for several offices it is the only record of who held them: the board resolved to contract an Executive Assistant and never appointed one, so the reports signed by the person who did the job are the whole of that record."
+        },
+        "position": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Where the agenda listed it within its section, which is information rather than presentation: the officers are read Board Chair, President, Treasurer, Secretary, and that is not an alphabet. Absent for a podling's, which the Incubator's attachment does not number."
+        },
+        "within": {
+          "$ref": "#/$defs/id",
+          "description": "The report this one is a heading inside. Only a podling has one, and it names the Incubator."
+        }
+      },
+      "if": {
+        "properties": {
+          "group": {
+            "const": "podling"
+          }
+        },
+        "required": [
+          "group"
+        ]
+      },
+      "then": {
+        "required": [
+          "within"
+        ],
+        "properties": {
+          "anchor": {
+            "$ref": "#/$defs/podlingAnchor"
+          }
+        }
+      },
+      "else": {
+        "not": {
+          "required": [
+            "within"
+          ]
+        },
+        "properties": {
+          "anchor": {
+            "$ref": "#/$defs/anchor"
+          }
+        }
+      }
+    },
+    "decision": {
+      "type": "object",
+      "description": "One thing the board disposed of. `actions` is present only where the board adopted a change to a body *and* the resolution said everything the feed needs to describe every change it made - the rest are here because replaying these files has to reconstruct the record rather than a slice of it.",
+      "required": [
+        "title"
+      ],
+      "unevaluatedProperties": false,
+      "dependentRequired": {
+        "scope": [
+          "entity"
+        ],
+        "reports_to": [
+          "entity"
+        ]
+      },
+      "properties": {
+        "title": {
+          "$ref": "#/$defs/displayName"
+        },
+        "anchor": {
+          "$ref": "#/$defs/anchor"
+        },
+        "kind": {
+          "enum": [
+            "resolution",
+            "written-consent"
+          ],
+          "description": "How the board took it: at the meeting, or between meetings by unanimous written consent under Bylaws 5.12. Absent means a resolution at the meeting."
+        },
+        "entity": {
+          "$ref": "#/$defs/id",
+          "description": "The body a `scope` was conferred on, or the office a `reports_to` is the line of, by the id an `action` names it with. Present beside either and required by both, because each is published where the action is withheld, and there nothing else in the entry says whose it is."
+        },
+        "reports_to": {
+          "$ref": "#/$defs/id",
+          "description": "The line this decision set for the office named in `entity`, where the board adopted it: whom the holder of that office reports to, from the clause that creates the office or from a clause that sets the line of an office that exists - `RESOLVED that the office of \"Vice President, Data Privacy\" shall serve at the direction of the President`. `board` for \"at the direction of the Board of Directors\" or \"of the Board\", `president` for \"of the President\", and the id of the office of X for \"at the direction of [and reporting to] the Vice President, X\", where X is an office the record knows. The line an office has now is the one its newest adopted decision set. Absent where the clause words it in any other way, names two lines, or creates the office of a PMC's chair: a missing line never holds an action back. A decision names one body, so a line one resolution sets for another office is in `other_clauses` as text. Beside `actions` rather than inside one, for the reason `scope` is. Optional, like every field a minor adds."
+        },
+        "outcome": {
+          "enum": [
+            "approved",
+            "tabled",
+            "not-approved"
+          ]
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What this decision resolved the body named in `entity` is for, in the board's own words, where the board adopted it: the subject matter the operative clause confers, with the Foundation's standard terms - \"for distribution at no charge to the public\" - taken off. Beside `action` rather than inside it, because setting a scope is something the board decided and an `action` is what a consumer can carry out: an action is withheld entire where the resolution did not say everything 1.0 needs, and a scope in its payload would go with it. 174 of the record's 353 establishments carry no action and 94 of those were adopted with a scope, so that placement would lose 94 of the 272 the board adopted. Optional, like every field a minor adds. The record has 353 decisions that establish a body and 312 state a scope, 272 of them adopted: of the 41 that state none, 40 are worded so that BAT reads no establishment out of them at all - the 1999 to 2003 minutes, and the committees the board set up with no subject-matter clause, among them the Security Team, Legal Affairs and the Budget Committee - and one, stdcxx (2007-11-14), states its subject matter in apposition to the project's name rather than conferring it in a clause."
+        },
+        "vote": {
+          "type": "object",
+          "description": "How the board decided it, where the record says. Absent means the record does not say - which the older record often does not - and for a written consent, which was never put to a vote, and a tabled decision, whose only vote was to table it. `counts` and `names` only for a roll call, each only where the minute gives it; `requires` only where the minute states the rule. Optional, like every field a minor adds.",
+          "required": [
+            "how"
+          ],
+          "unevaluatedProperties": false,
+          "properties": {
+            "how": {
+              "enum": [
+                "unanimous",
+                "general-consent",
+                "roll-call"
+              ],
+              "description": "`unanimous`: the question was put and every director present voted the same way. `general-consent`: the chair asked for objection and none was raised, so no vote was taken - \"unanimous consent\" is this, by another name. `roll-call`: each director's position, as `counts`, `names`, or both."
+            },
+            "counts": {
+              "type": "object",
+              "description": "How many directors took each position. Every position is present, zero where nobody took it. Only for a roll call.",
+              "required": [
+                "yes",
+                "no",
+                "abstain",
+                "recused"
+              ],
+              "unevaluatedProperties": false,
+              "properties": {
+                "yes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "no": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "abstain": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "recused": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "names": {
+              "type": "object",
+              "description": "Who took each position, as the minute writes them: full names from BAT, first names in the 1999 to 2005 record. A position nobody took is absent. Only for a roll call minuted by name.",
+              "minProperties": 1,
+              "unevaluatedProperties": false,
+              "properties": {
+                "yes": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/displayName"
+                  },
+                  "minItems": 1
+                },
+                "no": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/displayName"
+                  },
+                  "minItems": 1
+                },
+                "abstain": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/displayName"
+                  },
+                  "minItems": 1
+                },
+                "recused": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/displayName"
+                  },
+                  "minItems": 1
+                }
+              }
+            },
+            "requires": {
+              "type": "object",
+              "description": "The rule the decision was judged by, as the minute states it: the bylaws `section`, the yeas it `needed`, and the base of directors it counts `of`, recusals taken off. Only where the minute states it - which BAT's minutes do for a rule other than 5.8, a majority of the directors present.",
+              "required": [
+                "section",
+                "needed",
+                "of"
+              ],
+              "unevaluatedProperties": false,
+              "properties": {
+                "section": {
+                  "type": "string",
+                  "pattern": "^[0-9]+\\.[0-9]+$"
+                },
+                "needed": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "of": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "if": {
+            "properties": {
+              "how": {
+                "enum": [
+                  "unanimous",
+                  "general-consent"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "counts": false,
+              "names": false
+            }
+          }
+        },
+        "actions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/action"
+          },
+          "description": "Every change the decision made, in the order a consumer carries them out: endings first, so an id one ends is free for one another creates. All or none - one vote adopted all of them, so a decision whose resolution left any of them unsaid carries no `actions` at all."
+        },
+        "other_clauses": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The clause from its RESOLVED, as the resolution words it, on one line - without what the minutes add after it about the vote."
+              },
+              "scope_of": {
+                "$ref": "#/$defs/id",
+                "description": "The body the clause gives a scope to, where it gives one to a body that already exists. A scope is a property of a PMC or an office; this names whose, and changes nothing."
+              }
+            }
+          },
+          "description": "The RESOLVED clauses no action carries out, in the resolution's order: a budget, a policy, thanks, authority given to an officer. Every clause of a resolution is a potential action, and these are the ones that change nothing a roster records - or every clause, where the decision carries none of the changes read from it, or carries several as one. Omitted where there are none."
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "description": "Where a project came from, which the resolution says by ending somebody's responsibility for the work: 265 of the record's establishments discharge a named PMC, and between them they name 22 bodies. A field names an entity or carries vocabulary, never both - so the kind is the discriminator and the id sits beside it, rather than 'direct' being a reserved word inside an id-shaped field.",
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "project",
+            "direct"
+          ],
+          "description": "project: the PMC named beside this held the work before this one took it on. direct: none did. The Incubator is not a kind of its own - the record says provenance by discharging a PMC's responsibility and makes no distinction between the Incubator and any other, so a graduating podling is `project` with `project: incubator`, and a consumer that cares whether a project graduated asks which project it came from."
+        },
+        "project": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "project"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "project"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "project"
+          ]
+        }
+      }
+    },
+    "destination": {
+      "type": "object",
+      "description": "Who takes the works of a project that has ended, and whoever moves with them.",
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "attic",
+            "project",
+            "office",
+            "none"
+          ],
+          "description": "attic: retired to the Attic. project: merged into the PMC named beside this. office: taken over by the office named beside this, since 2.0, whose id `project` is as for the office verbs. none: since 2.0, no body of the Foundation takes the works - a project with none to hand on, or one leaving the Foundation; the resolution says nothing about them. The Attic is itself a PMC, but every consumer branches on which happened, so the shape says which."
+        },
+        "project": {
+          "$ref": "#/$defs/id"
+        },
+        "members": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/uid"
+          },
+          "description": "Members of the ending PMC who join this one, where the resolution names them. Omitted where it names none - never an empty list. Inside `destination` rather than beside it, so that the PMC they join is the one they sit under."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "project",
+                  "office"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "project"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "project"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "project"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "members"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "action": {
+      "type": "object",
+      "required": [
+        "verb",
+        "project",
+        "name"
+      ],
+      "unevaluatedProperties": false,
+      "properties": {
+        "verb": {
+          "enum": [
+            "establish",
+            "terminate",
+            "rename",
+            "chair",
+            "establish-office",
+            "terminate-office"
+          ],
+          "description": "The four verbs 1.0 defines, and the two 1.5 added for an office. A further one is a minor bump and a new file."
+        },
+        "project": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "$ref": "#/$defs/displayName"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "verb": {
+                "const": "establish"
+              }
+            },
+            "required": [
+              "verb"
+            ]
+          },
+          "then": {
+            "required": [
+              "source",
+              "chair",
+              "members"
+            ],
+            "properties": {
+              "source": {
+                "$ref": "#/$defs/source"
+              },
+              "chair": {
+                "$ref": "#/$defs/uid",
+                "description": "The initial chair. Required: BAT does not establish a committee whose chair it could not read, so a published establishment always names one."
+              },
+              "members": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "#/$defs/uid"
+                },
+                "description": "The initial members, the chair among them - the record's own words are 'appointed to serve as the initial members'. Deliberately not the same field as a termination's `joining`: these constitute the project this action names, where those move to a different one. Required, because the resolution always lists them, and a consumer that has to go elsewhere for them is the integration this feed replaces."
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "verb": {
+                "const": "terminate"
+              }
+            },
+            "required": [
+              "verb"
+            ]
+          },
+          "then": {
+            "required": [
+              "destination"
+            ],
+            "properties": {
+              "destination": {
+                "$ref": "#/$defs/destination"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "verb": {
+                "const": "rename"
+              }
+            },
+            "required": [
+              "verb"
+            ]
+          },
+          "then": {
+            "required": [
+              "previous",
+              "previous_name"
+            ],
+            "properties": {
+              "previous": {
+                "$ref": "#/$defs/id",
+                "description": "The id the project had. `project` is the id it has from now on, and the two differ - which a schema cannot say, so the producer checks it."
+              },
+              "previous_name": {
+                "$ref": "#/$defs/displayName"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "verb": {
+                "const": "chair"
+              }
+            },
+            "required": [
+              "verb"
+            ]
+          },
+          "then": {
+            "required": [
+              "chair"
+            ],
+            "properties": {
+              "chair": {
+                "$ref": "#/$defs/uid"
+              },
+              "outgoing": {
+                "$ref": "#/$defs/uid",
+                "description": "Who is relieved. Absent where the seat was vacant."
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "verb": {
+                "const": "establish-office"
+              }
+            },
+            "required": [
+              "verb"
+            ]
+          },
+          "then": {
+            "required": [
+              "holder"
+            ],
+            "properties": {
+              "holder": {
+                "$ref": "#/$defs/uid",
+                "description": "Who the board put into the office it created. Required: the board creates an office by filling it, and committee-info.txt records an office by its holder, so an establishment that named nobody is one BAT does not publish an action for."
+              }
+            }
+          }
+        }
+      ]
+    },
+    "podlingAnchor": {
+      "type": "string",
+      "pattern": "^\\S+$",
+      "description": "whimsy's pod_anchor: the podling heading lowercased with its spaces removed, and nothing else removed - the record's own anchors include 'mod_ftp', 'apache:projectdrill' and 'openoffice(wasopenoffice.org)', so this says no whitespace rather than pretending to a shape."
+    }
+  }
+}

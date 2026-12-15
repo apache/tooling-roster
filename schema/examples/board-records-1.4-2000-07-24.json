@@ -1,0 +1,225 @@
+{
+  "schema": {
+    "major": 1,
+    "minor": 4
+  },
+  "meeting": "2000-07-24",
+  "origin": "derived",
+  "published": "2026-10-01T10:00:00Z",
+  "sequence": 1,
+  "decisions": [
+    {
+      "title": "Clarification on open board mailing list and archives",
+      "anchor": "section-6A",
+      "outcome": "approved",
+      "vote": {
+        "how": "roll-call",
+        "names": {
+          "no": [
+            "Randy",
+            "Dirk"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Authorize budget for retaining counsel on crypto export issues",
+      "anchor": "section-6B",
+      "outcome": "approved",
+      "vote": {
+        "how": "unanimous"
+      }
+    },
+    {
+      "title": "Authorize budget for payment of member fees at ApacheCon 2000 Europe",
+      "anchor": "section-6C",
+      "outcome": "approved",
+      "vote": {
+        "how": "unanimous"
+      }
+    },
+    {
+      "title": "Update membership of the Apache HTTP Server Committee",
+      "anchor": "section-6D",
+      "outcome": "approved",
+      "vote": {
+        "how": "roll-call",
+        "names": {
+          "abstain": [
+            "Brian"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Update membership of the Apache XML Committee",
+      "anchor": "section-6E",
+      "outcome": "approved",
+      "vote": {
+        "how": "unanimous"
+      }
+    },
+    {
+      "title": "Establishment of an Apache PHP Committee",
+      "anchor": "section-6F",
+      "outcome": "approved",
+      "vote": {
+        "how": "roll-call",
+        "names": {
+          "abstain": [
+            "Ben"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Establishment of an Apache/TCL Project",
+      "anchor": "section-6G",
+      "outcome": "approved",
+      "vote": {
+        "how": "unanimous"
+      }
+    },
+    {
+      "title": "Acclamation of Apache Conferences Committee",
+      "anchor": "section-6H",
+      "outcome": "not-approved"
+    },
+    {
+      "title": "Budgeting for counsel on member employment agreements and NDAs",
+      "anchor": "section-6I",
+      "outcome": "tabled"
+    },
+    {
+      "title": "Official policy regarding use of the Apache name for such things as the CPAN Apache:: class hierarchy.",
+      "anchor": "section-6J",
+      "outcome": "tabled"
+    },
+    {
+      "title": "Coriolis copyright infringement",
+      "anchor": "section-6K"
+    },
+    {
+      "title": "Budgeting for ASF Hackathon event prior to ApacheCon 2000 Europe",
+      "anchor": "section-6L"
+    },
+    {
+      "title": "Plan for creating an annual report for fy1999",
+      "anchor": "section-6M",
+      "outcome": "tabled"
+    },
+    {
+      "title": "Plan for creating a budget for fy2000",
+      "anchor": "section-6N",
+      "outcome": "tabled"
+    },
+    {
+      "title": "Authorization to enable donation of funds by credit card",
+      "anchor": "section-8A",
+      "outcome": "approved",
+      "vote": {
+        "how": "unanimous"
+      }
+    }
+  ],
+  "reports": [
+    {
+      "entity": "boardchair",
+      "name": "Chairman",
+      "group": "executive",
+      "outcome": "not-required",
+      "anchor": "section-4A",
+      "filed_by": "Roy",
+      "position": 0
+    },
+    {
+      "entity": "president",
+      "name": "President",
+      "group": "executive",
+      "outcome": "not-required",
+      "anchor": "section-4B",
+      "filed_by": "Brian",
+      "position": 1
+    },
+    {
+      "entity": "treasurer",
+      "name": "Treasurer",
+      "group": "executive",
+      "outcome": "not-required",
+      "anchor": "section-4C",
+      "filed_by": "Randy",
+      "position": 2
+    },
+    {
+      "entity": "executive-vice-president",
+      "name": "Exec. V.P.",
+      "group": "executive",
+      "outcome": "not-required",
+      "anchor": "section-4D",
+      "filed_by": "Jim",
+      "position": 3
+    },
+    {
+      "entity": "secretary",
+      "name": "Secretary",
+      "group": "executive",
+      "outcome": "not-required",
+      "anchor": "section-4D",
+      "filed_by": "Jim",
+      "position": 3
+    },
+    {
+      "entity": "concom",
+      "name": "Conferences",
+      "group": "committee",
+      "outcome": "not-received",
+      "anchor": "section-5A",
+      "filed_by": "Ken",
+      "position": 0
+    },
+    {
+      "entity": "httpd",
+      "name": "HTTP Server",
+      "group": "committee",
+      "outcome": "not-received",
+      "anchor": "section-5B",
+      "filed_by": "BenH",
+      "position": 1
+    },
+    {
+      "entity": "xml",
+      "name": "XML",
+      "group": "committee",
+      "outcome": "not-received",
+      "anchor": "section-5C",
+      "filed_by": "Dirk",
+      "position": 2
+    },
+    {
+      "entity": "jakarta",
+      "name": "Jakarta",
+      "group": "committee",
+      "outcome": "not-received",
+      "anchor": "section-5D",
+      "filed_by": "James Duncan Davidson",
+      "position": 3
+    }
+  ],
+  "appointments": [
+    {
+      "office": "php",
+      "person_name": "Rasmus Lerdorf",
+      "verb": "appointed",
+      "source": "resolution",
+      "anchor": "section-6F"
+    },
+    {
+      "office": "tcl",
+      "person_name": "David N. Welton",
+      "verb": "appointed",
+      "source": "resolution",
+      "person": "davidw",
+      "anchor": "section-6G"
+    }
+  ]
+}

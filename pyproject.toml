@@ -16,14 +16,21 @@ classifiers = [
 # The skeleton's own needs and no more. Versions follow apache/tooling-agenda's pyproject, so
 # that the two tools resolve alike; a feature adds what it uses when it arrives.
 dependencies = [
+    "aiofiles~=25.1.0",
+    "aiohttp~=3.14",
     "aiosmtplib~=5.1",
     "aiosqlite>=0.22.1,<0.23.0",
     "alembic~=1.18",
+    "asfauthz[tokens,quart]",
+    "asfpy",
     "asfquart~=0.2.0",
+    "jsonschema>=4.25",
     "markdown~=3.10",
     "pydantic~=2.13",
+    "pydantic-xml~=2.21",
     "pyyaml~=6.0.2",
     "quart-schema[pydantic]~=0.23",
+    "quart-tasks~=0.5.0",
     # sqlalchemy is a transitive dependency (via sqlmodel), but its own greenlet requirement is
     # limited to a list of platform_machine values (see uv.lock). The asyncio extra's greenlet
     # requirement has no such limit, so depend on it directly to keep the async engine working on
@@ -165,3 +172,7 @@ pythonVersion = "3.14"
 executionEnvironments = [
   { root = ".", pythonVersion = "3.14" }
 ]
+
+[tool.uv.sources]
+asfauthz = { git = "https://github.com/apache/tooling-authz", rev = "6c8269bbe6325c555d0dc74893d93460b4f66fbe" }
+asfpy = { git = "https://github.com/apache/infrastructure-asfpy.git", branch = "main" }

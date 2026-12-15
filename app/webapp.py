@@ -15,7 +15,12 @@
 # specific language governing permissions and limitations
 # under the License.
 
-"""The web application: what `create_app` builds, and everything it needs to build it."""
+"""The web application: what `create_app` builds, and everything it needs to build it - the roster's routes on the
+shared `API` blueprint, the pages, its database, the keys it signs with and publishes, the roles its routes check
+(`app.access.roles`, over `app.roster.roles`), and what it does besides answering (`app.tasks`).
+
+    hypercorn 'app.webapp:create_app()'
+"""
 
 import logging
 import logging.handlers
@@ -27,8 +32,17 @@ import asfquart
 import asfquart.base as base
 import asfquart.generics
 import quart_schema
+from asfauthz.quart import access as authz_access
+from asfauthz.quart import (
+    bearer_token,
+    oauth_endpoint,
+    same_origin,
+    security_headers,
+    service_callers,
+    session_cookie,
+)
 
-from app import access, db, oauth_endpoint, security_headers
+from app import access, db, tasks
 from app.models.role import DOCUMENTATION_ROLES
 
 if TYPE_CHECKING:
@@ -123,6 +137,8 @@ def create_app(
         token_file = str((app_config.base.state_dir_path / "apptoken.txt").absolute())
 
     quart_app = asfquart.construct("roster", app_dir, cfg_file, token_file)
+    bearer_token.install(quart_app)
+    service_callers.install(quart_app)
     oauth_endpoint.install(quart_app)
 
     # asfquart defaults the session cookie to SameSite=Strict, which makes the browser withhold
@@ -131,6 +147,8 @@ def create_app(
     # reader is sent through OAuth again. Lax still withholds it on a cross-site POST, which is
     # the CSRF risk, and allows it on a top-level GET navigation like this one.
     quart_app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+    # A clock that steps backwards must not end everybody's session; see the module.
+    quart_app.session_interface = session_cookie.BackwardsClockTolerantSessionInterface()
 
     if development:
         quart_app.config["DEBUG"] = True
@@ -139,7 +157,10 @@ def create_app(
     config.setup_app_config(quart_app, app_config)
     _setup_logging(quart_app, app_config, test_environment)
     db.init_database(quart_app)
-    security_headers.setup_security_headers(quart_app)
+    tasks.setup(quart_app, app_config, test_environment)
+    security_headers.setup_security_headers(quart_app, lambda: app_config.base.csp_report_only)
+    same_origin.setup_same_origin(quart_app)
+    authz_access.serve_roles(access.roles)
     _register_routes(quart_app)
     _setup_context(quart_app, app_config)
 

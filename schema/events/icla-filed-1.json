@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://apache.org/foundation/board/schema/events/icla-filed-1.json",
+  "title": "ICLA filed, major version 1",
+  "description": "Secretary records filed an individual contributor licence agreement. Type org.apache.secretary-records.icla-filed. The roster reads it to move an invitation on: from it the candidate's PMC may ask for an account. Carries a name and an address of somebody who may have no account yet, so it travels only to services that hold such data already.",
+  "type": "object",
+  "required": ["name", "email", "filed"],
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The public name the ICLA gives."
+    },
+    "email": {
+      "type": "string",
+      "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+      "description": "The address on the ICLA, which an invitation was sent to where there was one."
+    },
+    "filed": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+      "description": "The day Secretary records filed it."
+    },
+    "invitation": {
+      "type": "string",
+      "description": "The roster's invitation it answers, where the candidate came by way of one and the form carried it. Absent, the roster matches an open invitation by email."
+    },
+    "project": {
+      "type": "string",
+      "description": "The roster's id of the PMC the ICLA names to notify, where it names one."
+    },
+    "preferred_uid": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$",
+      "description": "The account name the candidate asked for, where they asked."
+    },
+    "uid": {
+      "type": "string",
+      "description": "Where the person already has an account - an additional ICLA, for a new name or address."
+    }
+  }
+}

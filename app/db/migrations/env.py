@@ -22,7 +22,8 @@ from alembic import context
 from alembic.script import ScriptDirectory
 from sqlalchemy import engine_from_config, pool
 
-from app.db.models import *  # every model, so autogenerate sees each table
+import app.roster.tables  # noqa: F401 - every table of the roster's, on the one metadata, so autogenerate sees each
+from app.db.models import DBBase
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

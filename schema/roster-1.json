@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://apache.org/foundation/board/schema/roster-1.json",
+  "title": "Roster record, any 1.x",
+  "description": "Will this parse: what every 1.x roster document has, and nothing about what else it may carry. A consumer holds a document against this to tell malformed from newer-than-me, and against roster-1.0.json to know it accounts for all of it. See docs/roster-service.md.",
+  "type": "object",
+  "required": ["schema", "id", "kind", "name"],
+  "properties": {
+    "schema": {
+      "type": "object",
+      "required": ["major", "minor"],
+      "properties": {
+        "major": {"const": 1},
+        "minor": {"type": "integer", "minimum": 0}
+      }
+    },
+    "id": {"type": "string", "minLength": 1},
+    "kind": {"type": "string", "minLength": 1},
+    "name": {"type": "string", "minLength": 1},
+    "pmc": {"type": "array", "items": {"type": "object", "required": ["uid"]}},
+    "committers": {"type": "array", "items": {"type": "object", "required": ["uid"]}}
+  }
+}

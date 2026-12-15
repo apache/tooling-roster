@@ -1,0 +1,83 @@
+[
+  {
+    "ask": "GET /api/directory/people",
+    "status": 200,
+    "type": "application/json",
+    "body": [
+      {
+        "mail": [
+          "amy@apache.org"
+        ],
+        "name": "李雷",
+        "uid": "amy"
+      },
+      {
+        "mail": [
+          "bob@apache.org"
+        ],
+        "name": "Bob",
+        "uid": "bob"
+      },
+      {
+        "mail": [
+          "mia@apache.org"
+        ],
+        "name": null,
+        "uid": "mia"
+      },
+      {
+        "mail": [
+          "zed@apache.org",
+          "zed@example.net"
+        ],
+        "name": "Zoë Ångström",
+        "uid": "zed"
+      }
+    ]
+  },
+  {
+    "ask": "GET /api/directory/people/zed",
+    "status": 200,
+    "type": "application/json",
+    "body": {
+      "mail": [
+        "zed@apache.org",
+        "zed@example.net"
+      ],
+      "name": "Zoë Ångström",
+      "uid": "zed"
+    }
+  },
+  {
+    "ask": "GET /api/directory/people/amy",
+    "status": 200,
+    "type": "application/json",
+    "body": {
+      "mail": [
+        "amy@apache.org"
+      ],
+      "name": "李雷",
+      "uid": "amy"
+    }
+  },
+  {
+    "ask": "GET /api/directory/people/mia",
+    "status": 200,
+    "type": "application/json",
+    "body": {
+      "mail": [
+        "mia@apache.org"
+      ],
+      "name": null,
+      "uid": "mia"
+    }
+  },
+  {
+    "ask": "GET /api/directory/people/nobody",
+    "status": 404,
+    "type": "application/json",
+    "body": {
+      "error": "no account nobody"
+    }
+  }
+]

@@ -1,0 +1,222 @@
+INFORMATION ABOUT THE ASF COMMITTEES                         -*-indented-text-*-
+
+                         Last modified:
+                         $Date: 2022-03-02 05:00:00 -0500 (Wed, 02 Mar 2022) $
+
+
+                  +++ N.B. This file is encoded in UTF-8 +++
+Please ensure the correct encoding is maintained. Do not use tabs.
+
+** DO NOT CHANGE THE LAYOUT OR SYNTAX OF THE FILE OR YOU MAY BREAK LOTS OF SCRIPTS **
+
+=============================================================================
+
+=============================================================================
+
+1. APACHE SOFTWARE FOUNDATION COMMITTEES
+
+
+The Apache Software Foundation has the following Project Management
+Committees (PMCs):
+
+    NAME                    CHAIR
+    ----------              ---------------
+    Arbustum                Brian Torphic <bt@apache.org>
+    Carrack                 Αγαθάγγελος Κεδίκογλου <ked@apache.org>
+    Community Development   Liam Green <liam@apache.org>
+    Gallet                  Jeremy Laurila <jerbear@apache.org>
+    Portable Runtime (APR)  Zula Purdy <zulalila@apache.org>
+    Pteric                  Kazimierz Nowak <kaz@apache.org>
+    RosMarine               Takashi Fujimori <takashi.fujimori@apache.org>
+
+
+The ASF also has the following Board Committees:
+
+    NAME                      CHAIR
+    ----------                ---------------
+    Legal Affairs             Noëlle Özer <nozer@apache.org>
+    Security Team             Aline Weinhold <aline@apache.org>
+
+
+The ASF also has the following President's Committees:
+
+    NAME                      CHAIR
+    ----------                ---------------
+    Brand Management          Դշխուն Պողոսյան <pog@apache.org>
+    Conferences               Liam Green <liam@apache.org>
+    Diversity and Inclusion   Ines Regalado Hijo <irh@apache.org>
+    Fundraising               Napoleon Schmeler <napoleon.schmeler@apache.org>
+    Travel Assistance         Niels Hubert <niels@apache.org>
+    Data Privacy              Euģēnijs Kovaļevskis <eugene@apache.org>
+    Infrastructure            Reynold Pouros <pouros@apache.org>
+    Tooling                   Haven Langosh <haven.langosh@apache.org>
+
+
+The ASF also has the following Executive Officers:
+
+    Office                        Officer
+    ----------                    ---------------
+    Board Chair                   Heiðrós Halldórsson <halldor@apache.org>
+    President                     Jessica Orn <jorn@apache.org>
+    Secretary                     Đồng Lễ <dle@apache.org>
+
+
+The ASF also has the following additional Officers:
+
+    Office                        Officer
+    ----------                    ---------------
+    W3C Relations                 Evģenijs Bērziņš <eberzins@apache.org>
+
+
+The ASF also has the following Directors:
+
+NAME
+----------
+Heiðrós Halldórsson (halldor)
+Jessica Orn (jorn)
+
+
+Note that per the bylaws section 6.3, the Chair of any PMC is always
+an officer of the corporation (generally the VP of PMC 'X').
+As such, we track their official, apache.org mailing address above.
+
+
+=============================================================================
+
+2. REPORTING PROCESS AND SCHEDULE
+
+
+The assigned quarterly reporting periods are:
+
+
+January, April, July, October
+-----------------------------
+    Pteric
+    Carrack
+
+
+February, May, August, November
+-------------------------------
+    RosMarine
+    Community Development
+
+
+March, June, September, December
+--------------------------------
+    Arbustum
+    Gallet
+    Portable Runtime (APR)
+
+
+The following lists those projects who need to report at the next meeting,
+along with a comment as to how long this is expected to be the case. No comment
+implies that they are expected to report every month.
+
+Next month
+----------
+    Brand Management
+    Legal Affairs
+    Gallet                 # re-established in June
+
+
+=============================================================================
+
+3. COMMITTEE MEMBERSHIP AND CHANGE PROCESS
+
+
+The members of each PMC and Board Committee are detailed below.
+
+NOTE:
+    There is a required process which must be followed, in order to
+    *change* the composition of a PMC (i.e. add or remove members).
+    [The initial PMC membership is created by the board resolution]
+
+    See the PMC Chair documentation for how to add/remove members:
+
+      https://apache.org/dev/pmc.html#newpmcmember
+      https://apache.org/dev/pmc.html#membersleave
+
+    Note that Board and President's Committees cannot be changed
+    by this method, but instead must be changed by Board Resolution
+    or appropriate action by the President respectively, instead.
+
+
+NOTE:
+  Since Feb 1 2016, the (chair) marker is no longer used below.
+
+  The date in [] indicates the effective starting date as a PMC member.
+  Prior to June 19 2013, this means whichever happened last:
+  - 72 hours elapsed after the ACK mail was received by the board
+  - the person accepted
+  From June 19 2013, the effective date is the date the ASF records were updated.
+
+  The date field does not have an associated timezone, so please enter the UTC date
+
+  Hint: see normalize-committee-info.py for formatting tips.
+
+
+
+* Arbustum  (est. 01/2002)
+    Brian Torphic              <bt@apache.org>                  [2001-01-01]
+
+
+* Brand Management  (est. 11/2009)
+    Դշխուն Պողոսյան            <pog@apache.org>                 [2009-11-18]
+
+
+* Carrack  (est. 05/2007)
+    Αγαθάγγελος Κεδίκογλου <ked@apache.org>    [2007-05-16]
+    Štěpán Florián         <stepan@apache.org> [2007-05-16]
+    Roland Åberg           <raberg@apache.org> [2026-10-14]
+    Đồng Lễ                <dle@apache.org>    [2026-10-14]
+
+
+* Community Development  (est. 11/2009)
+    Liam Green                 <liam@apache.org>                [2009-11-18]
+
+
+* Data Privacy  (est. 06/2021)
+    Euģēnijs Kovaļevskis       <eugene@apache.org>              [2021-06-16]
+
+
+* Diversity and Inclusion  (est. 5/2019)
+    Ines Regalado Hijo         <irh@apache.org>                 [2019-05-15]
+
+
+* Fundraising  (est. 11/2009)
+    Napoleon Schmeler          <napoleon.schmeler@apache.org>   [2009-11-18]
+
+
+* Gallet  (est. 06/2022)
+    Jeremy Laurila             <jerbear@apache.org>             [2022-06-15]
+
+
+* Legal Affairs  (est. 03/2007)
+    Noëlle Özer                <nozer@apache.org>               [2007-03-21]
+
+
+* Portable Runtime (APR)  (est. 12/2000, reestablished 10/2002)
+    Zula Purdy                 <zulalila@apache.org>            [2002-10-16]
+
+
+* Pteric  (est. 10/2004, rebooted 07/2011, rebooted again 02/2019)
+    Kazimierz Nowak            <kaz@apache.org>                 [2019-02-20]
+
+
+* RosMarine  (est. 02/2011)
+    Takashi Fujimori           <takashi.fujimori@apache.org>    [2011-02-16]
+
+
+* Security Team  (est. 09/2002, re-established 2006-09-20)
+    Aline Weinhold             <aline@apache.org>               [2006-09-20]
+
+
+* Tooling  (est. 6/2026)
+    Haven Langosh              <haven.langosh@apache.org>       [2026-06-17]
+
+
+* Travel Assistance  (est. 01/2007; terminated 12/2007; re-est. 09/2008; => Pres. Ctte 10/2012)
+    Niels Hubert               <niels@apache.org>               [2012-10-17]
+
+
+=============================================================================

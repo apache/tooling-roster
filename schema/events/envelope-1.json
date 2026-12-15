@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://apache.org/foundation/board/schema/events/envelope-1.json",
+  "title": "People events, envelope, major version 1",
+  "description": "What every event about the Foundation's people carries, whoever sends it: the roster, Secretary records, Infra's account creation. The attribute names are CloudEvents' (https://cloudevents.io), so that standardising on it later renames nothing: an event plus \"specversion\": \"1.0\" is a CloudEvent in its structured JSON form. The data has a schema of its own for each type, named by dataschema. See docs/people-events.md.",
+  "type": "object",
+  "required": ["id", "source", "type", "time", "dataschema", "data"],
+  "additionalProperties": true,
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unique for the source: a consumer that has seen this id from this source has seen the event, and acts on it once."
+    },
+    "source": {
+      "enum": ["roster", "secretary-records", "infra"],
+      "description": "The service that sent it, which owns what the event is about."
+    },
+    "type": {
+      "type": "string",
+      "pattern": "^org\\.apache\\.[a-z-]+\\.[a-z-]+$",
+      "description": "What happened, as org.apache.<source>.<event>. A consumer ignores a type it does not know."
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$",
+      "description": "When it happened: RFC 3339, UTC, seconds, as the board records feed writes a timestamp. A pattern rather than `format`, which validators treat as an annotation unless told otherwise."
+    },
+    "subject": {
+      "type": "string",
+      "description": "Who or what it is about, where one string says so: a uid, or an invitation's id."
+    },
+    "dataschema": {
+      "type": "string",
+      "format": "uri",
+      "description": "The schema data validates against. A new major of the data is a new schema, and a new type for a consumer that only knows the old one."
+    },
+    "data": {
+      "type": "object",
+      "description": "The event itself, checked against dataschema."
+    }
+  }
+}

@@ -1,0 +1,281 @@
+committees:
+  brand: 'Brand Management'
+  # renamed: the older reports are the Conference Planning Committee's, the newer ones the VP of
+  # Conferences'. One body, so one page - Conference_Planning.html redirects to it.
+  concom:
+    - 'Conferences'
+    - 'Conferences Committee'
+    - 'Conferences Committee.'
+    - 'Conference Planning'
+    - 'Conference Planning Committee'
+  # renamed by the board on 2023-07-19: "change the title of VP, Public Policy, to VP, Public Affairs"
+  publicaffairs:
+    - 'Public Affairs'
+    - 'Public Policy'
+  tac:
+    - 'Apache Travel Assistance Committee'
+    - 'Travel Assistance'
+  # An officer writing their own report writes the ampersand; the report heading spells it out
+  diversity:
+    - 'Diversity and Inclusion'
+    - 'Diversity & Inclusion'
+    # how a report writes it in passing - "Gris Cuevas has resigned as VP D&I" (2021-05-19)
+    - 'D&I'
+  marketingandpublicity:
+    - 'Marketing and Publicity'
+    - 'Marketing & Publicity'
+    - 'M&P'
+  legal:
+    - 'Legal Affairs Committee'
+    - 'Legal Affairs'
+  # committee-info.txt calls the office "Jakarta EE Relations"; every resolution that has filled it
+  # says "Vice President, Jakarta EE". Without the shorter name the three appointments to it - Mark
+  # Struberg in 2019, Henri Yandell in 2020, Rob Tompkins later that year - were about nothing.
+  # whimsy publishes JCP.html and no Java_Community_Process.html, and the two are one subject: the
+  # office of VP, JCP and the Foundation's dealings with the Java Community Process. Split, the
+  # reports sat on one page and "Dissolve VP, JCP Office" (2012-02-15) on the other, so neither
+  # said what became of it.
+  jcp:
+    - 'JCP'
+    - 'Java Community Process'
+    # 2007 heads the report "Apache / Java Community Process", and a report title has its "Apache"
+    # stripped before the name is read - so this is the spelling that reaches the lookup
+    - '/ Java Community Process'
+  jakartaeerelations:
+    - 'Jakarta EE Relations'
+    - 'Jakarta EE'
+  # renamed: "the Apache Security Team is hereby dissolved as a committee of the Board", its work
+  # vested in the Vice President, Security (2026-08-19), who reports as the VP of Security from
+  # 2026-10-21. One body, so one page: Security.html, and Security_Team.html redirects to it
+  # (`app/actions/minutes_former_names.py`).
+  security:
+    - 'Security Team'
+    # 2002 heads its report with what the item is about, not who filed it
+    - 'Security Team status'
+  # the record spells this both ways; without the alias it becomes two committees
+  fundraising:
+    - 'Fundraising'
+    - 'Fund-Raising'
+  # The 2006-09-20 report is headed "Status report for the Public Relations Commitee", with the
+  # typo the record carries. Read as a name it is a committee that reported once and vanished.
+  publicrelations: 'Public Relations Commitee'
+offices:
+  # a bare "W3C" is a section heading in four of the older minutes, read as a report title
+  w3crelations:
+    - 'W3C Relations'
+    - 'W3C'
+  # established 2026-11-18 (special order 7C): its whole name slugifies to an id nobody types,
+  # and the acronym is what it is known by
+  ospo:
+    - 'Open Source Program Office (OSPO)'
+    - 'Open Source Program Office'
+    - 'OSPO'
+  executive-vice-president:
+    - 'Exec. V.P.'
+    # committee-info.txt has spelled it both ways, in different years
+    - 'Exec. V.P'
+    - 'Executive Vice President'
+    - 'Executive VP'
+    - 'EVP'
+    - 'Executive V P'
+  # The board's own chair, under every name the minutes have given it. An acting chair is the
+  # chair; the vice chair is a different office and stays one.
+  boardchair:
+    - 'Board Chair'
+    - 'Chairman'
+    - 'Acting Chair'
+    - 'Acting Chairman'
+    # how the board words it when appointing one in closed session
+    - 'Chair of the Board'
+    - 'Chairman of the Board'
+  vicechair:
+    - 'Vice Chair'
+    - 'Vice Chairman'
+    - 'Vice Chair of the Board'
+    - 'Vice Chairman of the Board'
+  # the office, and the heading its report is filed under
+  assistant-treasurer:
+    - 'Assistant Treasurer'
+    - 'Assistant Treasurer Report'
+  # The other assistant offices, which have never filed a report of their own. An office name
+  # beginning "Assistant" keeps the officer prefix that a plain "V.P. Legal Affairs" has stripped
+  # off it, so without these each spelling is an office of its own: committee-info.txt writes
+  # "Assistant V.P. Legal Affairs", the 2018 resolution's title "Assistant VP, Legal Affairs" and
+  # its operative clause "Assistant Vice President, Legal Affairs", and the 2026-08-19 resolution
+  # drops the comma: "Assistant VP Legal Affairs".
+  assistant-secretary: 'Assistant Secretary'
+  assistant-legal:
+    - 'Assistant V.P. Legal Affairs'
+    - 'Assistant VP, Legal Affairs'
+    - 'Assistant Vice President, Legal Affairs'
+    - 'Assistant VP Legal Affairs'
+  assistant-marketingandpublicity:
+    - 'Assistant V.P. Marketing and Publicity'
+    - 'Assistant VP, Marketing and Publicity'
+    - 'Assistant Vice President, Marketing and Publicity'
+tlps:
+  # A podling that changed its name while incubating is not listed here: podlings.xml records it -
+  # `resourceAliases`, and `<resolution link>` for what it became - and the roster reads it from
+  # there (`app/roster/podlings.py`). Argus and Ranger, Optiq and Calcite, Amber and Oltu are one
+  # project each because the Incubator's register says so.
+  cordova:
+    # a bullet from inside Callback's report, which one meeting's underline turned into a heading
+    - '* Migrate to the name Cordova and update the community appropriately.'
+
+  # The renames the register does not carry, each read off the record itself. A body that changed
+  # its name kept reporting, so without these its history stops at the change and starts again on a
+  # second page under the new name - which is what a reader of the generated pages found for
+  # BeanValidation and BVal (issue #54).
+  cxf: 'CeltiXfire'  # "Voted to officially name the project CXF instead of CeltiXfire" - 2006-10-25
+  felix: 'Oscar'  # "* Name was changed from Oscar to Felix" - 2005-10-26
+  # "the Project Management Committee of the Apache Zest Project has chosen by vote to recommend a
+  # change of name to Apache Polygene" - 2016-12-21, "Change the Apache Zest Project Name"
+  polygene: 'Zest'
+  # "heretofore known as the "Apache Isis Project", shall henceforth be known as the the "Apache
+  # Causeway Project"" - 2022-09-21, "Change the Apache Isis Project Name". The third of the three
+  # renames the board has passed, and the one this file did not carry: whimsy publishes
+  # Causeway.html and no Isis.html, as it does for the other two.
+  causeway: 'Isis'
+  # "The name change from Apache SystemML to Apache SystemDS has been completed" - 2020-08-19
+  systemds: 'SystemML'
+  # "to be known as the 'The Apache Open For Business Project' (also known as 'Apache OFBiz')" -
+  # 2006-12-20. One project named twice in the resolution that established it, reporting under
+  # the short name ever since.
+  ofbiz: 'Open for Business'
+  # "Apache Fury will renamed to Apache Fory" - the Incubator's report of 2025-06-18, and the
+  # resolution a month later establishes "the Apache Fory Project".
+  fory: 'Fury'
+  # The Incubator files this one as "Hadoop Development Tools (HDT)" under the resource id "hdt",
+  # and the record heads its reports with the name alone. One body, and the id is the Incubator's
+  # so that what podlings.xml says became of it can be read against it.
+  hdt: 'Hadoop Development Tools'
+
+  # One project under its long name and its short one. The resolution that established it in 2017
+  # spells it out; the chair change in 2019 and both termination resolutions in 2020 say "DRAT",
+  # so its founding sat on one page and the end of it on another - and the long-named half, having
+  # filed no report under that name, was listed as Foundation Business.
+  drat: 'Distributed Release Audit Tool (DRAT)'
+
+  # Podlings that graduated *into* an existing project rather than under a new name of their own.
+  # podlings.xml names what each became - `<resolution link="...">` - and that is the Incubator's
+  # own statement of where it went. One body reports to the board, so the incubation belongs on
+  # that body's page, marked "as <the podling>, in the Incubator's report" the way every other
+  # folded incubation is. whimsy publishes each of these as a page of its own; the redirects in
+  # `ALSO_PUBLISHED_AS` are what keeps those URLs working.
+  #
+  # Three of them name the project outright.
+  geronimo: 'BatchEE'
+  hive: 'HCatalog'
+  tuscany: 'Nuvem'
+  # For the rest the link is the project with the podling's own name after it - "Commons OGNL",
+  # "Phoenix Omid", "DB Derby" - so what it names is Commons, Phoenix and DB.
+  commons:
+    - 'CommonsRDF'
+    - 'OGNL'
+    # podlings.xml points Sanselan's graduation at commons.apache.org/sanselan. The record never
+    # says it was renamed Commons Imaging, which is why a count under its own name finds nothing -
+    # Commons Imaging is named 11 times in Commons' reports.
+    - 'Sanselan'
+  phoenix:
+    - 'Omid'
+    - 'Tephra'
+  bookkeeper: 'DistributedLog'
+  db:
+    - 'Derby'
+    - 'JDO'      # DB's reports name JDO 76 times after 2005-12-09
+
+  # And the ones podlings.xml does not name a destination for, read out of the record instead:
+  # after a podling graduates into a project, it is that project's reports that go on mentioning
+  # it. The count is over every report filed after the podling stopped incubating.
+  ant:
+    - 'Ivy'        # Ant's reports name Ivy 71 times after 2007-10-11, and nothing else comes close
+    - 'EasyAnt'    # 15, after 2013-03-12
+  myfaces:
+    - 'Tobago'     # 78, after 2006-03-23
+    # "MyFaces Trinidad (fka ADF Faces) has successfully left the Incubator and is now an official
+    # sub-project under the MyFaces umbrella" - 2007-07-18, which settles it where a count could not
+    - 'ADF Faces'
+  mina: 'FtpServer'  # 58, after 2007-12-18
+  creadur: 'RAT'     # 52, after 2012-04-18
+
+  # committee-info.txt has carried this as 'Portable Runtime (APR)' since 2002; the resolutions
+  # that changed its chair name it without the initials, and it became a second committee
+  apr:
+    - 'Portable Runtime (APR)'
+    - 'Portable Runtime'
+  openclimateworkbench: 'Open Climate Workbench (OCW)'
+  comdev: 'Community Development'
+  logodev:
+    - 'Logo Development'
+    # the office is "Vice President, Logo"; the committee it is over is Logo Development
+    - 'Logo'
+  # Report headings that say what the report is, not who filed it. Read as names, each is a
+  # committee that reported once and vanished - the occasion belongs in the minutes the page
+  # links to, and the history belongs to the project.
+  flex: 'Flex (extra report)'
+  lucenenet: 'Lucene.NET (We missed our Nov report, so we are reporting for Dec)'
+  httpd:
+    - 'HTTP Server'
+    # the podling graduated as "httpd-cli", a tool of the HTTP Server project rather than a body
+    - 'HTTPD-CLI'
+    - 'mod_ftp'  # the HTTP Server's reports name it 8 times after 2007-02-21
+    # 1999 and 2000 head the report "Apache Server PMC", before the project was called httpd
+    - 'Server PMC'
+    # the 2003 resolution is titled "Change the Apache HTTP Project Chair" and appoints its chair
+    # to "Vice President, Apache HTTP Server" - one project, two names, in one resolution
+    - 'HTTP'
+  logging:
+    - 'Logging Services'
+    # Logging Services' reports go on naming these long after they graduated: 69 mentions of
+    # log4net after 2007-02-21, 37 of Log4php after 2010-03-07
+    - 'log4net'
+    - 'Log4php'
+    # podlings.xml sponsors log4cxx2 to "Logging Services" and points its graduation at
+    # logging.apache.org/log4cxx; the reports name log4cxx 33 times after 2017-03-16
+    - 'log4cxx2'
+  ws:
+    - 'Web Services'
+    # Web Services' reports name Woden 73 times after 2007-12-08 and Muse 19 times after
+    # 2005-06-03. Apollo and Hermes are the other two of the three podlings WS sponsored, and
+    # counting cannot settle them - the record's later Apollos and Hermeses are other projects' -
+    # so the heading that covers all three is what does: "Status Report for WS sponsored
+    # incubation (Apollo, Hermes, Muse)", the Incubator's report of 2005-04-27.
+    - 'Woden'
+    - 'Muse'
+    - 'Apollo'
+    - 'Hermes'
+    - 'WS sponsored incubation (Apollo, Hermes, Muse)'
+  # Report headings the older minutes use for a project that already has an id. Listed one by
+  # one rather than stripped by a rule: "Security Team" and "Portable Runtime (APR)" read the
+  # same way and are the real names of those bodies.
+  jakarta: 'Jakarta PMC'
+  xml:
+    - 'XML PMC'
+    - 'XML/Apache'
+  tomee:
+    - 'TomEE (OpenEJB)'
+    # "the Project Management Committee of the Apache OpenEJB Project has chosen by vote to
+    # recommend a change of name to Apache TomEE" - 2012-12-19, "Change the Apache OpenEJB
+    # Project Name". The project it established in 2007 and the one it renamed are one project.
+    - 'OpenEJB'
+  infrastructure:
+    # what an officer calls it in their own report
+    - 'Infra'
+    - 'Infrastructure Team'
+    - "Infrastructure (President's)"
+    - 'Infrastructure (requested of Sander by Dirk)'
+  lucene:
+    - 'Lucene Special Report'
+    # the same report a year earlier, headed a little longer
+    - 'Lucene Special Report to the Board'
+  # whimsy writes both of these to Cxx_Standard_Library.html, so they have to be one entity
+  cxxstandardlibrary:
+    - 'Cxx Standard Library'
+    - 'C++ Standard Library'
+    # the project's own name for itself, which is what its podling reports are headed with
+    - 'stdcxx'
+  openoffice:
+    - 'OpenOffice Project special report'
+    # it incubated as OpenOffice.org and graduated as OpenOffice in 2012; whimsy publishes the one
+    # page, and the incubation belongs on it
+    - 'OpenOffice.org'

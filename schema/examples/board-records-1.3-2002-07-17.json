@@ -1,0 +1,110 @@
+{
+  "schema": {
+    "major": 1,
+    "minor": 3
+  },
+  "meeting": "2002-07-17",
+  "origin": "derived",
+  "published": "2026-09-30T10:00:00Z",
+  "sequence": 1,
+  "decisions": [
+    {
+      "title": "Election of Officers",
+      "anchor": "section-6A",
+      "outcome": "tabled"
+    },
+    {
+      "title": "Apache DB project",
+      "anchor": "section-6B",
+      "outcome": "approved",
+      "entity": "db",
+      "scope": "database access"
+    },
+    {
+      "title": "Fund-raising project",
+      "anchor": "section-6C",
+      "outcome": "approved"
+    },
+    {
+      "title": "Schedule for regular meetings",
+      "anchor": "section-6D",
+      "outcome": "approved"
+    },
+    {
+      "title": "STV instead of FPP for members meeting votes",
+      "anchor": "section-6E",
+      "outcome": "tabled"
+    },
+    {
+      "title": "PeerMetrics proposal for a project based on Rabbit (P2P)",
+      "anchor": "section-6F"
+    }
+  ],
+  "reports": [
+    {
+      "entity": "boardchair",
+      "name": "Chairman",
+      "group": "executive",
+      "outcome": "not-required",
+      "anchor": "section-4A",
+      "filed_by": "Roy",
+      "position": 0
+    },
+    {
+      "entity": "president",
+      "name": "President",
+      "group": "executive",
+      "outcome": "not-required",
+      "anchor": "section-4B",
+      "filed_by": "Brian",
+      "position": 1
+    },
+    {
+      "entity": "treasurer",
+      "name": "Treasurer",
+      "group": "executive",
+      "outcome": "not-required",
+      "anchor": "section-4C",
+      "filed_by": "Randy",
+      "position": 2
+    },
+    {
+      "entity": "executive-vice-president",
+      "name": "Exec. V.P.",
+      "group": "executive",
+      "outcome": "not-required",
+      "anchor": "section-4D",
+      "filed_by": "Jim",
+      "position": 3
+    },
+    {
+      "entity": "secretary",
+      "name": "Secretary",
+      "group": "executive",
+      "outcome": "not-required",
+      "anchor": "section-4D",
+      "filed_by": "Jim",
+      "position": 3
+    },
+    {
+      "entity": "concom",
+      "name": "Conference Planning",
+      "group": "committee",
+      "outcome": "not-received",
+      "anchor": "section-5A",
+      "filed_by": "Ken",
+      "position": 0
+    }
+  ],
+  "appointments": [
+    {
+      "office": "db",
+      "person_name": "Jason van Zyl",
+      "verb": "appointed",
+      "source": "resolution",
+      "office_name": "DB",
+      "person": "jvanzyl",
+      "anchor": "section-6B"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://apache.org/foundation/board/schema/events/account-requested-1.json",
+  "title": "Account requested, major version 1",
+  "description": "A PMC asked for an account for somebody whose ICLA is on file. Type org.apache.roster.account-requested. Infra creates the account from it, where it now reads a line of new-account-reqs.txt.",
+  "type": "object",
+  "required": ["uid", "name", "email", "project", "by"],
+  "additionalProperties": false,
+  "properties": {
+    "uid": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$",
+      "description": "The account name asked for, which the directory said was free when it was asked."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The public name, as the ICLA gives it."
+    },
+    "email": {
+      "type": "string",
+      "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+      "description": "Where the new account's mail is forwarded."
+    },
+    "project": {
+      "type": "string",
+      "description": "The roster's id of the PMC asking, whose group the account joins."
+    },
+    "by": {
+      "type": "string",
+      "description": "The uid of whoever asked: the PMC's chair or a member of it."
+    },
+    "invitation": {
+      "type": "string",
+      "description": "The roster's invitation this follows, where there was one."
+    }
+  }
+}
