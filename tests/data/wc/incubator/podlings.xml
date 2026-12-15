@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A trimmed podlings.xml fixture for tests; the real file lives at
+     https://svn.apache.org/repos/asf/incubator/public/trunk/content/podlings.xml -->
+<podlings>
+  <podling name="Foo" status="current" resource="foo" sponsor="Incubator" startdate="2024-01-01">
+    <description>
+      Foo is a framework for building data pipelines.
+    </description>
+    <mentors>
+      <mentor username="halldor">Heidros Halldorsson</mentor>
+    </mentors>
+  </podling>
+  <podling name="Bar" status="current" resource="bar" sponsor="Incubator" startdate="2023-06-01">
+    <description>tools for bar processing</description>
+  </podling>
+  <podling name="OldGrad" status="graduated" resource="oldgrad" sponsor="Incubator"
+           startdate="2015-01-01" enddate="2016-01-01">
+    <description>an already graduated project</description>
+  </podling>
+</podlings>

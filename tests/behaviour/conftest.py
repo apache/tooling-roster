@@ -68,11 +68,34 @@ def pinned(monkeypatch: pytest.MonkeyPatch) -> Any:
 
 
 @pytest.fixture
-def app(pinned: None, app: Any) -> Any:
+def working_copy(tmp_path: pathlib.Path) -> pathlib.Path:
+    """The roster's working copy of the fixture's files, of this test's own (`world.checked_out`)."""
+    return world.checked_out(tmp_path / "files")
+
+
+@pytest.fixture
+def services(working_copy: pathlib.Path) -> dict[str, dict[str, str]]:
+    """As the suite's own (tests/conftest.py), and where the roster's files are beside them. What the roster asks the
+    other services is answered in process (`world.answer_for_the_services`)."""
+    nowhere = {"url": "http://127.0.0.1:1"}
+    return {
+        "agenda": nowhere,
+        "directory": nowhere,
+        "board_records": nowhere,
+        "roster": {"working_copy": str(working_copy)},
+    }
+
+
+@pytest.fixture
+def app(pinned: None, app: Any, monkeypatch: pytest.MonkeyPatch) -> Any:
     """The suite's app, built after the pins rather than before them, and so after startup began to be
     noted (`pinned`): building it, the migration check and the readers signing in are all `startup`. Its
-    signing key is put in place before it starts, so that nothing has made one of its own yet."""
+    signing key is put in place before it starts, so that nothing has made one of its own yet; and what it asks the
+    other services is answered before it starts, since its first reading asks them."""
     world.pin_the_service_key()
+    world.answer_for_the_services(monkeypatch)
+    # before it starts, whose first reading would read them otherwise, at a moment that differs from run to run
+    world.hold_the_roster_s_roles(monkeypatch)
     return app
 
 
@@ -84,12 +107,11 @@ def _migrated_db_template(pinned: None, tmp_path: pathlib.Path) -> pathlib.Path:
 
 
 @pytest.fixture
-async def clients(running_app: Any, monkeypatch: pytest.MonkeyPatch) -> world.Clients:
+async def clients(running_app: Any, monkeypatch: pytest.MonkeyPatch, working_copy: pathlib.Path) -> world.Clients:
     from app import config
 
     world.pin_the_server_status(monkeypatch)
-    world.hold_the_roster_s_roles(monkeypatch)
-    normalise.name_the_directories(state_dir=str(config.get().base.state_dir_path))
+    normalise.name_the_directories(state_dir=str(config.get().base.state_dir_path), working_copy=str(working_copy))
     normalise.take_counts()
     clients = await world.log_in_everyone(running_app)
     # The test login is the only thing that needs the end-to-end switch. Off again before anybody reads

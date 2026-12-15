@@ -29,6 +29,7 @@ import datetime
 import importlib
 import os
 import pathlib
+import subprocess
 import sys
 from typing import Any
 
@@ -50,6 +51,9 @@ SERVICE_KEY_SEED = bytes(range(32))
 """The seed of the roster's signing key. The ring makes a key at random where its directory holds none
 (`asfauthz.service_identity.keys`), and every recording starts from an empty state directory, so
 `/.well-known/jwks.json` would otherwise publish another key on every run."""
+
+FILES = pathlib.Path(__file__).resolve().parent.parent / "data" / "wc"
+"""The fixture's files, laid out as the roster's working copy is: committee-info and podlings.xml."""
 
 STATIC_ASSETS = pathlib.Path(__file__).resolve().parent / "static-assets"
 """A built bundle's stand-in: a manifest and the files it names, so that a page links the same names
@@ -131,6 +135,72 @@ def hold_the_roster_s_roles(monkeypatch: Any) -> None:
         return None
 
     monkeypatch.setattr(roles, "refresh", held_still)
+
+
+def checked_out(root: pathlib.Path) -> pathlib.Path:
+    """The fixture's files (`FILES`) in a repository under `root`, checked out as a deployment lays the roster's
+    working copy out - each part on its own - and where: `roster.working_copy`. svn writes no time and no path into
+    what the roster reads of it, and the record names the directory (`normalise.name_the_directories`)."""
+    repo = root / "repo"
+    root.mkdir(parents=True, exist_ok=True)
+    _svn("svnadmin", "create", str(repo))
+    _svn("svn", "import", "-q", str(FILES), f"file://{repo}", "-m", "the fixture's files")
+    copy = root / "working-copy"
+    for part in ("committers", "incubator"):
+        _svn("svn", "checkout", "-q", f"file://{repo}/{part}", str(copy / part))
+    return copy
+
+
+def _svn(*args: str) -> None:
+    """svn, or svnadmin; where it fails, what it said is the error's."""
+    done = subprocess.run(args, check=False, capture_output=True, text=True)
+    if done.returncode:
+        raise RuntimeError(f"{' '.join(args)}: {done.stderr.strip()}")
+
+
+def answer_for_the_services(monkeypatch: Any) -> None:
+    """What the roster asks the board records feed and the directory, answered here, where the app has their clients
+    (`app.actions.board_record_client`, `app.directory.client`): the record serves neither, and every request off the
+    process is refused (`leaving.py`). The feed has published nothing and recorded no decision. The directory knows
+    each reader, named as the test login names them, and answers the admin groups with the readers who hold admin."""
+    feed = _imported(
+        "app.actions.board_record_client", absent=frozenset({"app.actions", "app.actions.board_record_client"})
+    )
+    if feed is not None:
+
+        async def nothing_published(*_args: Any, **_kwargs: Any) -> list[Any]:
+            return []
+
+        async def no_document(*_args: Any, **_kwargs: Any) -> None:
+            return None
+
+        monkeypatch.setattr(feed, "publications", nothing_published)
+        monkeypatch.setattr(feed, "document", no_document)
+        monkeypatch.setattr(feed, "decisions_since", nothing_published)
+        monkeypatch.setattr(feed, "appointments_since", nothing_published)
+    directory = _imported("app.directory.client", absent=frozenset({"app.directory", "app.directory.client"}))
+    if directory is not None:
+        people = {
+            reader.uid: directory.Person(uid=reader.uid, name=f"Named {reader.uid}", mail=(f"{reader.uid}@apache.org",))
+            for reader in sorted(READERS, key=lambda reader: reader.uid or "")
+            if reader.uid is not None
+        }
+        admins = sorted(reader.uid for reader in READERS if reader.uid is not None and "admin" in reader.roles)
+
+        async def known() -> dict[str, Any]:
+            return dict(people)
+
+        async def find(uid: str) -> Any:
+            return people.get(uid)
+
+        async def group_members(group: str) -> list[str]:
+            if group not in directory.ADMIN_GROUPS:
+                raise ValueError(f"not an admin group: {group}")
+            return admins
+
+        monkeypatch.setattr(directory, "known", known)
+        monkeypatch.setattr(directory, "find", find)
+        monkeypatch.setattr(directory, "group_members", group_members)
 
 
 def _standing(reader: Reader) -> Any:

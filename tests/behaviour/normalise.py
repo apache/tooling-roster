@@ -61,6 +61,12 @@ DIRECTORY_RULES: tuple[DirectoryRule, ...] = (
         "The state directory the suite's `app` fixture makes for each test with `tempfile.TemporaryDirectory`"
         " (tests/conftest.py), which holds the database the server status page names.",
     ),
+    DirectoryRule(
+        "working-copy",
+        "[working-copy]",
+        "The roster's working copy, which the record checks out for each test in a directory pytest makes"
+        " (`world.checked_out`), and which the server status page names.",
+    ),
 )
 
 RULES: tuple[Rule, ...] = (
@@ -107,17 +113,20 @@ _directories: dict[str, str] = {}
 _counts: collections.Counter[str] = collections.Counter()
 
 
-def name_the_directories(*, state_dir: str) -> None:
+def name_the_directories(*, state_dir: str, working_copy: str | None = None) -> None:
     """The run's own directories, for the rules that rewrite them where they appear."""
     _directories.clear()
     _directories.update({"state-dir": state_dir})
+    if working_copy is not None:
+        _directories["working-copy"] = working_copy
 
 
 def normalised(text: str) -> str:
     for rule in DIRECTORY_RULES:
         path = _directories.get(rule.name)
+        # counted where nothing names it too, as 0: a rule's count is in the record whether the run named it or not
+        _counts[rule.name] += text.count(path) if path else 0
         if path:
-            _counts[rule.name] += text.count(path)
             text = text.replace(path, rule.token)
     for rule in RULES:
         text, count = rule.pattern.subn(rule.replacement, text)
