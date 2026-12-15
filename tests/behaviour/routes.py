@@ -103,21 +103,34 @@ class Values:
     assets: list[str]
     bodies: list[str] = dataclasses.field(default_factory=list)
     """The record's bodies by id, where the app answers `/api/roster/record`: none where it has no such route."""
+    holders: list[str] = dataclasses.field(default_factory=list)
+    """The uids the org chart names as holders, where the app answers `/api/roster/orgchart`: people the fixture
+    has, beside the readers, whom nobody signs in as."""
 
 
 async def discover(clients: world.Clients) -> Values:
     """What the fixture holds, as the app reports it to an admin."""
     admin = clients.by_reader["admin"]
-    record = await admin.get("/api/roster/record")
-    bodies = (
-        sorted(body["id"] for body in await record.get_json()) if record.status_code == 200 and record.is_json else []
-    )
+    record = await _where_routed(admin, "/api/roster/record")
+    bodies = sorted(body["id"] for body in record)
+    chart = await _where_routed(admin, "/api/roster/orgchart")
+    holders = sorted({entry["holder"] for entry in chart if isinstance(entry.get("holder"), str)})
     data_page = await (await admin.get("/admin/data")).get_data(as_text=True)
     tables = sorted(set(re.findall(r'href="/admin/data/([A-Za-z0-9_]+)"', data_page)))
     assets = sorted(
         path.relative_to(world.STATIC_ASSETS).as_posix() for path in world.STATIC_ASSETS.rglob("*") if path.is_file()
     )
-    return Values(tables=tables, assets=assets, bodies=bodies)
+    return Values(tables=tables, assets=assets, bodies=bodies, holders=holders)
+
+
+async def _where_routed(client: Any, url: str) -> list[Any]:
+    """What `url` answers, where the app routes it; nothing where it answers 404, as an app without the route does.
+    Any other answer fails the walk: one taken for "no such route" would fill each parameter with nothing it knows."""
+    answer = await client.get(url)
+    if answer.status_code == 404:
+        return []
+    assert answer.status_code == 200 and answer.is_json, f"{url}: {answer.status_code}"
+    return list(await answer.get_json())
 
 
 def _unknown(converter: str) -> str:
@@ -140,7 +153,7 @@ def _choices(rule: str, name: str, converter: str, values: Values) -> list[str] 
         # a body of the record (`/api/roster/record/...`)
         "body_id": values.bodies,
         # an account: each reader's own
-        "uid": [reader.uid for reader in world.READERS if reader.uid is not None],
+        "uid": sorted({reader.uid for reader in world.READERS if reader.uid is not None} | set(values.holders)),
         # a catch-all is asked what it does with a path nothing routes
         "_path": [],
     }

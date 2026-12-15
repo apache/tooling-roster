@@ -81,7 +81,7 @@ READERS: tuple[Reader, ...] = (
     Reader("admin", "eve", pmcs=("tooling",), roles=("admin",)),
     # infrastructure root and nothing else - not a member, on no committee - so that what `isRoot` alone
     # opens is answered to somebody
-    Reader("root", "rootonly", is_member=False, is_root=True),
+    Reader("root", "rootonly", is_member=False, is_root=True, roles=("admin",)),
 )
 
 
@@ -95,21 +95,51 @@ class Clients:
     """What each reader was when signed in: the session's flags, and the roles the test login granted it."""
 
 
-def hold_the_roster_s_roles(monkeypatch: Any) -> None:
-    """Each reader's roles where the app reads them from the directory and its own bodies (`app.roster.roles`), which
-    the record serves neither of: the Secretary's and the admin's, as the test login grants them, and every reader
-    known. An app without that module gives the roles by its configuration and the test login alone, and holds
-    nothing here."""
+def _imported(name: str, *, absent: frozenset[str]) -> Any:
+    """The module `name`, or None where the app does not have it yet: where the import fails for a module in `absent`
+    alone. Any other import that fails inside it is raised - a step that skips itself for that would look like one
+    with nothing to do."""
     try:
-        # by name, so that the type checker asks nothing of a module the app may not have
-        roles: Any = importlib.import_module("app.roster.roles")
-    except ModuleNotFoundError:
+        return importlib.import_module(name)
+    except ModuleNotFoundError as missing:
+        if missing.name in absent:
+            return None
+        raise
+
+
+def _roles_module() -> Any:
+    # by name, so that the type checker asks nothing of a module the app may not have
+    return _imported("app.roster.roles", absent=frozenset({"app.roster", "app.roster.roles"}))
+
+
+def hold_the_roster_s_roles(monkeypatch: Any) -> None:
+    """Each reader's roles where the app reads them from the directory and its own bodies (`app.roster.roles`): the
+    Secretary's and the admin's, as the test login grants them, and every reader known. Held, not read again: the
+    app's `refresh` would read the Secretaries from the fixture's bodies, at startup in a task of its own and after
+    each change - another Secretary, at a moment that differs from run to run. An app without that module gives the
+    roles by its configuration and the test login alone, and holds nothing here."""
+    roles = _roles_module()
+    if roles is None:
         return
     held = {
         role: frozenset(reader.uid for reader in READERS if role in reader.roles) for role in ("secretary", "admin")
     }
     known = frozenset(reader.uid for reader in READERS if reader.uid is not None)
     monkeypatch.setattr(roles, "_READ", roles._Read(admins=held["admin"], secretaries=held["secretary"], known=known))
+
+    async def held_still() -> None:
+        return None
+
+    monkeypatch.setattr(roles, "refresh", held_still)
+
+
+def _standing(reader: Reader) -> Any:
+    """The roles the app's own source gives the reader, where the app reads them itself (`app.roster.roles`)."""
+    roles = _roles_module()
+    if roles is None or reader.uid is None:
+        return None
+    holding = roles.RosterSource().holding(reader.uid)
+    return None if holding is None else sorted(str(role) for role in holding.roles)
 
 
 async def _session(app: Any, client: Any) -> Any:
@@ -146,18 +176,18 @@ async def log_in_everyone(app: Any) -> Clients:
     for reader in READERS:
         if reader.uid is not None:
             client = clients.by_reader[reader.name]
-            clients.signed_in[reader.name] = await _session(app, client)
+            clients.signed_in[reader.name] = (_standing(reader), await _session(app, client))
     return clients
 
 
 async def who_changed(clients: Clients) -> list[str]:
-    """Each reader whose session is no longer what sign-in gave it."""
+    """Each reader whose roles or session are no longer what sign-in gave them."""
     changed = []
     for reader in READERS:
         if reader.uid is None:
             continue
         client = clients.by_reader[reader.name]
-        now = await _session(clients.app, client)
+        now = (_standing(reader), await _session(clients.app, client))
         if now != clients.signed_in[reader.name]:
             changed.append(f"{reader.name}: signed in as {clients.signed_in[reader.name]}, now {now}")
     return changed
@@ -190,11 +220,10 @@ def pin_the_service_key() -> None:
     """The roster's signing key, from `SERVICE_KEY_SEED`, in the file the ring would have made at `NOW`: the newest
     key and not yet old, so the ring signs with it and publishes it rather than make one of its own. An app that
     signs nothing - without asfauthz's service identity - has no ring, and nothing is put in place."""
-    try:
-        # by name, as the roles above: the app may not have them yet
-        service_callers: Any = importlib.import_module("asfauthz.quart.service_callers")
-        identity: Any = importlib.import_module("asfauthz.service_identity")
-    except ModuleNotFoundError:
+    # by name, as the roles above: the app may not have them yet. Only asfauthz itself absent counts as that.
+    service_callers = _imported("asfauthz.quart.service_callers", absent=frozenset({"asfauthz"}))
+    identity = _imported("asfauthz.service_identity", absent=frozenset({"asfauthz"}))
+    if service_callers is None or identity is None:
         return
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
