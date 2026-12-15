@@ -45,7 +45,16 @@ TEST_ROLES = {
 
 
 @pytest.fixture
-def app() -> Iterator[quart.Quart]:
+def services() -> dict[str, dict[str, str]]:
+    """Where the services the roster asks answer, put into the app's configuration: BAT core (`agenda`), the directory
+    and the board records feed, each at a url on loopback that refuses every connection. A directory of tests that
+    serves one of them on loopback says where it answers instead, by a fixture of the same name in its own conftest."""
+    nowhere = {"url": "http://127.0.0.1:1"}
+    return {"agenda": nowhere, "directory": nowhere, "board_records": nowhere}
+
+
+@pytest.fixture
+def app(services: dict[str, dict[str, str]]) -> Iterator[quart.Quart]:
     # A state dir of its own per test: it is where the sqlite database lands, and the default
     # (./state) is the developer's real one.
     with tempfile.TemporaryDirectory() as state_dir, tempfile.NamedTemporaryFile("w", suffix=".yaml") as config_file:
@@ -55,6 +64,7 @@ def app() -> Iterator[quart.Quart]:
                 "server": {"port": 3000},
                 "logging": {"file": None},
                 "roles": TEST_ROLES,
+                **services,
             },
             config_file,
         )
