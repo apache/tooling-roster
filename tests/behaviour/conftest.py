@@ -70,7 +70,9 @@ def pinned(monkeypatch: pytest.MonkeyPatch) -> Any:
 @pytest.fixture
 def app(pinned: None, app: Any) -> Any:
     """The suite's app, built after the pins rather than before them, and so after startup began to be
-    noted (`pinned`): building it, the migration check and the readers signing in are all `startup`."""
+    noted (`pinned`): building it, the migration check and the readers signing in are all `startup`. Its
+    signing key is put in place before it starts, so that nothing has made one of its own yet."""
+    world.pin_the_service_key()
     return app
 
 
@@ -86,6 +88,7 @@ async def clients(running_app: Any, monkeypatch: pytest.MonkeyPatch) -> world.Cl
     from app import config
 
     world.pin_the_server_status(monkeypatch)
+    world.hold_the_roster_s_roles(monkeypatch)
     normalise.name_the_directories(state_dir=str(config.get().base.state_dir_path))
     normalise.take_counts()
     clients = await world.log_in_everyone(running_app)

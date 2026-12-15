@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import dataclasses
 import datetime
+import importlib
 import os
 import pathlib
 import sys
@@ -45,6 +46,11 @@ PYTHON_VERSION = "3.x"
 """What the server status page says the interpreter is: the record is of the app, and two runs of the
 same commit on two machines, or on one machine a patch release apart, must record the same thing."""
 
+SERVICE_KEY_SEED = bytes(range(32))
+"""The seed of the roster's signing key. The ring makes a key at random where its directory holds none
+(`asfauthz.service_identity.keys`), and every recording starts from an empty state directory, so
+`/.well-known/jwks.json` would otherwise publish another key on every run."""
+
 STATIC_ASSETS = pathlib.Path(__file__).resolve().parent / "static-assets"
 """A built bundle's stand-in: a manifest and the files it names, so that a page links the same names
 whether or not `make build` has run in the checkout - a build names its bundles by content hash."""
@@ -52,12 +58,15 @@ whether or not `make build` has run in the checkout - a build names its bundles 
 
 @dataclasses.dataclass(frozen=True)
 class Reader:
-    """Somebody reading the app, as the session OAuth would give them."""
+    """Somebody reading the app, as the session OAuth would give them, and the roles the test login grants."""
 
     name: str
     uid: str | None
     pmcs: tuple[str, ...] = ()
-    """The session's committees, as LDAP would give them to OAuth. `tooling` is what makes an admin."""
+    """The session's committees, as LDAP would give them to OAuth."""
+    roles: tuple[str, ...] = ()
+    """What the test login grants the session (`/e2e/login/<uid>?roles=`): the roles the reader holds wherever the
+    app's configuration says they hold them too, and wherever it does not."""
     is_member: bool = True
     is_root: bool = False
 
@@ -66,13 +75,13 @@ READERS: tuple[Reader, ...] = (
     Reader("anonymous", None),
     # signed in, and holding no role here
     Reader("signed-in", "dan"),
-    # the Secretary, by the suite's configuration (tests/conftest.py, TEST_ROLES)
-    Reader("secretary", "ada"),
-    # on the Tooling PMC by the session, which is what makes an admin
-    Reader("admin", "eve", pmcs=("tooling",)),
+    # the Secretary
+    Reader("secretary", "ada", roles=("secretary",)),
+    # an admin, and on the Tooling PMC by the session
+    Reader("admin", "eve", pmcs=("tooling",), roles=("admin",)),
     # infrastructure root and nothing else - not a member, on no committee - so that what `isRoot` alone
     # opens is answered to somebody
-    Reader("root", "rootonly", is_member=False, is_root=True),
+    Reader("root", "rootonly", is_member=False, is_root=True, roles=("admin",)),
 )
 
 
@@ -83,20 +92,60 @@ class Clients:
     app: Any
     by_reader: dict[str, Any]
     signed_in: dict[str, tuple[Any, ...]] = dataclasses.field(default_factory=dict)
-    """What each reader was when signed in: the roles configured for the uid, and the session's flags."""
+    """What each reader was when signed in: the session's flags, and the roles the test login granted it."""
+
+
+def _imported(name: str, *, absent: frozenset[str]) -> Any:
+    """The module `name`, or None where the app does not have it yet: where the import fails for a module in `absent`
+    alone. Any other import that fails inside it is raised - a step that skips itself for that would look like one
+    with nothing to do."""
+    try:
+        return importlib.import_module(name)
+    except ModuleNotFoundError as missing:
+        if missing.name in absent:
+            return None
+        raise
+
+
+def _roles_module() -> Any:
+    # by name, so that the type checker asks nothing of a module the app may not have
+    return _imported("app.roster.roles", absent=frozenset({"app.roster", "app.roster.roles"}))
+
+
+def hold_the_roster_s_roles(monkeypatch: Any) -> None:
+    """Each reader's roles where the app reads them from the directory and its own bodies (`app.roster.roles`): the
+    Secretary's and the admin's, as the test login grants them, and every reader known. Held, not read again: the
+    app's `refresh` would read the Secretaries from the fixture's bodies, at startup in a task of its own and after
+    each change - another Secretary, at a moment that differs from run to run. An app without that module gives the
+    roles by its configuration and the test login alone, and holds nothing here."""
+    roles = _roles_module()
+    if roles is None:
+        return
+    held = {
+        role: frozenset(reader.uid for reader in READERS if role in reader.roles) for role in ("secretary", "admin")
+    }
+    known = frozenset(reader.uid for reader in READERS if reader.uid is not None)
+    monkeypatch.setattr(roles, "_READ", roles._Read(admins=held["admin"], secretaries=held["secretary"], known=known))
+
+    async def held_still() -> None:
+        return None
+
+    monkeypatch.setattr(roles, "refresh", held_still)
 
 
 def _standing(reader: Reader) -> Any:
-    from app import config
-
-    roles = config.get().roles
-    return sorted(name for name in ("secretary",) if reader.uid in getattr(roles, name))
+    """The roles the app's own source gives the reader, where the app reads them itself (`app.roster.roles`)."""
+    roles = _roles_module()
+    if roles is None or reader.uid is None:
+        return None
+    holding = roles.RosterSource().holding(reader.uid)
+    return None if holding is None else sorted(str(role) for role in holding.roles)
 
 
 async def _session(app: Any, client: Any) -> Any:
     async with client.session_transaction() as session:
         stored = session.get(app.app_id) or {}
-        return {key: stored.get(key) for key in ("uid", "isMember", "isChair", "isRoot", "pmcs")}
+        return {key: stored.get(key) for key in ("uid", "isMember", "isChair", "isRoot", "pmcs", "metadata")}
 
 
 async def sign_in_as(app: Any, client: Any, reader: Reader) -> None:
@@ -105,7 +154,7 @@ async def sign_in_as(app: Any, client: Any, reader: Reader) -> None:
     was = os.environ.get("ROSTER_E2E")
     os.environ["ROSTER_E2E"] = "1"
     try:
-        response = await client.get(f"/e2e/login/{reader.uid}")
+        response = await client.get(f"/e2e/login/{reader.uid}?roles={','.join(reader.roles)}")
     finally:
         if was is None:
             del os.environ["ROSTER_E2E"]
@@ -132,7 +181,7 @@ async def log_in_everyone(app: Any) -> Clients:
 
 
 async def who_changed(clients: Clients) -> list[str]:
-    """Each reader whose configured roles or session are no longer what sign-in gave them."""
+    """Each reader whose roles or session are no longer what sign-in gave them."""
     changed = []
     for reader in READERS:
         if reader.uid is None:
@@ -165,6 +214,28 @@ def pin_the_clock() -> Any:
     """Every reading of the wall clock, `datetime.now()` and `time.time()` alike, answers `NOW` and does
     not move. Monotonic time is left alone, so a timeout still runs out."""
     return time_machine.travel(NOW, tick=False)
+
+
+def pin_the_service_key() -> None:
+    """The roster's signing key, from `SERVICE_KEY_SEED`, in the file the ring would have made at `NOW`: the newest
+    key and not yet old, so the ring signs with it and publishes it rather than make one of its own. An app that
+    signs nothing - without asfauthz's service identity - has no ring, and nothing is put in place."""
+    # by name, as the roles above: the app may not have them yet. Only asfauthz itself absent counts as that.
+    service_callers = _imported("asfauthz.quart.service_callers", absent=frozenset({"asfauthz"}))
+    identity = _imported("asfauthz.service_identity", absent=frozenset({"asfauthz"}))
+    if service_callers is None or identity is None:
+        return
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    directory = service_callers.ring(identity.ROSTER)._directory
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    pem = Ed25519PrivateKey.from_private_bytes(SERVICE_KEY_SEED).private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
+    )
+    path = directory / f"{NOW.strftime(identity.keys._STAMP)}.pem"
+    path.write_bytes(pem)
+    path.chmod(0o600)
 
 
 def pin_the_assets(monkeypatch: Any) -> None:
