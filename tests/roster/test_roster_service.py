@@ -41,6 +41,7 @@ import pytest
 
 from app import config
 from app.actions import board_record_client
+from app.directory import client as directory
 from app.roster import changes, feed, files, reporter, store, working_copy
 from app.roster import roles as roster_roles
 from app.roster import service as roster_service
@@ -48,6 +49,7 @@ from app.roster import trial as roster_trial
 from app.roster.record import Body, Kind, Membership
 from app.roster.tables import ConsumptionState
 from app.roster.working_copy import File
+from tests.fakes.serving import Answer
 from tests.roster import round_the_roster
 
 if TYPE_CHECKING:
@@ -86,6 +88,9 @@ def _the_services_answer(app, board_records_fake, directory_fake, monkeypatch) -
     monkeypatch.setattr(config.get().directory, "url", directory_fake.url)
     for uid, name in KNOWN.items():
         directory_fake.add(uid, name)
+    # each admin group answered, and empty: unanswered, the admins would be unread, and every check a 503
+    for group in directory.ADMIN_GROUPS:
+        directory_fake.groups[group] = Answer(200, "application/json", [])
 
 
 @pytest.fixture(autouse=True)

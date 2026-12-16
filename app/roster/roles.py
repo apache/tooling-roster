@@ -23,8 +23,10 @@ then; and anybody with an account the directory knows is known, holding neither.
 asfauthz, beside the roles the test login grants.
 
 The roles are read with `refresh`, not at each check: a check is synchronous, and a role is a request to the
-directory. Until the first `refresh` nobody is known; `app.tasks` reads them again at its start, every hour, and
-after each change to the roster or committee-info it hears of. A part that cannot be read keeps what was read last.
+directory. `app.tasks` reads them at its start, every hour, after each change to the roster or committee-info it hears
+of, and again a minute after a reading that left a part unread (`stale`). A part that cannot be read keeps what was
+read last. Until the accounts and the admins have been read once, a check raises `RolesUnreadError`, a 503: the roster
+cannot say who anybody is, and a refusal would say that they may not.
 """
 
 from __future__ import annotations
@@ -49,11 +51,28 @@ SECRETARY_OFFICES: Final[frozenset[str]] = frozenset({"Secretary", "Assistant Se
 """The offices whose holders hold the Secretary's role."""
 
 
+class RolesUnreadError(UnavailableError):
+    """A check before the roster has read from the directory, even once, who has an account and who is an admin: it
+    cannot say whether anybody is somebody, or may do what only an admin may. An `UnavailableError`, so a route answers
+    it 503."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "the roster has not been able to read from the directory who has an account and who is an admin"
+        )
+
+
 @dataclasses.dataclass
 class _Read:
-    admins: frozenset[str] = frozenset()
+    admins: frozenset[str] | None = None
+    """None until the admin groups are first read."""
     secretaries: frozenset[str] = frozenset()
-    known: frozenset[str] = frozenset()
+    """Read from the roster's own files, which an instance without any never reads: empty, and nobody waits for it."""
+    known: frozenset[str] | None = None
+    """None until the accounts are first read."""
+    unanswered: bool = False
+    """Whether the directory did not answer for a part at the last reading, which a reading soon may put right - not
+    a refusal, which only the deployment can."""
 
 
 _READ: Final = _Read()
@@ -73,6 +92,7 @@ async def refresh() -> None:
     """Read the admins and the accounts from the directory, and the Secretaries from the roster's own bodies, again.
     A part that cannot be read keeps what was read last, and is logged: a check goes on answering from it rather
     than refusing everybody."""
+    unanswered = False
     try:
         members: set[str] = set()
         for group in directory.ADMIN_GROUPS:
@@ -80,20 +100,29 @@ async def refresh() -> None:
         _READ.admins = frozenset(members)
     except (UnavailableError, RefusedError) as error:
         _logged("the admins", error)
+        unanswered = unanswered or isinstance(error, UnavailableError)
     try:
         _READ.known = frozenset(await directory.known())
     except (UnavailableError, RefusedError) as error:
         _logged("the accounts", error)
+        unanswered = unanswered or isinstance(error, UnavailableError)
     try:
         _READ.secretaries = secretaries_in((await bodies.current()).document())
     except bodies.READING_ERRORS as error:
         _LOGGER.warning("roster: the Secretaries were not read again: %s: %s", type(error).__name__, error)
+    _READ.unanswered = unanswered
+
+
+def stale() -> bool:
+    """Whether to read the roles again soon (`app.tasks`): the directory did not answer for a part at the last
+    reading, or the accounts or the admins have never been read - every check is a 503 until they are. Not for a
+    refusal once they have been read, nor for files that cannot be read: the hourly reading is soon enough for those."""
+    return _READ.unanswered or _READ.known is None or _READ.admins is None
 
 
 def _logged(what: str, error: UnavailableError | RefusedError) -> None:
     # a refusal is a deployment's error - the directory does not take the roster's JWT - and no directory that will
-    # answer next time, as `service_http.RefusedError` says: until it is put right nobody is known, and every reader
-    # refused
+    # answer next time, as `service_http.RefusedError` says
     level = logging.ERROR if isinstance(error, RefusedError) else logging.WARNING
     _LOGGER.log(level, "roster: %s were not read again: %s: %s", what, type(error).__name__, error)
 
@@ -107,6 +136,10 @@ class RosterSource:
     """Answers at each check from what `refresh` read last."""
 
     def holding(self, uid: str) -> Holding | None:
+        """What `uid` holds, or None for nobody. `RolesUnreadError` until the accounts and the admins have been read
+        once."""
+        if _READ.known is None or _READ.admins is None:
+            raise RolesUnreadError
         held = {role for role, uids in ((Role.ADMIN, _READ.admins), (Role.SECRETARY, _READ.secretaries)) if uid in uids}
         return Holding(roles=frozenset(held)) if held or uid in _READ.known else None
 

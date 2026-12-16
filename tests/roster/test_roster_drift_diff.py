@@ -34,6 +34,7 @@ from app import config
 from app.committee_info_file.parser import CommitteeInfoParser
 from app.roster import committee_info, files
 from app.roster.working_copy import File
+from tests.fakes import roles as held_roles
 from tests.roster.test_roster_committee_info_carried import TXT, _read
 
 _CHECKED = datetime.datetime(2026, 11, 11, 3, 15, tzinfo=datetime.UTC)
@@ -216,9 +217,10 @@ async def test_there_is_no_full_diff_of_a_file_the_round_trip_does_not_read(admi
 
 @pytest.mark.parametrize("roles", ["", "secretary"])
 async def test_nobody_but_an_admin_may_read_the_full_diff(
-    running_app, authenticated_client, last_check, roles: str
+    running_app, authenticated_client, last_check, monkeypatch, roles: str
 ) -> None:
-    """The Secretary does not pass the admin's gate."""
+    """The Secretary does not pass the admin's gate, nor does somebody with an account and no role."""
+    held_roles.holding(monkeypatch, known=["dle"])
     last_check(files.Drift(checked_at=_CHECKED, differences={"CI_TXT": _diff(3)}))
     client = await authenticated_client("dle", roles=roles)
 

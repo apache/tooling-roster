@@ -23,8 +23,10 @@ import datetime
 from typing import Any
 
 import pytest
+from asfauthz.quart import service_http
 
 from app import config, mail
+from app.directory import client as directory
 from app.roster import database, notices, service, store
 from app.roster.record import Body, Kind, Membership
 from app.roster.tables import RosterChange
@@ -89,9 +91,18 @@ async def test_a_committer_taken_off_by_nobody_in_particular_says_there_is_nobod
     assert notice.body.endswith(f"{mail.no_reply_notice('Roster Service')}\n")
 
 
-async def test_where_the_directory_cannot_be_asked_the_notice_names_everybody_by_uid(app, monkeypatch) -> None:
-    """Told all the same: a notice without names says what changed, and one not sent says nothing."""
-    monkeypatch.setattr(config.get().directory, "url", nowhere())
+@pytest.mark.parametrize("cause", ["not answering", "refusing"])
+async def test_where_the_directory_cannot_be_asked_the_notice_names_everybody_by_uid(app, monkeypatch, cause) -> None:
+    """Told all the same: a notice without names says what changed, and one not sent says nothing. A directory that
+    refuses the roster is the deployment's error, logged where the roles are read, and not the notice's."""
+    if cause == "not answering":
+        monkeypatch.setattr(config.get().directory, "url", nowhere())
+    else:
+
+        async def refused(_uid: str) -> None:
+            raise service_http.RefusedError(401, "Unauthorized")
+
+        monkeypatch.setattr(directory, "find", refused)
 
     notice = await notices.notice_of(_change("committer-joined", source="api", by="jorn"), BOYAU)
 

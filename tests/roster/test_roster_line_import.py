@@ -35,6 +35,7 @@ from app.roster import feed, line_import, store
 from app.roster import service as roster_service
 from app.roster.line_import import Outcome
 from app.roster.record import BOARD, Body, Kind
+from tests.fakes import roles as held_roles
 
 EARLIER = "2025-05-21"
 MEETING = "2025-06-18"
@@ -336,7 +337,10 @@ async def test_without_a_session_neither_is_answered(seeded, running_app, method
 
 @pytest.mark.parametrize("roles", ["", "secretary"])
 @pytest.mark.parametrize("method", ["GET", "POST"])
-async def test_nobody_but_an_admin_may_see_or_run_it(seeded, authenticated_client, roles: str, method: str) -> None:
+async def test_nobody_but_an_admin_may_see_or_run_it(
+    seeded, authenticated_client, monkeypatch, roles: str, method: str
+) -> None:
+    held_roles.holding(monkeypatch, known=["dle"])
     _store(seeded, "derived", "w3crelations", "president")
     client = await authenticated_client("dle", roles=roles)
 
