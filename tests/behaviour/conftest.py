@@ -44,10 +44,16 @@ def nothing_leaves(monkeypatch: pytest.MonkeyPatch) -> Any:
     """No connection off the machine from anything a test runs; one that tries fails the test, whatever
     the app made of the error it was given (`leaving.py`)."""
     leaving.REFUSED.attempts.clear()
+    leaving.OUTSIDE.clear()
     leaving.guard(monkeypatch)
     yield
     if leaving.REFUSED.attempts:
         pytest.fail("the recording tried to leave the machine:\n" + "\n".join(leaving.REFUSED.attempts))
+    # a service the record answers itself (`world.answer_for_the_services`) that the app asked over HTTP: a call the
+    # harness does not answer, which would be recorded as a service that cannot be reached, and pass
+    unanswered = [asked for asked in leaving.OUTSIDE if world.SERVICES in asked]
+    if unanswered:
+        pytest.fail("the app asked a service the record answers, and nothing answered:\n" + "\n".join(unanswered))
 
 
 @pytest.fixture
@@ -74,16 +80,11 @@ def working_copy(tmp_path: pathlib.Path) -> pathlib.Path:
 
 
 @pytest.fixture
-def services(working_copy: pathlib.Path) -> dict[str, dict[str, str]]:
-    """As the suite's own (tests/conftest.py), and where the roster's files are beside them. What the roster asks the
+def services(services: dict[str, dict[str, str]], working_copy: pathlib.Path) -> dict[str, dict[str, str]]:
+    """The suite's own (tests/conftest.py), and where the roster's files are beside them. What the roster asks the
     other services is answered in process (`world.answer_for_the_services`)."""
-    nowhere = {"url": "http://127.0.0.1:1"}
-    return {
-        "agenda": nowhere,
-        "directory": nowhere,
-        "board_records": nowhere,
-        "roster": {"working_copy": str(working_copy)},
-    }
+    assert all(service["url"] == world.SERVICES for service in services.values()), "the record answers them all"
+    return services | {"roster": {"working_copy": str(working_copy)}}
 
 
 @pytest.fixture

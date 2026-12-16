@@ -52,6 +52,10 @@ SERVICE_KEY_SEED = bytes(range(32))
 (`asfauthz.service_identity.keys`), and every recording starts from an empty state directory, so
 `/.well-known/jwks.json` would otherwise publish another key on every run."""
 
+SERVICES = "http://127.0.0.1:1"
+"""Where the suite's configuration says each service the app asks answers (tests/conftest.py, `services`): nothing
+listens there, and the record answers what the app asks them in process (`answer_for_the_services`)."""
+
 FILES = pathlib.Path(__file__).resolve().parent.parent / "data" / "wc"
 """The fixture's files, laid out as the roster's working copy is: committee-info and podlings.xml."""
 
@@ -139,12 +143,14 @@ def hold_the_roster_s_roles(monkeypatch: Any) -> None:
 
 def checked_out(root: pathlib.Path) -> pathlib.Path:
     """The fixture's files (`FILES`) in a repository under `root`, checked out as a deployment lays the roster's
-    working copy out - each part on its own - and where: `roster.working_copy`. svn writes no time and no path into
-    what the roster reads of it, and the record names the directory (`normalise.name_the_directories`)."""
+    working copy out - each part on its own - and where: `roster.working_copy`. The record names the directory
+    (`normalise.name_the_directories`). svn keeps the import's author, which is set here, and its time, which is not:
+    the app reads both after an update (`app/data_source.py`), and no answer of the record shows either today - one
+    that comes to will differ from run to run until the time is pinned too."""
     repo = root / "repo"
     root.mkdir(parents=True, exist_ok=True)
     _svn("svnadmin", "create", str(repo))
-    _svn("svn", "import", "-q", str(FILES), f"file://{repo}", "-m", "the fixture's files")
+    _svn("svn", "import", "-q", "--username", "behaviour", str(FILES), f"file://{repo}", "-m", "the fixture's files")
     copy = root / "working-copy"
     for part in ("committers", "incubator"):
         _svn("svn", "checkout", "-q", f"file://{repo}/{part}", str(copy / part))
@@ -162,7 +168,12 @@ def answer_for_the_services(monkeypatch: Any) -> None:
     """What the roster asks the board records feed and the directory, answered here, where the app has their clients
     (`app.actions.board_record_client`, `app.directory.client`): the record serves neither, and every request off the
     process is refused (`leaving.py`). The feed has published nothing and recorded no decision. The directory knows
-    each reader, named as the test login names them, and answers the admin groups with the readers who hold admin."""
+    each reader, named as the test login names them, and answers the admin groups with the readers who hold admin.
+
+    A call this does not answer fails the test that made it (`conftest.nothing_leaves`). Four of these answers reach
+    nothing the record shows yet, and so are not checked by it: `known`, which only a write asks, and the record runs
+    none (`scenarios.STEPS`); `group_members`, which only reading the roles again asks, and those are held
+    (`hold_the_roster_s_roles`); and `document` and `appointments_since`, which only a publication leads to."""
     feed = _imported(
         "app.actions.board_record_client", absent=frozenset({"app.actions", "app.actions.board_record_client"})
     )
