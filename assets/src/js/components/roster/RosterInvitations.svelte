@@ -218,7 +218,7 @@
                     </span>
                   </td>
                   <td>{invitation.pmc ? 'Committer and PMC member' : 'Committer'}</td>
-                  <td>{invitation.by}</td>
+                  <td><a href="/people/{invitation.by}">{invitation.by}</a></td>
                   <td class="bat-roster-day">
                     <time datetime={invitation.at}>{formatInLocalTimeZone(invitation.at)}</time>
                     {#if invitation.vote}<div>

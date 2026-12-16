@@ -45,9 +45,8 @@ describe("a body's history", () => {
     show(api);
 
     const byPerson = (await screen.findByText('jorn joined as a committer on 2025-06-20')).closest('tr')!;
-    // named, and not linked: the roster's page of a person is not here yet
-    expect(within(byPerson).getByText('Dana Le')).toBeTruthy();
-    expect(within(byPerson).queryByRole('link')).toBeNull();
+    // named, and linked to the roster's page of them
+    expect(within(byPerson).getByRole('link', { name: 'Dana Le' }).getAttribute('href')).toBe('/people/dle');
     // BAT's page of the meeting, where readers reach BAT, marked as leaving the roster
     const byMeeting = screen.getByText(/chair changed to bt/).closest('tr')!;
     const meeting = within(byMeeting).getByRole('link', { name: '2025-06-18' });

@@ -121,12 +121,11 @@ describe("a PMC's invitations", () => {
     expect(screen.queryByRole('link', { name: /VOTE threads/ })).toBeNull();
   });
 
-  it('names who invited somebody, by uid', async () => {
+  it('names who invited somebody, by uid, linked to the roster\'s page of them', async () => {
     show(holding(true, [invitation()]));
 
     const row = (await screen.findByText('Jane Doe')).closest('tr')!;
-    expect(within(row).getByText('bt')).toBeTruthy();
-    expect(within(row).queryByRole('link', { name: 'bt' })).toBeNull();
+    expect(within(row).getByRole('link', { name: 'bt' }).getAttribute('href')).toBe('/people/bt');
   });
 
   it('sends what the member read, though the form changed while it was being drafted', async () => {

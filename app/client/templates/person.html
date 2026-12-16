@@ -1,0 +1,24 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}
+  {{ somebody.seat.name or somebody.seat.uid }}
+{% endblock title %}
+
+{% block page_title %}
+  {# the person as the design book draws one (§07): the name, and the uid beneath it where there is a name #}
+  <span class="bat-person">
+    <span class="bat-person-name">{{ somebody.seat.name or somebody.seat.uid }}</span>
+    {% if somebody.seat.name %}
+      <span class="bat-person-sub"><span class="bat-person-uid">{{ somebody.seat.uid }}</span></span>
+    {% endif %}
+  </span>
+{% endblock page_title %}
+
+{% block content %}
+  {# where the island is told whom it draws (assets/src/js/pages/person.ts) #}
+  <div id="person-page"
+       data-uid="{{ somebody.seat.uid }}"
+       data-name="{{ somebody.seat.name or '' }}"
+       data-pages="{{ somebody.pages | tojson | forceescape }}"
+       data-directory-people="{{ directory_people }}"></div>
+{% endblock content %}

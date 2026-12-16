@@ -126,13 +126,14 @@ as the directory reads it (`Role.DIRECTOR`). The two agree once the directory ha
 the record's seats (see the directory service's daily comparison); until it has, the person page follows
 the record and the table follows LDAP.
 
-The page at `/roster/people/<uid>` (`app/client/roster_people.py`) is served in BAT's shell, and
-answers the house 404 by the same rule, asked through `client.person`. It reads this answer and the directory's name and LDAP groups of
-the account; the shell adds only where BAT keeps each body's page, which the roster does not know. It
-draws the roster's answer as soon as it has it, and the name when the directory answers. Every person on
-Officers & Directors, a committee's page and an office's page links to it. It is open to whoever may sign
-in to BAT, which is a member, a PMC's chair or root (`UserSession.is_authorized`) until the roster has a
-host of its own. It says nothing private: members.txt and the forms on file are Secretary records'.
+The roster's page of a person, `/people/<uid>` (`app/client/routes.py`, `bodies.somebody`), answers the
+house 404 by the same rule, and 503 where it cannot be said. The server names the person - the
+directory's name, or the files', as a body's page names them - and the island asks this answer and draws
+it, each body linked to its page. The LDAP groups are the directory's: the page links to the directory's
+page of the person, at `directory.public_url`, and says where they are without a link where that is not
+set. Every person a body's page, the home page and the islands name links to it. It is open to whom
+the routes answer, a member, a PMC's chair or root (`require_authorized`), as every page here is. It
+says nothing private: members.txt and the forms on file are Secretary records'.
 
 ## The board
 
@@ -791,9 +792,8 @@ has them at its next reload of the roster.
 
 ## What it does not do yet
 
-- **Its pages.** The roster's pages in the browser - a body, a person, the org chart - are still BAT's shell, which
-  asks the roster's routes through BAT's client. They move here next (apache/tooling-agenda#1241), at the paths
-  BAT's pages link to: `/bodies/<record id>` for a body.
+- **The org chart.** The roster's pages of a body (`/bodies/<record id>`), of a person (`/people/<uid>`) and the
+  list of bodies on its home page are here; the org chart is still BAT's (apache/tooling-agenda#1241).
 - **Its admin pages.** What an admin does to the roster by hand is the roster's routes (`app/roster/api/operations.py`,
   for an admin and for BAT core): `GET /api/roster/drift?file=`, `POST /api/roster/reseed`,
   `POST /api/roster/import-reporter`, `GET /api/roster/reporting-lines` and `POST /api/roster/import-reporting-lines`.

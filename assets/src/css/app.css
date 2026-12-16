@@ -1054,6 +1054,12 @@ body.bat-drawer-open .bat-backdrop {
   font-weight: 600;
 }
 
+/* a person block that links to their page says so where a pointer or the keyboard is on it (design book §07) */
+a.bat-person:hover .bat-person-name,
+a.bat-person:focus-visible .bat-person-name {
+  text-decoration: underline;
+}
+
 .bat-person-sub {
   display: flex;
   align-items: baseline;

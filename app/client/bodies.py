@@ -14,8 +14,9 @@
 # KIND, either express or implied.  See the License for the
 # specific language governing permissions and limitations
 # under the License.
-"""What the roster's pages show of its record: every current body, grouped by kind, for the home page; and one body,
-for its page (`/bodies/<id>`), whose islands then ask the roster's routes for its lists and its history.
+"""What the roster's pages show of its record: every current body, grouped by kind, for the home page; one body, for
+its page (`/bodies/<id>`), whose islands then ask the roster's routes for its lists and its history; and one person,
+for theirs (`/people/<uid>`), whose island asks what they are on.
 
 People are named as the directory names them, or as committee-info writes them, as the islands name them
 (`GET /api/roster/named`), and by their uid where neither has a name: a page is still right without a name, and the
@@ -34,10 +35,12 @@ from asfauthz.quart.service_http import RefusedError, UnavailableError
 
 from app.directory import client as directory
 from app.roster import bodies as roster_bodies
-from app.roster import feed, store
+from app.roster import feed, person, store
 from app.roster.record import VACANT, Kind
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from app.roster.record import Body
 
 _LOGGER: Final = logging.getLogger(__name__)
@@ -197,4 +200,33 @@ async def page(body_id: str, *, reader: str, may_run: bool) -> Page | None:
         circle="advisory committee" if office else "PMC" if body.kind is Kind.PMC else "committee",
         lists_members=not office or bool(body.members()) or may_run or body.holder == reader,
         lists_committers=body.kind is Kind.PMC,
+    )
+
+
+@dataclasses.dataclass(frozen=True)
+class Somebody:
+    """A person as their page shows them: by the name the pages name them by, and where each body's page is."""
+
+    seat: Seat
+    pages: dict[str, str]
+    """The page of each body the record holds, by its id, for the island to link the bodies it lists."""
+
+
+async def somebody(uid: str, body_page: Callable[[str], str]) -> Somebody | None:
+    """`uid` as their page shows them; None for nobody - a uid neither the record nor the directory knows, as
+    `GET /api/roster/people/<uid>` answers 404. `UnreadableError` where that cannot be said: the record cannot be
+    read, or the directory does not answer or refuses to say of a uid the record does not name."""
+    record = await _record()
+    try:
+        if not await person.known(uid, record.bodies.values()):
+            return None
+    except person.DirectoryUnavailableError as error:
+        raise UnreadableError("the directory, which says who has an account, does not answer") from error
+    except RefusedError as error:
+        # the two services disagree about who may ask: the deployment's to fix, and not a reader's to retry
+        _LOGGER.error("roster: the directory refuses to say who %s is: %s", uid, error)
+        raise UnreadableError("the directory, which says who has an account, refuses the roster") from error
+    names = await _names(record)
+    return Somebody(
+        seat=Seat(uid=uid, name=names.get(uid)), pages={body_id: body_page(body_id) for body_id in record.bodies}
     )
