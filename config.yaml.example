@@ -39,9 +39,9 @@ agenda:
   # where readers reach BAT: a [NOTICE] links to its page of the committee there
   public_url: https://agenda.apache.org         # default: none, and the link is site-relative
 directory:
-  url: https://localhost:4400                   # required: BAT runs the directory until it moves out
+  url: https://localhost:4500                   # required: the directory runs apart, in a process of its own
   # where readers reach the directory: a person's page links to its page of them, for their LDAP groups
-  public_url: https://directory.example.org    # default: none, and the page says where without a link
+  public_url: https://directory.example.org     # default: none, and the page says where without a link
 board_records:
   url: https://localhost:4400                   # required: the feed is BAT core's
 
