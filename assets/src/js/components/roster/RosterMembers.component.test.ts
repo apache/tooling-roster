@@ -82,7 +82,7 @@ describe("a body's list, as the roster records it", () => {
     expect(within(row).getByText('2024-02-01')).toBeTruthy();
     // the person block names them, and links nowhere until the roster has a page of a person
     expect(within(row).getByText('Jessica Orn')).toBeTruthy();
-    expect(row.querySelector('a.bat-person')).toBeNull();
+    expect(within(row).queryByRole('link')).toBeNull();
     // a uid with no name BAT knows is shown as the uid, which still says who it is
     expect(screen.getAllByText('nobody').length).toBeGreaterThan(0);
   });

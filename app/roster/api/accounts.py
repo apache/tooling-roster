@@ -17,7 +17,8 @@
 """The accounts the roster's pages name, which BAT's pages asked BAT core for (apache/tooling-agenda,
 `GET /api/users` and `GET /api/users/named`): a search of the directory's accounts, for a form that adds somebody to a
 body, and the names of the uids a page holds. Each in the shape BAT's answered, so that the islands moved from BAT
-read them unchanged. Anyone signed in, as the record is; neither answers an address."""
+read them unchanged - but for the standing a person block shows beside a name (Member, Emeritus), which BAT took from
+members.txt and the roster does not read. For whoever the record is read by; neither answers an address."""
 
 from __future__ import annotations
 
@@ -26,6 +27,7 @@ from typing import Final
 
 import quart
 from asfauthz.quart.api import API
+from asfauthz.quart.service_http import RefusedError, UnavailableError
 
 from app.directory import client as directory
 from app.roster import store
@@ -68,11 +70,16 @@ async def roster_accounts() -> quart.Response:
 async def roster_named() -> quart.Response:
     """How the roster's pages name each uid asked for, `?uid=` once per person: `[{uid, name}]`, the name the
     directory has, or the one committee-info writes them with, or the uid for somebody the directory knows by no
-    name. A uid known to neither is left out, and a page shows it bare. 400 for more than `MAX_NAMED`."""
+    name. A uid known to neither is left out, and a page shows it bare. Where the directory cannot be asked, the
+    names committee-info writes alone, as a page's own names are (`app.client.bodies`). 400 for more than
+    `MAX_NAMED`."""
     uids = list(dict.fromkeys(quart.request.args.getlist("uid")))
     if len(uids) > MAX_NAMED:
         return _answered([], 400)
-    known = await directory.known()
+    try:
+        known = await directory.known()
+    except UnavailableError, RefusedError:
+        known = {}
     layout = (await store.load()).layout
     written = layout.people() if layout is not None else {}
     named = []

@@ -10,8 +10,8 @@ the ones marked *yours* are the roles you hold.
 The home page lists every current body by kind - the board, the officers, the board
 and President's committees, and the PMCs - with who chairs or holds each. A body's
 page says who holds it, who is on it, who its committers are, and what changed on
-it, and on what authority. Anybody signed in can read both, as they could read
-BAT's committee pages.
+it, and on what authority. Any ASF member, PMC chair or root can read both, as they
+could read BAT's committee pages.
 
 What can be changed on a body is each body's own business. A PMC's members add
 committers, and its chair adds to the PMC; on a board or President's committee the

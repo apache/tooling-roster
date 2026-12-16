@@ -19,7 +19,12 @@
          class="mb-4"
          data-uid="{{ current_user.uid }}"
          data-roles='{{ current_user.sorted_roles | tojson }}'></div>
-    {% if unreadable %}
+    {% if unauthorized %}
+      <div class="bat-empty" data-testid="unauthorized">
+        <b>The roster is for ASF members, PMC chairs and root</b>
+        As BAT's pages of a committee are. Ask the Secretary if you should be able to read it.
+      </div>
+    {% elif unreadable %}
       <div class="bat-empty" data-testid="unreadable">
         <b>The roster cannot read its record just now</b>
         {{ unreadable }}. Its bodies are listed here once it can: try again in a minute.

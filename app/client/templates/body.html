@@ -44,10 +44,10 @@
           <a href="{{ url_for('client.body', body_id=page.reports_to.id) }}">{{ page.reports_to.name }}</a>
         </dd>
       {% endif %}
-      {% if page.body.site %}
+      {% if page.site %}
         <dt>Site</dt>
         <dd>
-          <a href="{{ page.body.site }}" rel="noopener">{{ page.body.site }}<i class="bi bi-box-arrow-up-right bat-check-away" aria-hidden="true"></i></a>
+          <a href="{{ page.site }}" rel="noopener">{{ page.site }}<i class="bi bi-box-arrow-up-right bat-check-away" aria-hidden="true"></i></a>
         </dd>
       {% endif %}
     </dl>

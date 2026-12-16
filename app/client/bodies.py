@@ -96,6 +96,12 @@ class Group:
     bodies: list[Listed]
 
 
+def linkable(site: str | None) -> str | None:
+    """A body's site, where it is a web address a page may link to: `http` or `https`. The record takes one from
+    committee-info.yaml as written, and a `javascript:` there must not become a link."""
+    return site if site is not None and site.lower().startswith(("https://", "http://")) else None
+
+
 @dataclasses.dataclass(frozen=True)
 class Page:
     """A body as its page shows it: the facts in the header, and what the islands below are told."""
@@ -110,6 +116,10 @@ class Page:
     lists_members: bool
     """Whether the page has a card for the `pmc` list: every body's but an office's with no advisory committee."""
     lists_committers: bool
+
+    @property
+    def site(self) -> str | None:
+        return linkable(self.body.site)
 
 
 async def _record() -> store.Roster:
@@ -167,8 +177,10 @@ def _seat_label(kind: Kind) -> str:
     return "Holder" if kind.is_office else "Chair"
 
 
-async def page(body_id: str, *, may_start_an_advisory_committee: bool) -> Page | None:
-    """One body as its page shows it, ended or current; None where the record has no body of that id."""
+async def page(body_id: str, *, reader: str, may_run: bool) -> Page | None:
+    """One body as its page shows it, ended or current; None where the record has no body of that id. An office's
+    advisory committee is listed where it has one, or where `reader` may start one: its holder, or the Secretary or an
+    admin (`may_run`), as the route that adds to it allows (`record._runs`)."""
     record = await _record()
     body = record.bodies.get(body_id)
     if body is None:
@@ -183,6 +195,6 @@ async def page(body_id: str, *, may_start_an_advisory_committee: bool) -> Page |
         seat=_seat(body, names),
         reports_to=None if above is None else _listed(above, names),
         circle="advisory committee" if office else "PMC" if body.kind is Kind.PMC else "committee",
-        lists_members=not office or bool(body.members()) or may_start_an_advisory_committee,
+        lists_members=not office or bool(body.members()) or may_run or body.holder == reader,
         lists_committers=body.kind is Kind.PMC,
     )

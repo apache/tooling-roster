@@ -111,8 +111,8 @@ updates is incomplete. [assets/AGENTS.md](assets/AGENTS.md) has the rest.
 
 ## Adding tables to the DB
 
-The bodies and who is on them - by name and uid - are the record, which anyone signed in reads on the pages
-and through the routes, as they did on BAT's committee pages; the Foundation publishes the same on Whimsy and
+The bodies and who is on them - by name and uid - are the record, which any ASF member, PMC chair or root reads on
+the pages and through the routes (`require_authorized`), as on BAT's committee pages; the Foundation publishes the same on Whimsy and
 projects.apache.org. What is private is everything else of a person: an address, an invitation, what the files
 write beside a name. That is the Secretary's and, for an invitation, the PMC's alone. Admin - the Tooling PMC and
 infra root - keeps the tool running and is never sent it: not shown, and not selected or serialised either, so it

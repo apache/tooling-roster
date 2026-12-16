@@ -173,8 +173,8 @@ async def test_an_unknown_page_is_a_404_page(running_app):
 
 
 @pytest.mark.parametrize("roles", ["", "secretary", "admin"])
-async def test_every_reader_who_signs_in_is_answered_the_same_home_page(authenticated_client, roles):
-    """The bodies and who is on them are the record, which anyone signed in reads, whatever their role (AGENTS.md)."""
+async def test_every_reader_is_told_alike_that_there_are_no_bodies_to_list(authenticated_client, roles):
+    """Whatever their role, where the record cannot be read; listed, by role, the bodies are tests/roster's."""
     response = await (await authenticated_client("zed", roles=roles)).get("/")
 
     assert response.status_code == 503
