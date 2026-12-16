@@ -777,11 +777,12 @@ it hears no commits.
 The roles its routes check are its own (`app/roster/roles.py`): ADMIN a member of `cn=infrastructure-root` or
 `cn=tooling`, as the directory answers them; SECRETARY the holder of the Secretary's or the Assistant Secretary's
 office among the roster's own current bodies; and anybody with an account the directory knows is known. It reads
-them at its start, every hour, after each change to the roster or committee-info it hears of, and a minute after a
-reading that left a part unread (`app.tasks.read_stale_roles_again`). A part it cannot read keeps what it read last,
-and a directory that refuses the roster's JWT is logged as an error. Until the accounts have been read once, a check
-of who the reader is answers 503 and says so - a page that needs a role is the house 503, and one that needs none is
-drawn without roles - and not the 403 of somebody who may not. The directory lets the roster ask for the two admin groups, and
+them at its start, every hour, after each change to the roster or committee-info it hears of, and every minute while
+the directory did not answer for a part, or the accounts or the admins have never been read
+(`app.tasks.read_stale_roles_again`) - not for a refusal once they have, which only the deployment puts right. A part
+it cannot read keeps what it read last, and a directory that refuses the roster's JWT is logged as an error. Until the
+accounts and the admins have been read once, a check of who the reader is answers 503 and says so - a page that needs
+a role is the house 503, and one that needs none is drawn without roles - and not the 403 of somebody who may not. The directory lets the roster ask for the two admin groups, and
 refuses it any other (apache/tooling-directory#75). The test login grants roles to its own session while
 `ROSTER_E2E` is set, which no deployed instance sets (`app.access`).
 

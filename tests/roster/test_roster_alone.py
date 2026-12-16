@@ -116,7 +116,7 @@ def _held(uid: str) -> set[str]:
 
 
 async def test_the_roles_are_the_directory_s_admins_and_the_holders_of_the_secretary_s_offices(answers) -> None:
-    with pytest.raises(roles.AccountsUnreadError):
+    with pytest.raises(roles.RolesUnreadError):
         roles.roles().knows("bob")  # before the first reading nobody can be said to be anybody, or nobody
     assert roles.stale()
 
@@ -141,18 +141,50 @@ async def test_a_part_that_cannot_be_read_keeps_what_was_read_last(answers, fail
     await roles.refresh()
 
     assert _held("bob") == {"ADMIN"} and _held("sec") == {"SECRETARY"} and roles.roles().knows("zed")
-    assert roles.stale(), "read again soon"
 
 
-async def test_until_the_accounts_are_read_once_nobody_is_said_to_be_anybody(answers) -> None:
-    """The admins and the Secretaries read, the accounts not: a check is still `AccountsUnreadError`, and not None for
-    nobody - a 403 would tell an ASF member they may not, when the roster could not ask."""
-    answers["known"] = UnavailableError("the directory has not read LDAP yet")
+_UNANSWERED = UnavailableError("the directory answered 503")
+_REFUSED = RefusedError(401, "Unauthorized")
+_UNREADABLE = bodies.committee_info.ReadingError("two rows that are one body")
+
+
+@pytest.mark.parametrize(
+    ("part", "failure", "soon"),
+    [
+        ("groups", _UNANSWERED, True),
+        ("known", _UNANSWERED, True),
+        ("groups", _REFUSED, False),
+        ("known", _REFUSED, False),
+        ("current", _UNREADABLE, False),
+    ],
+    ids=["admins unanswered", "accounts unanswered", "admins refused", "accounts refused", "files unreadable"],
+)
+async def test_a_part_once_read_is_read_again_soon_only_where_the_directory_did_not_answer(
+    answers, part, failure, soon
+) -> None:
+    """A directory that did not answer may in a minute. A refusal is the deployment's to put right, and files that
+    cannot be read are read again within the hour: read again every minute, either would log as often, for nothing."""
+    await roles.refresh()
+    answers[part] = failure
+
+    await roles.refresh()
+
+    assert roles.stale() is soon
+
+
+@pytest.mark.parametrize("part", ["groups", "known"], ids=["admins", "accounts"])
+@pytest.mark.parametrize("failure", [_UNANSWERED, _REFUSED], ids=["unanswered", "refused"])
+async def test_until_the_accounts_and_the_admins_are_read_once_nobody_is_said_to_be_anybody(
+    answers, part, failure
+) -> None:
+    """The rest read, this part never: a check is still `RolesUnreadError`, and not None for nobody - a 403 would tell
+    an ASF member, or an admin, they may not, when the roster could not ask. Read again soon, refused or not."""
+    answers[part] = failure
 
     await roles.refresh()
 
     assert roles.stale()
-    with pytest.raises(roles.AccountsUnreadError):
+    with pytest.raises(roles.RolesUnreadError):
         roles.roles().knows("bob")
 
 

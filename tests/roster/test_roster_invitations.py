@@ -21,6 +21,7 @@ how the events move one on."""
 from __future__ import annotations
 
 import json
+import logging
 import pathlib
 from email.utils import formataddr
 from typing import TYPE_CHECKING, Any
@@ -321,7 +322,7 @@ async def test_only_the_directory_not_answering_is_said_to_be_the_directory_s(
 
 @pytest.mark.parametrize("route", ["invitations/draft", "invitations"])
 async def test_a_directory_that_refuses_is_not_said_to_be_one_that_cannot_be_asked(
-    authenticated_client, sent, monkeypatch, route
+    authenticated_client, sent, monkeypatch, caplog, route
 ) -> None:
     """A 403 from the directory - a JWT it cannot check - is a deployment error: 503 that says the directory refuses,
     and not "try again", nor a bare 500. Nothing is drafted or sent as if nobody had the address."""
@@ -332,7 +333,8 @@ async def test_a_directory_that_refuses_is_not_said_to_be_one_that_cannot_be_ask
     monkeypatch.setattr(directory, "known", refused)
     chair = await _chair(authenticated_client)
 
-    response = await chair.post(f"/api/roster/record/boyau/{route}", json=CANDIDATE)
+    with caplog.at_level(logging.ERROR, logger="app.roster.api.invitations"):
+        response = await chair.post(f"/api/roster/record/boyau/{route}", json=CANDIDATE)
 
     said = await response.get_data(as_text=True)
     assert response.status_code == 503
@@ -340,6 +342,9 @@ async def test_a_directory_that_refuses_is_not_said_to_be_one_that_cannot_be_ask
     assert "the directory cannot be asked" not in said
     assert "try again" not in said
     assert sent == []
+    # the deployment's error, which only the log tells: BAT's client reads any 5xx as a service that does not answer
+    logged = [r.getMessage() for r in caplog.records if r.name == "app.roster.api.invitations"]
+    assert logged == ["roster: the directory refuses to say whether an address has an account: not signed in"]
 
 
 async def test_an_invitation_is_withdrawn_once_and_only_from_its_own_pmc(authenticated_client, sent) -> None:

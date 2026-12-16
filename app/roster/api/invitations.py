@@ -65,7 +65,8 @@ async def _signed(user: Reader, roster: store.Roster) -> str:
     try:
         person = await directory.find(user.uid)
     except directory.UnavailableError, RefusedError:
-        # a refusal is logged as an error where the roles are read (`app.roster.roles`), every hour
+        # as a directory that does not answer: a name is no place to tell the deployment's error, which the roles'
+        # reading logs where the directory refuses the roster (`app.roster.roles`)
         person = None
     if person is not None and person.name:
         return person.name

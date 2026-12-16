@@ -76,7 +76,7 @@ class _Source:
             return roster_roles.RosterSource().holding(uid)
         try:
             held = roster_roles.RosterSource().holding(uid)
-        except roster_roles.AccountsUnreadError:
+        except roster_roles.RolesUnreadError:
             # the roles the test login names stand by themselves, read from the directory or not
             held = None
         return dataclasses.replace(held or Holding(), roles=(held.roles if held else frozenset()) | granted)
@@ -121,7 +121,7 @@ async def current_user() -> User | None:
     held = authz_access.roles().without(get_dropped_roles())
     try:
         roles = frozenset(role for role in roster_roles.GIVEN if held.holds(uid, role))
-    except roster_roles.AccountsUnreadError:
+    except roster_roles.RolesUnreadError:
         # a page still shows what needs no role; one that needs a role asks `require_role`, which answers 503
         roles = frozenset()
     return User(uid=uid, fullname=str(client_session.fullname or uid), roles=roles)

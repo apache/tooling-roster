@@ -49,11 +49,11 @@ async def answer_a_service_that_does_not_answer(error: UnavailableError) -> quar
     return plain("a service the roster asks cannot answer just now: try again", 503)
 
 
-@API.errorhandler(roster_roles.AccountsUnreadError)
-async def answer_accounts_unread(error: roster_roles.AccountsUnreadError) -> quart.Response:
-    """A check of who the reader is before the roster has read the accounts once: 503 that says so, and not the 403
-    of somebody who may not - nor "try again", since a directory that refuses the roster is the deployment's to fix.
-    `app.tasks` reads them again within a minute."""
+@API.errorhandler(roster_roles.RolesUnreadError)
+async def answer_roles_unread(error: roster_roles.RolesUnreadError) -> quart.Response:
+    """A check of who the reader is before the roster has read the accounts and the admins once: 503 that says so, and
+    not the 403 of somebody who may not - nor "try again", since a directory that refuses the roster is the
+    deployment's to fix. `app.tasks` reads them again every minute until they are read."""
     return plain(str(error), 503)
 
 

@@ -159,7 +159,8 @@ async def _name(uid: str) -> str:
     try:
         person = await directory.find(uid)
     except directory.UnavailableError, RefusedError:
-        # a refusal is logged as an error where the roles are read (`app.roster.roles`), every hour
+        # as a directory that does not answer: a name is no place to tell the deployment's error, which the roles'
+        # reading logs where the directory refuses the roster (`app.roster.roles`)
         return uid
     return person.name if person is not None and person.name else uid
 

@@ -44,17 +44,22 @@ _LOGGER: Final = logging.getLogger(__name__)
 TASKS: Final = quart_tasks.QuartTasks()
 
 STALE_ROLES_SECONDS: Final = 60
-"""How soon the roles are read again after a reading that left a part unread (`roles.stale`): a directory that
-restarted with the roster answers in a minute, and until the accounts are read every check is a 503."""
+"""How soon the roles are read again while `roles.stale`: a directory that restarted with the roster answers in a
+minute, and until the accounts and the admins are read every check is a 503."""
 
 
 async def read_stale_roles_again() -> None:
-    """Until stopped: the roles read again every `STALE_ROLES_SECONDS` while the last reading left a part unread, and
-    not otherwise - the hourly task and the changes heard read them then."""
+    """Until stopped: the roles read again every `STALE_ROLES_SECONDS` while `roles.stale`, and not otherwise - the
+    hourly task and the changes heard read them then."""
     while True:
         await asyncio.sleep(STALE_ROLES_SECONDS)
-        if roles.stale():
+        if not roles.stale():
+            continue
+        try:
             await roles.refresh()
+        except Exception:
+            # one reading that fails as nothing expected does not end the ones after it, nor leave the roles to the hour
+            _LOGGER.exception("roster: the roles could not be read again")
 
 
 def _then_the_roles[**P](heard: Callable[P, Awaitable[None]]) -> Callable[P, Awaitable[None]]:
@@ -170,7 +175,8 @@ def setup(quart_app: QuartApp, app_config: AppConfig, test_environment: bool) ->
     async def read_and_listen() -> None:
         # Read once the app serves, and not before: BAT core and the directory check the JWT of a request the roster
         # makes against the keys it serves, which it cannot serve while this hook holds the startup. Until the roles
-        # are read, a check refuses. Quart's background tasks, stopped before the database closes (`app.serving`)
+        # are read, a check answers 503 (`roles.RolesUnreadError`). Quart's background tasks, stopped before the
+        # database closes (`app.serving`)
         quart_app.add_background_task(read)
         quart_app.add_background_task(serving.until_shutdown(quart_app, read_stale_roles_again))
         for listener in _listeners(app_config, files_of):

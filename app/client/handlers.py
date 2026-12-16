@@ -39,10 +39,10 @@ async def handle_not_found(error: HTTPException) -> Any:
     return await quart.render_template("error.html", status_code=404, message=error.description), 404
 
 
-@CLIENT.errorhandler(roles.AccountsUnreadError)
-async def handle_accounts_unread(error: roles.AccountsUnreadError) -> Any:
-    """A page that needs a role, asked before the roster has read the accounts once: the house 503 that says so, and
-    not the 403 of somebody who may not."""
+@CLIENT.errorhandler(roles.RolesUnreadError)
+async def handle_roles_unread(error: roles.RolesUnreadError) -> Any:
+    """A page that needs a role, asked before the roster has read the accounts and the admins once - the admin pages
+    too, a blueprint inside this one: the house 503 that says so, and not the 403 of somebody who may not."""
     return await quart.render_template("error.html", status_code=503, message=str(error)), 503
 
 
