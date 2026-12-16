@@ -114,7 +114,7 @@
                 {:else if event.source === 'feed'}
                   A board decision
                 {:else if event.source === 'api' && event.by !== null}
-                  {names[event.by] ?? event.by}
+                  <a href="/people/{event.by}">{names[event.by] ?? event.by}</a>
                   {#if event.vote}, on <a href={event.vote} rel="noopener noreferrer">the PMC's vote</a>{/if}
                 {:else if event.source === 'seed'}
                   committee-info.txt

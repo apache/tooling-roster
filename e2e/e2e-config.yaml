@@ -19,6 +19,8 @@ agenda:
   url: http://127.0.0.1:8098
 directory:
   url: http://127.0.0.1:8098
+  # never asked: a person's page links to it, which the person spec reads
+  public_url: https://directory.example.org
 board_records:
   url: http://127.0.0.1:8098
 

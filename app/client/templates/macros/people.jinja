@@ -1,6 +1,7 @@
 {#
   A person who holds a seat, as the design book draws one (§07): the name, and the uid beneath it - or the uid
-  alone where the directory has no name for them; and a seat nobody holds, said in words rather than with a chip.
+  alone where the directory has no name for them - linked to their page; and a seat nobody holds, said in words
+  rather than with a chip.
 #}
 
 {% macro seat(held) %}
@@ -9,11 +10,11 @@
   {% elif held.vacant %}
     <span class="bat-person-vacant">Vacant</span>
   {% else %}
-    <span class="bat-person">
+    <a class="bat-person" href="{{ url_for('client.person', uid=held.uid) }}">
       <span class="bat-person-name">{{ held.name or held.uid }}</span>
       {% if held.name %}
         <span class="bat-person-sub"><span class="bat-person-uid">{{ held.uid }}</span></span>
       {% endif %}
-    </span>
+    </a>
   {% endif %}
 {% endmacro %}

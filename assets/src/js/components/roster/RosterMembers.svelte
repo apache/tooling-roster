@@ -313,7 +313,7 @@
           {#each members as member (member.uid)}
             <tr>
               <td>
-                <span class="bat-person">
+                <a class="bat-person" href="/people/{member.uid}">
                   <span class="bat-person-name">{nameOf(member.uid)}</span>
                   <span class="bat-person-sub">
                     <span class="bat-person-uid">{member.uid}</span>
@@ -321,7 +321,7 @@
                       <span class="bat-person-status">{names[member.uid]?.standing}</span>
                     {/if}
                   </span>
-                </span>
+                </a>
               </td>
               <td class="bat-roster-day">
                 {#if member.joined !== undefined && /^\d/.test(member.joined)}

@@ -65,6 +65,7 @@ export default defineConfig(({ mode }) => {
                 input: [
                     "src/js/pages/home.ts",
                     "src/js/pages/body.ts",
+                    "src/js/pages/person.ts",
                     "src/css/app.css",
                 ],
                 output: {

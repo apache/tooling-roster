@@ -15,12 +15,13 @@
 # specific language governing permissions and limitations
 # under the License.
 """The roster's pages (`app.client.bodies`): every current body on the home page, grouped by kind; one body's page with
-its facts and the places its islands draw in; and the two routes those islands ask for people - the directory's
-accounts searched, and the uids a page holds named."""
+its facts and the places its islands draw in; one person's page, named and with where each body's page is; and the two
+routes those islands ask for people - the directory's accounts searched, and the uids a page holds named."""
 
 from __future__ import annotations
 
 import html
+import json
 import re
 
 import asfquart
@@ -29,6 +30,7 @@ import pytest
 from app import config
 from app.client import bodies
 from app.roster import roles
+from app.roster.record import VACANT
 
 KNOWN = {"bt": "Brian T. Torphic", "kurt": "Kurt McCullough", "dle": "Đồng Lễ"}
 """The directory's accounts: bt's name is not the one committee-info writes, Brian Torphic, so a page that names him
@@ -123,9 +125,10 @@ async def test_the_pages_are_for_whom_the_routes_answer_the_record(authenticated
 
     home_status, home = await _page(client, "/")
     body_status, _ = await _page(client, "/bodies/arbustum")
+    person_status, _ = await _page(client, "/people/bt")
     record = await client.get("/api/roster/record/arbustum")
 
-    assert (home_status, body_status, record.status_code) == (403, 403, 403)
+    assert (home_status, body_status, person_status, record.status_code) == (403, 403, 403, 403)
     assert 'data-testid="unauthorized"' in home
     assert "/bodies/" not in home
 
@@ -176,7 +179,8 @@ async def test_a_body_s_page_says_who_holds_it_and_has_a_place_for_each_list(aut
     assert status == 200
     assert 'data-record-id="arbustum"' in page
     assert re.search(
-        r"<dt>Chair</dt>\s*<dd>\s*<span class=\"bat-person\">\s*<span class=\"bat-person-name\">Brian", page
+        r"<dt>Chair</dt>\s*<dd>\s*<a class=\"bat-person\" href=\"/people/bt\">\s*<span class=\"bat-person-name\">Brian",
+        page,
     )
     assert '<div id="roster-pmc" data-committee="PMC"></div>' in page
     assert '<div id="roster-committers"></div>' in page
@@ -223,11 +227,94 @@ async def test_a_record_that_cannot_be_read_says_why_and_not_where_it_asked(auth
     monkeypatch.setattr(config.get().board_records, "url", "http://127.0.0.1:1")
     client = await authenticated_client("eve", "admin")
 
-    for path in ("/", "/bodies/arbustum"):
+    for path in ("/", "/bodies/arbustum", "/people/bt"):
         status, page = await _page(client, path)
         assert status == 503, path
         assert "the board records feed" in page
         assert "127.0.0.1" not in page, "where the feed is asked is the log's"
+
+
+def _island(page: str) -> dict[str, str]:
+    """What the person page tells its island (`assets/src/js/pages/person.ts`), as the browser reads it."""
+    found = re.search(r'<div id="person-page"([^>]*)>', page)
+    assert found is not None
+    return {name: html.unescape(value) for name, value in re.findall(r'data-([a-z-]+)="([^"]*)"', found.group(1))}
+
+
+async def test_a_person_s_page_names_them_as_the_directory_does_and_says_where_each_body_s_page_is(
+    authenticated_client, monkeypatch
+) -> None:
+    monkeypatch.setattr(config.get().directory, "public_url", "https://directory.example.org")
+
+    status, page = await _page(await authenticated_client("eve", "admin"), "/people/bt")
+
+    assert status == 200
+    assert re.search(r"<title>\s*Brian T. Torphic\s*- Roster</title>", page)
+    assert '<span class="bat-person-uid">bt</span>' in page
+    island = _island(page)
+    assert (island["uid"], island["name"]) == ("bt", "Brian T. Torphic")
+    pages = json.loads(island["pages"])
+    assert (pages["arbustum"], pages["treasurer"]) == ("/bodies/arbustum", "/bodies/treasurer")
+    assert island["directory-people"] == "https://directory.example.org/people/"
+
+
+async def test_a_person_s_page_says_nothing_of_the_directory_s_pages_where_it_is_not_known_where_they_are(
+    authenticated_client,
+) -> None:
+    _, page = await _page(await authenticated_client("eve", "admin"), "/people/bt")
+
+    assert _island(page)["directory-people"] == ""
+
+
+async def test_a_name_the_files_write_is_told_to_the_island_as_written(authenticated_client) -> None:
+    """Noëlle Özer, whom the directory has no account for, by the name committee-info writes: an attribute holds it
+    whole, and the page's title says it."""
+    status, page = await _page(await authenticated_client("eve", "admin"), "/people/nozer")
+
+    assert status == 200
+    assert _island(page)["name"] == "Noëlle Özer"
+
+
+async def test_a_person_the_directory_knows_and_the_record_does_not_has_a_page(
+    authenticated_client, directory_fake
+) -> None:
+    """An account that is on nothing the record holds, now or before: the island says so."""
+    directory_fake.add("newbie", "Nia Newbie")
+
+    status, page = await _page(await authenticated_client("eve", "admin"), "/people/newbie")
+
+    assert status == 200
+    assert _island(page)["name"] == "Nia Newbie"
+
+
+@pytest.mark.parametrize("uid", ["zz-nobody", VACANT])
+async def test_a_uid_neither_the_record_nor_the_directory_knows_is_the_house_404(
+    authenticated_client, directory_fake, uid
+) -> None:
+    """The vacancy is nobody, though the record writes it in seats and the directory has an account by that name."""
+    directory_fake.add(VACANT, "Not in avail")
+
+    status, page = await _page(await authenticated_client("eve", "admin"), f"/people/{uid}")
+
+    assert status == 404
+    assert 'data-testid="error-message"' in page
+
+
+async def test_where_the_directory_cannot_be_asked_a_person_the_record_names_still_has_a_page(
+    authenticated_client, monkeypatch
+) -> None:
+    """Named as the files name them; a uid the record does not name cannot be said to be nobody, and is a 503."""
+    client = await authenticated_client("eve", "admin")
+    monkeypatch.setattr(config.get().directory, "url", "http://127.0.0.1:1")
+
+    named_status, named = await _page(client, "/people/bt")
+    unnamed_status, unnamed = await _page(client, "/people/zz-nobody")
+
+    assert named_status == 200
+    assert _island(named)["name"] == "Brian Torphic"
+    assert unnamed_status == 503
+    assert "the directory" in unnamed
+    assert "127.0.0.1" not in unnamed
 
 
 async def test_a_search_offers_the_directory_s_accounts_by_uid_or_name(authenticated_client) -> None:

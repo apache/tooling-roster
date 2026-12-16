@@ -96,6 +96,27 @@ async def home() -> tuple[str, int]:
     return await quart.render_template("home.html", svelte_page="home", groups=groups), 200
 
 
+@CLIENT.route("/people/<uid>")
+@require_authorized
+async def person(uid: str) -> str:
+    """What the roster records of one person: the bodies they are on now, which its island asks the roster's route
+    for, and where the directory shows their LDAP groups. For whoever the routes answer (`require_authorized`). 404
+    for a uid neither the record nor the directory knows, 503 where that cannot be said."""
+    try:
+        somebody = await bodies.somebody(uid, lambda body_id: quart.url_for("client.body", body_id=body_id))
+    except bodies.UnreadableError as error:
+        quart.abort(503, description=f"The roster cannot say who this is just now: {error}")
+    if somebody is None:
+        quart.abort(404)
+    directory_at = config.get().directory.public_url
+    return await quart.render_template(
+        "person.html",
+        svelte_page="person",
+        somebody=somebody,
+        directory_people=f"{directory_at}/people/" if directory_at else "",
+    )
+
+
 @CLIENT.route("/bodies/<body_id>")
 @require_authorized
 async def body(body_id: str) -> str:

@@ -137,11 +137,12 @@ class ServiceConfig(pydantic.BaseModel):
         return origin(url)
 
 
-class AgendaConfig(ServiceConfig):
+class PublicServiceConfig(ServiceConfig):
+    """A service with pages of its own, which the roster's pages and mail link to."""
+
     public_url: str | None = None
-    """Where readers reach BAT, `https://host` - not `url`, which is where this service asks it and may be a
-    loopback address. A [NOTICE] links to BAT's page of the committee there (`app.roster.notices`); None, and the
-    link is site-relative."""
+    """Where readers reach the service, `https://host` - not `url`, which is where this service asks it and may be a
+    loopback address. None, and nothing links there."""
 
     @pydantic.field_validator("public_url")
     @classmethod
@@ -152,8 +153,19 @@ class AgendaConfig(ServiceConfig):
             return None
         checked = origin(url)
         if not checked.startswith("https://"):
-            raise ValueError(f"{url!r} is not https: it is linked from the roster's mail")
+            raise ValueError(f"{url!r} is not https: the roster's pages and mail link to it")
         return checked
+
+
+class AgendaConfig(PublicServiceConfig):
+    """BAT core. A [NOTICE] links to BAT's page of the committee at its `public_url` (`app.roster.notices`), and a
+    body's history to its page of a board meeting; without one, the link is site-relative, and the history's is not
+    drawn."""
+
+
+class DirectoryConfig(PublicServiceConfig):
+    """The directory. The roster's page of a person links to the directory's page of them at its `public_url`, for
+    the account's LDAP groups; without one, it says where without a link."""
 
 
 class RosterConfig(pydantic.BaseModel):
@@ -218,7 +230,7 @@ class AppConfig(pydantic.BaseModel):
     roster: RosterConfig = RosterConfig()
     agenda: AgendaConfig
     """Where BAT core answers: its keys are read there to check the JWTs it signs."""
-    directory: ServiceConfig
+    directory: DirectoryConfig
     """Where the directory answers: the roster reads the people it names, its admins and the accounts there
     (`app.directory.client`), and checks the JWTs it signs against its keys."""
     board_records: ServiceConfig
