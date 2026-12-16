@@ -222,9 +222,10 @@ async def somebody(uid: str, body_page: Callable[[str], str]) -> Somebody | None
             return None
     except person.DirectoryUnavailableError as error:
         raise UnreadableError("the directory, which says who has an account, does not answer") from error
-    except RefusedError as error:
+    except person.DirectoryRefusedError as error:
         # the two services disagree about who may ask: the deployment's to fix, and not a reader's to retry
-        _LOGGER.error("roster: the directory refuses to say who %s is: %s", uid, error)
+        # the uid as a repr: it is the path's, newlines too
+        _LOGGER.error("roster: the directory refuses to say who %r is: %s", uid, error)
         raise UnreadableError("the directory, which says who has an account, refuses the roster") from error
     names = await _names(record)
     return Somebody(

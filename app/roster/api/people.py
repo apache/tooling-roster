@@ -25,6 +25,8 @@ to anyone signed in, as the roster's other reads are.
 from __future__ import annotations
 
 import json
+import logging
+from typing import Final
 
 import quart
 from asfauthz.quart.api import API, callable_by
@@ -32,17 +34,24 @@ from asfauthz.service_identity import AGENDA
 
 from app.roster import person
 
+_LOGGER: Final = logging.getLogger(__name__)
+
 
 @API.route("/roster/people/<uid>", methods=["GET"])
 @callable_by(AGENDA)
 async def roster_person(uid: str) -> quart.Response:
     """What the roster records `uid` as being on now: `{uid, director, offices, pmcs, committees,
     committers}`, each body by id and name. 404 for a uid neither the record nor the directory knows; 503 for
-    one the record does not name, where the directory cannot be asked."""
+    one the record does not name, where the directory cannot be asked or refuses the roster."""
     try:
         answer = await person.answer(uid)
     except person.DirectoryUnavailableError:
         quart.abort(503, description="the directory cannot be asked now: try again")
+    except person.DirectoryRefusedError as error:
+        # the two services disagree about who may ask: the deployment's to fix, which only this line tells - BAT's
+        # client reads any 5xx as a service that does not answer. The uid as a repr: it is the path's, newlines too
+        _LOGGER.error("roster: the directory refuses to say who %r is: %s", uid, error)
+        quart.abort(503, description="the directory refuses the roster, and cannot say who this is")
     if answer is None:
         # plain text: the uid is whatever was asked for, and an html answer would render it
         return quart.Response(f"the roster and the directory know nobody '{uid}'", 404, content_type="text/plain")
