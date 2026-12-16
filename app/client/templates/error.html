@@ -7,6 +7,8 @@
 {% block page_title %}
   {% if status_code == 403 %}
     Not allowed
+  {% elif status_code == 503 %}
+    Not available just now
   {% else %}
     Not found
   {% endif %}

@@ -50,22 +50,18 @@ async def test_the_test_login_does_not_exist_outside_the_e2e_harness(running_app
     assert response.status_code == 404
 
 
-async def test_home_shows_the_roster_to_a_secretary(authenticated_client):
+async def test_home_says_who_is_signed_in_and_why_it_lists_no_bodies(authenticated_client):
+    """The suite's configuration has no working copy, and nothing answers for the board records feed, which the
+    record's first reading asks first: the page says so (503). Listed, the bodies are tests/roster/test_pages.py's."""
     client = await authenticated_client("ada", "secretary")
 
-    page = await (await client.get("/")).get_data(as_text=True)
+    response = await client.get("/")
+    page = await response.get_data(as_text=True)
 
+    assert response.status_code == 503
     assert "data-roles='[\"secretary\"]'" in page
-    assert 'data-testid="roster-placeholder"' in page
-
-
-async def test_home_tells_somebody_without_a_role_why_there_is_no_roster(authenticated_client):
-    client = await authenticated_client("zed")
-
-    page = await (await client.get("/")).get_data(as_text=True)
-
-    assert 'data-testid="no-access"' in page
-    assert 'data-testid="roster-placeholder"' not in page
+    assert 'data-testid="unreadable"' in page
+    assert "the board records feed" in page
 
 
 async def test_a_login_grants_its_roles_to_that_session_alone(authenticated_client):
@@ -176,13 +172,13 @@ async def test_an_unknown_page_is_a_404_page(running_app):
     assert 'data-testid="error-message"' in await response.get_data(as_text=True)
 
 
-async def test_an_admin_does_not_see_the_roster(authenticated_client):
-    """Admin is the Tooling PMC and infra root, who keep the tool running and do not read the roster."""
-    client = await authenticated_client("zed", roles="admin")
+@pytest.mark.parametrize("roles", ["", "secretary", "admin"])
+async def test_every_reader_who_signs_in_is_answered_the_same_home_page(authenticated_client, roles):
+    """The bodies and who is on them are the record, which anyone signed in reads, whatever their role (AGENTS.md)."""
+    response = await (await authenticated_client("zed", roles=roles)).get("/")
 
-    page = await (await client.get("/")).get_data(as_text=True)
-
-    assert 'data-testid="no-access"' in page
+    assert response.status_code == 503
+    assert 'data-testid="unreadable"' in await response.get_data(as_text=True)
 
 
 @pytest.mark.parametrize("path", ["/admin/server-status", "/admin/data"])

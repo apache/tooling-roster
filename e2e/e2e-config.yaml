@@ -12,12 +12,16 @@ server:
 logging:
   file: state-e2e/roster.log
 
-# Where the services the roster asks answer, which the configuration requires: nothing listens there, as in the
-# suite's own configuration (tests/conftest.py). The roster has no working copy here, and its routes that read the
-# files answer 503: the specs open the scaffold's pages.
+# Where the services the roster asks answer, which the configuration requires: serve.py answers them itself, on
+# loopback - the board records feed with nothing published, and the directory with an account for each person
+# committee-info names, and no name of its own, so people are named as committee-info writes them.
 agenda:
-  url: http://127.0.0.1:1
+  url: http://127.0.0.1:8098
 directory:
-  url: http://127.0.0.1:1
+  url: http://127.0.0.1:8098
 board_records:
-  url: http://127.0.0.1:1
+  url: http://127.0.0.1:8098
+
+# The fixture's files (tests/data/wc), which serve.py checks out here at every start.
+roster:
+  working_copy: state-e2e/working-copy

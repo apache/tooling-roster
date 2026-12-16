@@ -1,5 +1,7 @@
 {% extends "layouts/base.html" %}
 
+{% import "macros/people.jinja" as people %}
+
 {% block title %}
   Home
 {% endblock title %}
@@ -17,13 +19,46 @@
          class="mb-4"
          data-uid="{{ current_user.uid }}"
          data-roles='{{ current_user.sorted_roles | tojson }}'></div>
-    {% if current_user.has_any_role(editor_roles) %}
-      <p data-testid="roster-placeholder">The roster will be here.</p>
+    {% if unreadable %}
+      <div class="bat-empty" data-testid="unreadable">
+        <b>The roster cannot read its record just now</b>
+        {{ unreadable }}. Its bodies are listed here once it can: try again in a minute.
+      </div>
     {% else %}
-      <p data-testid="no-access">
-        The roster holds personal data. For now only the Secretary can see it. Ask the
-        Secretary if you should be able to.
-      </p>
+      {% for group in groups %}
+        <section class="card mb-3"
+                 aria-labelledby="group-{{ loop.index }}"
+                 data-testid="bodies">
+          <div class="card-header">
+            <h2 class="h4 mb-0" id="group-{{ loop.index }}">{{ group.heading }}</h2>
+            <p class="small text-muted mb-0">
+              {{ group.bodies | length }} {{ "body" if group.bodies | length == 1 else "bodies" }}
+            </p>
+          </div>
+          <div class="card-body">
+            <div class="table-scroll">
+              <table class="table mb-0">
+                <thead>
+                  <tr>
+                    <th scope="col">Body</th>
+                    <th scope="col">{{ group.seat_label }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for listed in group.bodies %}
+                    <tr>
+                      <td>
+                        <a href="{{ url_for('client.body', body_id=listed.id) }}">{{ listed.name }}</a>
+                      </td>
+                      <td>{{ people.seat(listed.seat) }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      {% endfor %}
     {% endif %}
   {% else %}
     <p>
