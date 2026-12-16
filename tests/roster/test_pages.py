@@ -323,7 +323,7 @@ async def test_where_the_directory_refuses_the_roster_a_person_it_does_not_name_
     authenticated_client, monkeypatch
 ) -> None:
     """A refusal - the directory cannot check the roster's JWT, say - cannot say a uid is nobody either: the house
-    503, as for a directory that does not answer, and not a bare 500."""
+    503, and not a bare 500. It says the directory refuses, which a directory that does not answer is not."""
     from app.directory import client as directory
 
     async def refused(uid: str) -> None:
@@ -336,7 +336,8 @@ async def test_where_the_directory_refuses_the_roster_a_person_it_does_not_name_
 
     assert status == 503
     assert 'data-testid="error-message"' in page
-    assert "the directory" in page
+    assert "refuses the roster" in page
+    assert "does not answer" not in page
 
 
 async def test_a_search_offers_the_directory_s_accounts_by_uid_or_name(authenticated_client) -> None:

@@ -48,8 +48,9 @@ async def roster_person(uid: str) -> quart.Response:
     except person.DirectoryUnavailableError:
         quart.abort(503, description="the directory cannot be asked now: try again")
     except person.DirectoryRefusedError as error:
-        # the two services disagree about who may ask: the deployment's to fix, and not a caller's to retry
-        _LOGGER.error("roster: the directory refuses to say who %s is: %s", uid, error)
+        # the two services disagree about who may ask: the deployment's to fix, which only this line tells - BAT's
+        # client reads any 5xx as a service that does not answer. The uid as a repr: it is the path's, newlines too
+        _LOGGER.error("roster: the directory refuses to say who %r is: %s", uid, error)
         quart.abort(503, description="the directory refuses the roster, and cannot say who this is")
     if answer is None:
         # plain text: the uid is whatever was asked for, and an html answer would render it

@@ -27,6 +27,7 @@ them.
 
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -275,18 +276,20 @@ async def test_where_the_directory_cannot_be_asked_only_somebody_the_record_name
 
 
 async def test_where_the_directory_refuses_the_roster_only_somebody_the_record_names_is_answered(
-    authenticated_client, monkeypatch
+    authenticated_client, monkeypatch, caplog
 ) -> None:
     """A refusal - the directory cannot check the roster's JWT, say - cannot say a uid is nobody either: 503 and not
     a bare 500. It is a deployment error, and not "try again", nor said to be a directory that cannot be asked."""
 
-    async def refused(uid: str) -> None:
-        raise service_http.RefusedError(401, f"the directory refuses to say who {uid} is")
+    async def refused(_uid: str) -> None:
+        raise service_http.RefusedError(401, "Unauthorized")
 
     monkeypatch.setattr(directory, "find", refused)
     client = await authenticated_client("jorn")
 
-    unknown = await client.get("/api/roster/people/nosuchperson")
+    # a newline in the uid, which the log must not take as the start of a line of its own
+    with caplog.at_level(logging.ERROR, logger="app.roster.api.people"):
+        unknown = await client.get("/api/roster/people/no%0Aone")
 
     assert (await client.get("/api/roster/people/bt")).status_code == 200
     said = await unknown.get_data(as_text=True)
@@ -294,6 +297,11 @@ async def test_where_the_directory_refuses_the_roster_only_somebody_the_record_n
     assert "the directory refuses the roster" in said
     assert "try again" not in said
     assert "the directory cannot be asked" not in said
+    # the deployment's error, which only the log tells: once, and the uid on the one line
+    logged = [record.getMessage() for record in caplog.records if record.name == "app.roster.api.people"]
+    assert len(logged) == 1
+    assert "refuses to say who 'no\\none' is" in logged[0]
+    assert "\n" not in logged[0]
 
 
 @pytest.mark.parametrize("answering", [True, False], ids=["the directory answering", "nothing answering"])
