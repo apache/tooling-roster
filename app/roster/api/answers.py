@@ -19,7 +19,7 @@
 section 1 lists, what the roster says of itself on the server status page, and a reading of the files
 now. Each answers what
 `app.roster.client` answers in process, written as it is (`as_written`), not camel-cased. See
-docs/roster-service.md."""
+docs/roster.md."""
 
 from __future__ import annotations
 

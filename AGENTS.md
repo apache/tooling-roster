@@ -72,8 +72,12 @@ here runs it), use `make container-pytest` for the question you have.
   (`app/actions/board_record_client.py`), each over HTTP alone - BAT's clients, trimmed to the roster's calls.
   Keep each call answering what BAT's does: the two are one contract, changed in both repositories.
 - Roles: `asfauthz.roles.Role` (`app/models/role.py`), which the roster reads itself (`app/roster/roles.py`) and
-  `app/access.py` registers with asfauthz, beside the test login's while `ROSTER_E2E` is set. Every mutating
-  route carries `require_role(..., to="...")`, and so does every route that reads the roster.
+  `app/access.py` registers with asfauthz, beside the test login's while `ROSTER_E2E` is set. Who may do what is
+  each route's own rule, as it was in BAT: the record - bodies, uids, history - is read by anyone signed in and by
+  the services each route names (`callable_by`), and the org chart and the projects by anyone (`public`); a change
+  to a body is the body's chair's, its members' or the Secretary's, which the route asks the record
+  (`_who_may_change`); and what is an admin's or the Secretary's alone carries `require_role(..., to="...")`. A
+  route that answers a name or an address - the invitations - answers the PMC's members and the Secretary alone.
 - Database: the roster's tables are in `app/roster/tables.py`, on `DBBase` (`app/db/models.py`), with a
   sequential Alembic migration (`0001`, `0002`, ...) in `app/db/migrations/versions/`; migrations auto-apply on
   startup, and startup refuses to serve when the tables and the migrated schema disagree. Revisions 0001 to 0007

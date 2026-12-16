@@ -30,7 +30,6 @@ from __future__ import annotations
 import contextlib
 import logging
 import os
-import pathlib
 from typing import TYPE_CHECKING, Any, Final, NoReturn
 
 from app import config
@@ -44,6 +43,7 @@ from app.data_source import DataSourceType, SvnDataSource
 from app.roster import working_copy
 
 if TYPE_CHECKING:
+    import pathlib
     from collections.abc import AsyncIterator, Mapping
 
     from app.committee_info_file.model import CommitteeInfo, CommitteeInfoYaml
@@ -150,8 +150,10 @@ class Apart:
         await feed.read_back()
 
 
-_NOWHERE: Final = pathlib.Path(os.devnull) / "roster"
-"""A path below a file, where nothing can be: every read of it raises `FileNotFoundError`."""
+class NoFilesError(FileNotFoundError):
+    """The roster has no working copy (`roster.working_copy` unset). A `FileNotFoundError`, so whatever reads the files
+    answers as it does for files it cannot read (`bodies.READING_ERRORS`); a route it reaches otherwise answers 503
+    (`app.api`)."""
 
 
 class Nowhere:
@@ -160,11 +162,12 @@ class Nowhere:
     committed. As the directory with no LDAP reads nothing."""
 
     def path(self, file: working_copy.File) -> pathlib.Path:
-        return _NOWHERE / file.value
+        del file
+        self._missing()
 
     @property
     def podlings_path(self) -> pathlib.Path:
-        return _NOWHERE / "podlings.xml"
+        self._missing()
 
     async def update_podlings(self) -> None:
         return None
@@ -183,4 +186,4 @@ class Nowhere:
 
     @staticmethod
     def _missing() -> NoReturn:
-        raise FileNotFoundError("the roster has no working copy: roster.working_copy is not set")
+        raise NoFilesError("the roster has no working copy: roster.working_copy is not set")

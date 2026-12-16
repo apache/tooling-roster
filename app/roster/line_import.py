@@ -17,7 +17,7 @@
 
 """The reporting line of each office that has none, filled once from the board's adopted decisions - the
 admin's `POST /admin/roster/import-reporting-lines` (`app.roster.admin`). See "Whom an office reports to" in
-docs/roster-service.md.
+docs/roster.md.
 
 The feed sets a line from the meeting that decides it on (`reporting_lines`), but the roster skipped every
 publication that existed when it was seeded, so an office older than that has none. This reads every decision

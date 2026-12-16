@@ -225,6 +225,12 @@ class AppConfig(pydantic.BaseModel):
     """Where the board records feed answers: the roster reads the board's decisions there
     (`app.actions.board_record_client`)."""
 
+    @pydantic.model_validator(mode="after")
+    def _a_notice_links_to_bat(self) -> AppConfig:
+        if self.roster.board_notices and self.agenda.public_url is None:
+            raise ValueError("roster.board_notices needs agenda.public_url: a [NOTICE] links to BAT's page of the body")
+        return self
+
     def is_smtp_configured(self) -> bool:
         return self.smtp is not None
 

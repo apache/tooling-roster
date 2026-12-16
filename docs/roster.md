@@ -752,6 +752,13 @@ files are. BAT, for its part, sets `roster.url` to where this process answers, a
 its client asks there, and its admin pages for the roster ask the roster's routes there
 (apache/tooling-agenda, `app/admin/roster_operations.py`).
 
+A configuration BAT's `app/roster_app.py` ran on (`serves: roster`) loads here with these changes: no `serves`; no
+`roster.db_file`, which `db.sqlite_db_file` replaces, and which the `roster` section refuses, as it refuses any key it
+does not have; and `agenda.public_url` where the [NOTICE]'s link to BAT's page of the body took `base.public_url`, which
+`roster.board_notices` requires. A `roster.db` the scaffold of this repository made, at its empty revision `0001`, does
+not start: the revision has BAT's id, so the chain takes the invitations as made. Delete it, and the app makes a new
+one.
+
 What it starts (`app.webapp`, `app.tasks`): the roster's routes on the `API` blueprint, its database, the keys it
 signs with and publishes (`svc:roster` alone), the hourly catch-up on the board records feed and the notices, the
 daily reading of the files, and the pubsub topics of the board records, of its own changes for the notices, and of

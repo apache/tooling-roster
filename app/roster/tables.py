@@ -281,7 +281,7 @@ class ConsumptionState(enum.StrEnum):
 class FeedConsumption(RosterBase, table=True):
     """What the roster did with one publication of the board records feed: its place in the feed, which it
     keeps itself, as a consumer outside BAT would (`app.roster.feed`). Copied from BAT core's database,
-    where it was kept until series PR 8c of apache/tooling-migration#5. See docs/roster-service.md."""
+    where it was kept until series PR 8c of apache/tooling-migration#5. See docs/roster.md."""
 
     id: int | None = sqlmodel.Field(default=None, primary_key=True)
     consumer: str = sqlmodel.Field(index=True)

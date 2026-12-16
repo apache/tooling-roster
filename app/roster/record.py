@@ -20,7 +20,7 @@
 What is here is facts and nothing else - a person is a uid, a date is ISO, a body is an id. How
 committee-info.txt lays those facts out, and what name it writes beside a uid, is the renderer's
 (`app.roster.layout`), which is what lets the record be read by something that has never seen the
-file. See docs/roster-service.md, and schema/roster-1.4.json for the strict form of the same shape.
+file. See docs/roster.md, and schema/roster-1.4.json for the strict form of the same shape.
 
 Besides, the one rule that reads a body's facts alone: where its mail goes (`mail_lists`), which the
 roster's notices and invitations write to and `GET /api/roster/bodies` gives the rest of BAT.

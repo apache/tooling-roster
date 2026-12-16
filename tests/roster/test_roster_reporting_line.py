@@ -17,7 +17,7 @@
 
 """The line an office reports on: on the record from 1.4, set by the board records feed's `reports_to`,
 kept over a reading of the files and a rename, and logged as an event rather than as a change on the
-roster's own feed. See "Whom an office reports to" in docs/roster-service.md."""
+roster's own feed. See "Whom an office reports to" in docs/roster.md."""
 
 from __future__ import annotations
 

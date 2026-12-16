@@ -17,7 +17,7 @@
 
 """The line each office reports on, as the board records feed's decisions set it (`reports_to`, 2.1) - laid
 over the record by `feed.apply_document` once a meeting's actions are (`laid_over`). See "Whom an office
-reports to" in docs/roster-service.md.
+reports to" in docs/roster.md.
 
 The feed names a line by the id the record keeps the body under: `board`, or an office's id - `president` for the
 President. The record's line, never a change the roster's own feed carries: the directory has nothing to do with it.

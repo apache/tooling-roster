@@ -92,3 +92,20 @@ def test_the_roster_s_section_refuses_a_key_it_does_not_have():
     """`roster.url` is where BAT asks this process; here it would say the roster is elsewhere."""
     with pytest.raises(ValueError, match="url"):
         config.RosterConfig.model_validate({"url": "https://roster.example"})
+
+
+def test_the_board_s_notices_need_where_readers_reach_bat(tmp_path: pathlib.Path):
+    """A [NOTICE] to board@ links to BAT's page of the body: without `agenda.public_url` the link would be relative."""
+    path = tmp_path / "config.yaml"
+    path.write_text(_URLS + "roster:\n  board_notices: true\n")
+
+    with pytest.raises(ValueError, match=r"agenda\.public_url"):
+        config.load_app_config(path)
+
+    path.write_text(
+        "agenda:\n  url: https://agenda.example\n  public_url: https://agenda.example\n"
+        "directory:\n  url: https://directory.example\n"
+        "board_records:\n  url: https://agenda.example\n"
+        "roster:\n  board_notices: true\n"
+    )
+    assert config.load_app_config(path).roster.board_notices

@@ -49,7 +49,7 @@ if TYPE_CHECKING:
     from app.db.engine import Session
 
 
-# --- the record (docs/roster-service.md) ----------------------------------------------------------
+# --- the record (docs/roster.md) ----------------------------------------------------------
 
 
 async def get_roster_bodies() -> Sequence[RosterBody]:

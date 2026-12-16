@@ -38,6 +38,7 @@ from asfauthz.quart.service_http import (
     remote,
 )
 
+from app import shape
 from app.directory import dns
 from app.directory.dns import Pmc
 
@@ -132,4 +133,4 @@ def _answered[T](adapter: pydantic.TypeAdapter[T], answer: object) -> T:
     try:
         return adapter.validate_python(answer)
     except pydantic.ValidationError as error:
-        raise UnavailableError(f"the directory answered what its route does not: {error}") from error
+        raise UnavailableError(f"the directory answered what its route does not: {shape.described(error)}") from error

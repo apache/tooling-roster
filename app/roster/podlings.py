@@ -20,7 +20,7 @@
 podlings.xml is the Incubator's file, so the roster reads it and does not keep it: a podling is not
 a body the board created, it is not in the record, and nothing the roster writes mentions one. What
 the roster adds is that it is the one place the file is read - every other reader asks here, and gets
-the same entries (`Podling`) or the same document (`document`). See docs/roster-service.md.
+the same entries (`Podling`) or the same document (`document`). See docs/roster.md.
 """
 
 from __future__ import annotations

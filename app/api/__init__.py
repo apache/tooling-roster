@@ -29,6 +29,7 @@ from asfauthz.quart.api import plain
 from asfauthz.quart.service_http import UnavailableError
 
 from app.roster import api as roster
+from app.roster_working_copy import NoFilesError
 
 from . import routes
 
@@ -45,6 +46,13 @@ async def answer_a_service_that_does_not_answer(error: UnavailableError) -> quar
     cannot read, and not the blueprint's 500. Logged with where it was asked, which the answer does not name."""
     _LOGGER.warning("roster: a service it asks did not answer: %s", error)
     return plain("a service the roster asks cannot answer just now: try again", 503)
+
+
+@API.errorhandler(NoFilesError)
+async def answer_no_files(error: NoFilesError) -> quart.Response:
+    """An instance with no working copy (`roster.working_copy` unset), where a route reads the files and lets the error
+    through - the record's first read, which seeds from them: 503 that says so, and not the blueprint's 500."""
+    return plain(str(error), 503)
 
 
 __all__ = ["API", "roster", "routes"]

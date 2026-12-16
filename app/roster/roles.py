@@ -15,15 +15,15 @@
 # specific language governing permissions and limitations
 # under the License.
 
-"""Who holds the roles the roster's routes check, where the roster runs on its own (`app.roster_app`): not from BAT
+"""Who holds the roles the roster's routes check, where the roster runs on its own (`app.tasks`): not from BAT
 core's roster, which a roster apart has not got, but as BAT gives the same roles. ADMIN is a member of LDAP's
 `cn=infrastructure-root` or `cn=tooling`, as the directory answers them; SECRETARY holds the Secretary's or the
 Assistant Secretary's office among the roster's own current bodies - its record once it is of record, the files until
-then; and anybody with an account the directory knows is known, holding neither. In BAT's process BAT core's roles
-answer every check, the roster's included (`app.webapp`).
+then; and anybody with an account the directory knows is known, holding neither. `app.access` registers them with
+asfauthz, beside the roles the test login grants.
 
 The roles are read with `refresh`, not at each check: a check is synchronous, and a role is a request to the
-directory. Until the first `refresh` nobody is known; `app.roster_app` reads them again at its start, every hour, and
+directory. Until the first `refresh` nobody is known; `app.tasks` reads them again at its start, every hour, and
 after each change to the roster or committee-info it hears of. A part that cannot be read keeps what was read last.
 """
 

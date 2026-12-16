@@ -20,7 +20,7 @@
 Of record, the answer is the record's: what it would render into section 1 of committee-info.txt.
 Until then it is section 1 as the working copy has it, read through the roster's own reader - so a
 caller gets the same answer either side of the flip, and reads neither file itself. See
-docs/roster-service.md.
+docs/roster.md.
 """
 
 from __future__ import annotations

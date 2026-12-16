@@ -16,7 +16,7 @@
 # under the License.
 
 """The org chart: whom each current office, board committee and President's committee reports to, with the
-board at the top. See "The org chart" in docs/roster-service.md.
+board at the top. See "The org chart" in docs/roster.md.
 
 A line is the record's where a decision set one (`Body.reports_to`). Where none did, a line by kind, worked
 out here on every read and never stored: an executive office reports to the board, a board committee to the

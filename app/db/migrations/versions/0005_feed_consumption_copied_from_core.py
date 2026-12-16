@@ -24,9 +24,16 @@ In BAT (apache/tooling-agenda), this revision copied the roster's rows of `feedc
 into the roster's own. The roster's database here starts as a copy of the one BAT made, at
 this revision or later (apache/tooling-migration#8), so there is nothing to copy: a database made here is new, and
 starts empty. The revision is kept so that a copied database is at head.
+
+A database copied from BAT before this revision has the record and not the roster's place in the feed, which BAT
+copied here: its next catch-up would apply every publication there has been over the record - an old chair over a
+newer one. Such a database is refused: copy roster.db from BAT at this revision or later.
 """
 
 from collections.abc import Sequence
+
+import sqlalchemy as sa
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "0005"
@@ -37,6 +44,17 @@ depends_on: str | Sequence[str] | None = None
 
 def upgrade() -> None:
     """Upgrade schema."""
+    connection = op.get_bind()
+    has_a_record = connection.execute(sa.text("SELECT 1 FROM rosterbody LIMIT 1")).first() is not None
+    has_a_place = (
+        connection.execute(sa.text("SELECT 1 FROM feedconsumption WHERE consumer = 'roster' LIMIT 1")).first()
+        is not None
+    )
+    if has_a_record and not has_a_place:
+        raise RuntimeError(
+            "roster: this roster.db has the record and not its place in the board records feed - it was copied from"
+            " BAT before BAT's revision 0005, and would apply every publication again: copy it from BAT at 0005 or later"
+        )
 
 
 def downgrade() -> None:

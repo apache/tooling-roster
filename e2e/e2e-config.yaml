@@ -11,3 +11,13 @@ server:
 
 logging:
   file: state-e2e/roster.log
+
+# Where the services the roster asks answer, which the configuration requires: nothing listens there, as in the
+# suite's own configuration (tests/conftest.py). The roster has no working copy here, and its routes that read the
+# files answer 503: the specs open the scaffold's pages.
+agenda:
+  url: http://127.0.0.1:1
+directory:
+  url: http://127.0.0.1:1
+board_records:
+  url: http://127.0.0.1:1

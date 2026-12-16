@@ -50,6 +50,7 @@ from asfauthz.quart.service_http import (
     remote,
 )
 
+from app import shape
 from app.actions.board_record_seats import APPOINTED, DIRECTOR_SEATS, RESIGNED, SEATING
 from app.actions.board_record_vocabulary import (
     CHAIR,
@@ -322,4 +323,4 @@ def _answered[T](adapter: pydantic.TypeAdapter[T], answer: object, keys: frozens
     try:
         return adapter.validate_json(json.dumps(answer), strict=True)
     except pydantic.ValidationError as error:
-        raise UnavailableError(f"{_NOT_THE_ROUTE}: {error}") from error
+        raise UnavailableError(f"{_NOT_THE_ROUTE}: {shape.described(error)}") from error

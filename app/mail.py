@@ -55,14 +55,14 @@ BOARD_CHAIR_ADDRESS: Final[str] = "board-chair@apache.org"
 
 NOREPLY_ADDRESS: Final[str] = "donotreply@apache.org"
 
-_TOOL_NAME: Final[str] = "Board Agenda Tool"
+_TOOL_NAME: Final[str] = "Roster Service"
 
 
 def no_reply_notice(name: str = _TOOL_NAME) -> str:
     return (
         f"This is an automated message from the {name}. Nobody reads replies to this address - "
         "if something here looks wrong, please open an issue at "
-        "https://github.com/apache/tooling-agenda/issues."
+        "https://github.com/apache/tooling-roster/issues."
     )
 
 
