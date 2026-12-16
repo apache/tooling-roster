@@ -82,8 +82,10 @@ async def test_the_documentation_is_refused_to_somebody_without_a_role(authentic
     assert "can read the documentation" in await response.get_data(as_text=True)
 
 
-async def test_a_uid_the_roster_does_not_know_is_refused_without_a_role_named(authenticated_client):
-    """As every `require_role` of asfauthz refuses it: no account the directory knows, so nothing to tell it."""
+async def test_a_uid_the_roster_does_not_know_is_refused_without_a_role_named(authenticated_client, monkeypatch):
+    """As every `require_role` of asfauthz refuses it: no account the directory knows, so nothing to tell it. The
+    accounts read, and the uid not among them: unread, the answer is a 503 (`roles.RolesUnreadError`)."""
+    holding(monkeypatch, known=["zed"])
     client = await authenticated_client("nobody-here")
 
     for path, refusal in (("/documentation", "can read the documentation"), ("/admin/data", "can see the admin pages")):
