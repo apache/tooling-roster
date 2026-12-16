@@ -297,7 +297,14 @@ async def test_the_sidebar_offers_each_reader_the_pages_they_may_open(running_ap
     )
 
     admin = await (await (await authenticated_client("zed", "admin")).get("/admin/data")).get_data(as_text=True)
-    assert _sidebar_links(admin) == ["Home", "Org chart", "Documentation", "Data browser", "Server status"]
+    assert _sidebar_links(admin) == [
+        "Home",
+        "Org chart",
+        "Documentation",
+        "Data browser",
+        "Server status",
+        "Roster operations",
+    ]
     assert re.search(r'aria-label="Data browser"[^>]*aria-current="page"', admin), "the page open is marked"
 
 

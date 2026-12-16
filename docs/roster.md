@@ -799,12 +799,15 @@ has them at its next reload of the roster.
 
 ## What it does not do yet
 
-- **Its admin pages.** What an admin does to the roster by hand is the roster's routes (`app/roster/api/operations.py`,
-  for an admin and for BAT core): `GET /api/roster/drift?file=`, `POST /api/roster/reseed`,
-  `POST /api/roster/import-reporter`, `GET /api/roster/reporting-lines` and `POST /api/roster/import-reporting-lines`.
-  BAT core's admin pages ask them. The server status page here shows the roster's working copy and its roles; what
-  the roster made of each publication and its newest changes are `GET /api/roster/status`, which BAT's page shows.
-  The data browser here shows the roster's tables without the columns that name people (`app/admin/routes.py`).
+- **The status of its feed and its changes.** What the roster made of each publication and its newest changes are
+  `GET /api/roster/status`, which BAT's server status page shows; the roster's own shows its working copy and its
+  roles. What an admin does to the roster by hand is on its own page, Roster operations (`/admin/roster`,
+  `app/admin/roster_operations.py`): when committee-info was last round-tripped and the whole diff of each file that
+  did not come back (`/admin/roster-drift?file=`, 409 where a newer check replaced the one the page showed),
+  reading the files again, reporter's history, and the reporting lines with their import
+  (`/admin/roster/reporting-lines`). Each runs what its route of the API runs (`app/roster/api/operations.py`, for an
+  admin and for BAT core), and the page it answers says what it did, or why it did nothing. The data browser here
+  shows the roster's tables without the columns that name people (`app/admin/routes.py`).
 - **A behaviour record with files.** The record (`tests/behaviour`) runs the app with no working copy, so each
   route that reads the files is recorded answering 503. Giving it the fixture's working copy is a change of the
   harness, in a change of its own.
