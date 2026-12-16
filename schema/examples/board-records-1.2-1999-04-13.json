@@ -1,0 +1,60 @@
+{
+  "schema": {
+    "major": 1,
+    "minor": 2
+  },
+  "meeting": "1999-04-13",
+  "origin": "derived",
+  "published": "2026-09-21T10:00:00Z",
+  "sequence": 1,
+  "decisions": [
+    {
+      "title": "Officer Elections",
+      "anchor": "section-6E",
+      "outcome": "not-approved"
+    },
+    {
+      "title": "Adoption of the Bylaws of The Apache Software Foundation",
+      "anchor": "section-6C",
+      "outcome": "approved"
+    }
+  ],
+  "reports": [],
+  "appointments": [
+    {
+      "office": "boardchair",
+      "office_name": "Board Chair",
+      "person": "fielding",
+      "person_name": "Roy T. Fielding",
+      "verb": "appointed",
+      "anchor": "section-6E",
+      "source": "resolution"
+    },
+    {
+      "office": "president",
+      "office_name": "President",
+      "person": "brianb",
+      "person_name": "Brian Behlendorf",
+      "verb": "appointed",
+      "anchor": "section-6E",
+      "source": "resolution"
+    },
+    {
+      "office": "vpjcp",
+      "office_name": "VP of JCP",
+      "person_name": "A Person The Record Does Not Settle",
+      "verb": "appointed",
+      "anchor": "section-6E",
+      "source": "resolution"
+    },
+    {
+      "office": "executiveassistant",
+      "office_name": "Executive Assistant",
+      "person": "missy",
+      "person_name": "Melissa Warnkin",
+      "verb": "appointed",
+      "source": "reported",
+      "reported_in": "president"
+    }
+  ]
+}

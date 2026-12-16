@@ -25,10 +25,10 @@ from typing import TYPE_CHECKING, Any, Final
 
 import markdown
 import quart
+from asfauthz.quart.access import require_role
 from asfquart import session as asf_session
 
 from app import access
-from app.access import require_role
 from app.models.role import DOCUMENTATION_ROLES, EDITOR_ROLES, Role
 
 from . import CLIENT
@@ -59,7 +59,7 @@ async def e2e_login(uid: str) -> werkzeug.wrappers.Response:
     `?roles=secretary,admin` grants those roles to this session alone. They are kept in the
     session's own metadata rather than on anything shared, so one login cannot leak a role into
     the next one - which BAT's test login, granting onto a shared roster, did. A name that is not
-    a role is ignored, as `access.roles_of` ignores it.
+    a role the roster does not give is ignored (`access.roles`).
     """
     roles = [name.strip() for name in quart.request.args.get("roles", "").split(",") if name.strip()]
     asf_session.write(

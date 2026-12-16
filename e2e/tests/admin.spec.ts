@@ -13,7 +13,9 @@ test('an admin reaches the server status and the data browser from the sidebar',
 
   await sidebar.getByRole('link', { name: 'Data browser' }).click();
   await expect(page).toHaveURL(/\/admin\/data$/);
-  await expect(page.getByTestId('no-tables')).toBeVisible();
+  // the roster's tables, without the columns that name people; the invitations name people throughout, and are not browsed
+  await expect(page.getByRole('navigation', { name: 'Tables' }).getByRole('link', { name: 'rosterbody' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'invitation' })).toHaveCount(0);
 
   await page.screenshot({ path: 'screenshots/admin-data.png', fullPage: true });
 });

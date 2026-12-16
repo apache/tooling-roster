@@ -61,12 +61,13 @@ async def test_a_page_read_with_a_basic_header_is_read_signed_out(running_app, d
 async def test_an_api_read_with_a_basic_header_is_refused(running_app, directory_accepts_any_login) -> None:
     response = await running_app.test_client().get("/api/me", headers=_BASIC)
 
-    assert response.status_code == 401, await response.get_data(as_text=True)
+    # 403, as the shared `API` blueprint answers each of asfquart's refusals (`asfauthz.quart.api`)
+    assert response.status_code == 403, await response.get_data(as_text=True)
     assert directory_accepts_any_login == [], "asfquart was asked to check the header at all"
 
 
 @pytest.mark.parametrize("scheme", ["Digest username=jorn", "Negotiate YWJj"])
-@pytest.mark.parametrize(("path", "status"), [("/", 200), ("/api/me", 401)])
+@pytest.mark.parametrize(("path", "status"), [("/", 200), ("/api/me", 403)])
 async def test_another_authorization_scheme_is_read_signed_out(
     running_app, scheme: str, path: str, status: int
 ) -> None:

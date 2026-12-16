@@ -1,0 +1,16 @@
+{
+  "id": "roster-account-request-42",
+  "source": "roster",
+  "type": "org.apache.roster.account-requested",
+  "time": "2027-01-23T09:30:00Z",
+  "subject": "janedoe",
+  "dataschema": "https://apache.org/foundation/board/schema/events/account-requested-1.json",
+  "data": {
+    "uid": "janedoe",
+    "name": "Jane Doe",
+    "email": "jane@example.org",
+    "project": "arbustum",
+    "by": "bt",
+    "invitation": "inv-2027-0001"
+  }
+}

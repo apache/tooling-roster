@@ -14,17 +14,14 @@
 # KIND, either express or implied.  See the License for the
 # specific language governing permissions and limitations
 # under the License.
-
-"""The roles a signed-in person can hold here."""
+"""The roles a signed-in person can hold here: the shared vocabulary (`asfauthz.roles.Role`), of which the
+roster gives two (`app.roster.roles`)."""
 
 from __future__ import annotations
 
-import enum
+from asfauthz.roles import Role
 
-
-class Role(enum.StrEnum):
-    SECRETARY = enum.auto()
-    ADMIN = enum.auto()
+__all__ = ["DOCUMENTATION_ROLES", "EDITOR_ROLES", "Role"]
 
 
 EDITOR_ROLES: tuple[Role, ...] = (Role.SECRETARY,)

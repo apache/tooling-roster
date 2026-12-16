@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://apache.org/foundation/board/schema/events/account-created-1.json",
+  "title": "Account created, major version 1",
+  "description": "Infra created an account. Type org.apache.infra.account-created. Secretary records writes the uid into iclas.txt from it, where Infra's script writes it now; the roster closes the invitation, and the new committer is added as the PMC voted.",
+  "type": "object",
+  "required": ["uid", "request"],
+  "additionalProperties": false,
+  "properties": {
+    "uid": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$",
+      "description": "The account made, which may differ from the one asked for."
+    },
+    "request": {
+      "type": "string",
+      "description": "The id of the account-requested event it answers."
+    }
+  }
+}

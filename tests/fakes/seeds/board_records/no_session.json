@@ -1,0 +1,20 @@
+[
+  {
+    "ask": "GET /api/board-records/publications",
+    "status": 403,
+    "type": "text/plain; charset=utf-8",
+    "body": "You need to be logged in to access this endpoint."
+  },
+  {
+    "ask": "GET /api/board-records/decisions?since=0001-01-01",
+    "status": 403,
+    "type": "text/plain; charset=utf-8",
+    "body": "You need to be logged in to access this endpoint."
+  },
+  {
+    "ask": "GET /api/board-records/appointments?since=0001-01-01",
+    "status": 403,
+    "type": "text/plain; charset=utf-8",
+    "body": "You need to be logged in to access this endpoint."
+  }
+]

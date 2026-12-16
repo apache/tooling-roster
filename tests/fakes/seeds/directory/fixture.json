@@ -1,0 +1,113 @@
+[
+  {
+    "ask": "GET /api/directory/people",
+    "status": 200,
+    "type": "application/json",
+    "body": []
+  },
+  {
+    "ask": "GET /api/directory/people/jorn",
+    "status": 404,
+    "type": "application/json",
+    "body": {
+      "error": "no account jorn"
+    }
+  },
+  {
+    "ask": "GET /api/directory/accounts-created",
+    "status": 200,
+    "type": "application/json",
+    "body": null
+  },
+  {
+    "ask": "GET /api/directory/accounts-created?since=2025-01-01&until=2025-12-31",
+    "status": 200,
+    "type": "application/json",
+    "body": null
+  },
+  {
+    "ask": "GET /api/directory/accounts-created?since=2025-12-31&until=2025-01-01",
+    "status": 400,
+    "type": "application/json",
+    "body": {
+      "error": "a period from 2025-12-31 to 2025-01-01 ends before it starts"
+    }
+  },
+  {
+    "ask": "GET /api/directory/accounts-created?since=20250101",
+    "status": 400,
+    "type": "application/json",
+    "body": {
+      "error": "'20250101' is not a day, YYYY-MM-DD"
+    }
+  },
+  {
+    "ask": "GET /api/directory/groups/board/members",
+    "status": 503,
+    "type": "application/json",
+    "body": {
+      "error": "no LDAP is configured"
+    }
+  },
+  {
+    "ask": "GET /api/directory/groups/infrastructure-root/members",
+    "status": 503,
+    "type": "application/json",
+    "body": {
+      "error": "no LDAP is configured"
+    }
+  },
+  {
+    "ask": "GET /api/directory/groups/tooling/members",
+    "status": 503,
+    "type": "application/json",
+    "body": {
+      "error": "no LDAP is configured"
+    }
+  },
+  {
+    "ask": "GET /api/directory/groups/pmc-chairs/members",
+    "status": 400,
+    "type": "application/json",
+    "body": {
+      "error": "the directory answers the members of board, infrastructure-root, tooling, not of 'pmc-chairs'"
+    }
+  },
+  {
+    "ask": "GET /api/directory/projects/boyau/members",
+    "status": 503,
+    "type": "application/json",
+    "body": {
+      "error": "no LDAP is configured"
+    }
+  },
+  {
+    "ask": "GET /api/directory/projects/nothing/members",
+    "status": 503,
+    "type": "application/json",
+    "body": {
+      "error": "no LDAP is configured"
+    }
+  },
+  {
+    "ask": "GET /api/directory/status",
+    "status": 200,
+    "type": "application/json",
+    "body": {
+      "cursor": {
+        "applied_through": 0,
+        "stopped_at": null,
+        "detail": null
+      },
+      "idle": "no LDAP configured",
+      "unexpected": [],
+      "drift": null
+    }
+  },
+  {
+    "ask": "POST /api/directory/refresh",
+    "status": 200,
+    "type": "application/json",
+    "body": null
+  }
+]

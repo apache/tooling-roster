@@ -22,13 +22,14 @@ import pytest
 import sqlalchemy
 
 from app import db
+from tests.fakes.roles import holding
 
 
 async def test_the_database_is_migrated_to_head_at_startup(running_app):
     async with db.session() as session:
         revision = (await session.execute(sqlalchemy.text("SELECT version_num FROM alembic_version"))).scalar_one()
 
-    assert revision == "0001"
+    assert revision == "0007"
 
 
 async def test_home_offers_a_sign_in_to_somebody_signed_out(running_app):
@@ -50,7 +51,7 @@ async def test_the_test_login_does_not_exist_outside_the_e2e_harness(running_app
 
 
 async def test_home_shows_the_roster_to_a_secretary(authenticated_client):
-    client = await authenticated_client("ada")
+    client = await authenticated_client("ada", "secretary")
 
     page = await (await client.get("/")).get_data(as_text=True)
 
@@ -75,13 +76,24 @@ async def test_a_login_grants_its_roles_to_that_session_alone(authenticated_clie
     assert (await (await plain.get("/api/me")).get_json())["roles"] == []
 
 
-async def test_the_documentation_is_refused_to_somebody_without_a_role(authenticated_client):
+async def test_the_documentation_is_refused_to_somebody_without_a_role(authenticated_client, monkeypatch):
+    holding(monkeypatch, known=("zed",))
     client = await authenticated_client("zed")
 
     response = await client.get("/documentation")
 
     assert response.status_code == 403
     assert "can read the documentation" in await response.get_data(as_text=True)
+
+
+async def test_a_uid_the_roster_does_not_know_is_refused_without_a_role_named(authenticated_client):
+    """As every `require_role` of asfauthz refuses it: no account the directory knows, so nothing to tell it."""
+    client = await authenticated_client("nobody-here")
+
+    for path, refusal in (("/documentation", "can read the documentation"), ("/admin/data", "can see the admin pages")):
+        response = await client.get(path)
+        assert response.status_code == 403
+        assert refusal not in await response.get_data(as_text=True)
 
 
 async def test_an_admin_can_read_the_documentation_and_holds_only_the_admin_section(authenticated_client):
@@ -96,7 +108,7 @@ async def test_an_admin_can_read_the_documentation_and_holds_only_the_admin_sect
 
 
 async def test_the_documentation_marks_the_sections_the_reader_holds(authenticated_client):
-    client = await authenticated_client("ada")
+    client = await authenticated_client("ada", "secretary")
 
     response = await client.get("/documentation")
 
@@ -109,21 +121,22 @@ async def test_the_documentation_marks_the_sections_the_reader_holds(authenticat
 
 
 async def test_the_admin_pages_are_refused_to_a_secretary(authenticated_client):
-    client = await authenticated_client("ada")
+    client = await authenticated_client("ada", "secretary")
 
     assert (await client.get("/admin/server-status")).status_code == 403
     assert (await client.get("/admin/data")).status_code == 403
 
 
-async def test_an_admin_sees_the_server_status_and_the_data_browser(authenticated_client):
+async def test_an_admin_sees_the_server_status_and_the_data_browser(authenticated_client, monkeypatch):
+    holding(monkeypatch, admins=("eve", "zed"), secretaries=("ada",))
     client = await authenticated_client("zed", "admin")
 
     status = await client.get("/admin/server-status")
     assert status.status_code == 200
     text = await status.get_data(as_text=True)
-    assert "0001" in text
+    assert "0007" in text
     # Admin is told how many Secretaries there are, never who: the uid is the Secretary's own
-    assert "1 configured" in text
+    assert "1 read from the roster" in text
     assert re.search(r"\bada\b", text) is None
     # the sidebar reaches the data browser, and the page carries no second link to it
     sidebar = text[text.index('<nav id="app-sidebar"') : text.index("</nav>")]
@@ -132,15 +145,18 @@ async def test_an_admin_sees_the_server_status_and_the_data_browser(authenticate
 
     browser = await client.get("/admin/data")
     assert browser.status_code == 200
-    assert 'data-testid="no-tables"' in await browser.get_data(as_text=True)
+    page = await browser.get_data(as_text=True)
+    assert 'href="/admin/data/rosterbody"' in page
+    assert 'href="/admin/data/invitation"' not in page
 
     assert (await client.get("/admin/data/nothing_by_this_name")).status_code == 404
 
 
-async def test_the_api_answers_401_rather_than_sending_a_fetch_to_oauth(running_app):
+async def test_the_api_refuses_somebody_signed_out_rather_than_sending_a_fetch_to_oauth(running_app):
+    """403, as the shared `API` blueprint answers each of asfquart's refusals (`asfauthz.quart.api`), as plain text."""
     response = await running_app.test_client().get("/api/me")
 
-    assert response.status_code == 401
+    assert (response.status_code, response.content_type) == (403, "text/plain; charset=utf-8")
 
 
 async def test_every_response_carries_the_security_headers(running_app):
@@ -224,7 +240,7 @@ async def test_a_bundle_that_is_there_is_cached_for_good(running_app, tmp_path, 
 
 
 async def test_me_says_who_is_asking_and_nothing_more(authenticated_client):
-    client = await authenticated_client("ada")
+    client = await authenticated_client("ada", "secretary")
 
     assert await (await client.get("/api/me")).get_json() == {"uid": "ada", "roles": ["secretary"]}
 
@@ -271,7 +287,7 @@ async def test_the_sidebar_offers_each_reader_the_pages_they_may_open(running_ap
     assert _sidebar_links(signed_out) == ["Home"]
     assert "Sign in</a>" in _sidebar(signed_out) and "Administration" not in signed_out
 
-    secretary = await (await (await authenticated_client("ada")).get("/")).get_data(as_text=True)
+    secretary = await (await (await authenticated_client("ada", "secretary")).get("/")).get_data(as_text=True)
     assert _sidebar_links(secretary) == ["Home", "Documentation"]
     assert "<code>ada</code>" in _sidebar(secretary) and "Administration" not in secretary
     # the reader by uid alone: the test login's name for ada is "Named ada"

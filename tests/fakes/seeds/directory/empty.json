@@ -1,0 +1,16 @@
+[
+  {
+    "ask": "GET /api/directory/people",
+    "status": 200,
+    "type": "application/json",
+    "body": []
+  },
+  {
+    "ask": "GET /api/directory/people/zed",
+    "status": 404,
+    "type": "application/json",
+    "body": {
+      "error": "no account zed"
+    }
+  }
+]

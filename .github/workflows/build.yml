@@ -40,6 +40,12 @@ jobs:
           # parent it would merge into. That commit is what the ratchet compares against.
           fetch-depth: 2
 
+      # svn and svnadmin: the roster's tests give it a working copy of its own (tests/roster/conftest.py)
+      - name: Install svn
+        uses: ./.github/actions/apt-install
+        with:
+          packages: subversion
+
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}

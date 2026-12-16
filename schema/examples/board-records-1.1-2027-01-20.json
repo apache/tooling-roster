@@ -1,0 +1,92 @@
+{
+  "schema": {
+    "major": 1,
+    "minor": 1
+  },
+  "meeting": "2027-01-20",
+  "origin": "derived",
+  "published": "2027-02-18T09:14:00Z",
+  "sequence": 1,
+  "decisions": [
+    {
+      "title": "Establish the Apache Reqsign Project",
+      "anchor": "section-7A",
+      "outcome": "approved",
+      "action": {
+        "verb": "establish",
+        "project": "reqsign",
+        "name": "Reqsign",
+        "source": { "kind": "project", "project": "incubator" },
+        "chair": "jdoe",
+        "members": ["jdoe", "asmith", "kbrown"]
+      }
+    },
+    {
+      "title": "Adoption of the Fiscal Year 2028 Budget",
+      "anchor": "section-7H",
+      "outcome": "approved"
+    }
+  ],
+  "reports": [
+    {
+      "entity": "chair",
+      "name": "Board Chair",
+      "group": "executive",
+      "outcome": "not-required",
+      "anchor": "section-4A",
+      "filed_by": "Jane Doe",
+      "position": 0
+    },
+    {
+      "entity": "treasurer",
+      "name": "Treasurer",
+      "group": "officer",
+      "outcome": "approved",
+      "anchor": "section-5B",
+      "shepherd": "kbrown",
+      "position": 1
+    },
+    {
+      "entity": "airflow",
+      "name": "Airflow",
+      "group": "committee",
+      "outcome": "approved",
+      "anchor": "section-6A",
+      "shepherd": "asmith",
+      "position": 0
+    },
+    {
+      "entity": "accumulo",
+      "name": "Accumulo",
+      "group": "committee",
+      "outcome": "not-approved",
+      "anchor": "section-6B",
+      "shepherd": "jdoe",
+      "position": 1
+    },
+    {
+      "entity": "fluo",
+      "name": "Fluo",
+      "group": "committee",
+      "outcome": "not-received",
+      "anchor": "section-6C",
+      "position": 2
+    },
+    {
+      "entity": "incubator",
+      "name": "Incubator",
+      "group": "committee",
+      "outcome": "approved",
+      "anchor": "section-6D",
+      "position": 3
+    },
+    {
+      "entity": "sourcelume",
+      "name": "Sourcelume",
+      "group": "podling",
+      "outcome": "not-required",
+      "anchor": "section-6D-sourcelume",
+      "within": "incubator"
+    }
+  ]
+}

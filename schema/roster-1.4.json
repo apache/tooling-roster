@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://apache.org/foundation/board/schema/roster-1.4.json",
+  "title": "Roster record, version 1.4",
+  "description": "One body the Foundation has or had - a committee, an office or the Board of Directors - exactly as 1.4 defines it and nothing else, held against any 1.x document. 1.1 added the board kind: the Board of Directors as one body, its directors on pmc. 1.2 added office_since: a committee the board ended and turned into an office under the same id. 1.3 added mail: where the body's mail goes, as committee-info.yaml writes it. 1.4 adds reports_to and reports_to_since: the body an office reports to, as the newest decision of the board set the line, and the day of the meeting that set it. A person is a uid and never a name; a date is ISO. Refuses keys it does not know, so a consumer can tell a document newer than it from a malformed one; roster-1.json is the permissive form. See docs/roster-service.md.",
+  "type": "object",
+  "required": ["schema", "id", "kind", "name"],
+  "additionalProperties": false,
+  "if": {"required": ["reports_to"]},
+  "then": {"properties": {"kind": {"enum": ["executive-office", "additional-office"]}}},
+  "dependentRequired": {"reports_to_since": ["reports_to"]},
+  "properties": {
+    "schema": {
+      "type": "object",
+      "required": ["major", "minor"],
+      "additionalProperties": false,
+      "properties": {
+        "major": {"const": 1},
+        "minor": {"type": "integer", "minimum": 0}
+      }
+    },
+    "id": {"$ref": "#/$defs/id"},
+    "kind": {"enum": ["pmc", "board-committee", "presidents-committee", "executive-office", "additional-office", "board"]},
+    "name": {"type": "string", "minLength": 1},
+    "chair": {"$ref": "#/$defs/uid", "description": "The chair's uid, for a committee."},
+    "holder": {"$ref": "#/$defs/uid", "description": "The holder's uid, for an office."},
+    "established": {"$ref": "#/$defs/day-or-month"},
+    "retired": {"$ref": "#/$defs/day-or-month"},
+    "merged_into": {"$ref": "#/$defs/id", "description": "The body that took the works on. Absent is the Attic."},
+    "office_since": {"$ref": "#/$defs/day-or-month", "description": "The day a committee became the office it is now, where the board ended the one and created the other under one id. `established` is still the committee's; its PMC history stays on the body."},
+    "site": {"type": "string"},
+    "mail": {"type": "string", "minLength": 1, "description": "Where the body's mail goes, as committee-info.yaml's :mail writes it: the private list's address, or the mail domain the body's lists are on (private@ that domain). Absent where nothing says, and the lists are named from the site."},
+    "reports_to": {"$ref": "#/$defs/id", "description": "The body an office's holder reports to, as the board's newest adopted decision on it set the line: board for the board, or the id of another office - president for the President. An office only. Absent where no decision the roster read set one, which is not the same as reporting to nobody."},
+    "reports_to_since": {"$ref": "#/$defs/day", "description": "The day of the meeting whose decision set reports_to: a line from an earlier meeting, laid over the record after it, does not replace it. Only beside reports_to."},
+    "description": {"type": "string"},
+    "comment": {"type": "string"},
+    "reporting": {
+      "type": "object",
+      "required": ["months"],
+      "additionalProperties": false,
+      "properties": {
+        "months": {
+          "type": "array",
+          "items": {"type": "integer", "minimum": 1, "maximum": 12},
+          "uniqueItems": true,
+          "minItems": 1,
+          "description": "The months the body reports in. Twelve is monthly; the named quarters in committee-info.txt are a rendering of four."
+        }
+      }
+    },
+    "pmc": {"type": "array", "items": {"$ref": "#/$defs/membership"}},
+    "committers": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/membership"},
+      "description": "Absent where committers are not tracked for this body - not the same as none."
+    },
+    "former": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "name": {"type": "string"},
+          "until": {"$ref": "#/$defs/day"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$"},
+    "uid": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$"},
+    "day": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+    "day-or-month": {"type": "string", "pattern": "^\\d{4}-\\d{2}(-\\d{2})?$"},
+    "membership": {
+      "type": "object",
+      "required": ["uid"],
+      "additionalProperties": false,
+      "properties": {
+        "uid": {"$ref": "#/$defs/uid"},
+        "joined": {
+          "oneOf": [{"$ref": "#/$defs/day"}, {"const": "before-tracking"}],
+          "description": "Absent where nothing records when. `before-tracking` is reporter's 0: a membership older than the tracking of it, not a missing date."
+        },
+        "left": {"$ref": "#/$defs/day", "description": "Absent while still on it."}
+      }
+    }
+  }
+}

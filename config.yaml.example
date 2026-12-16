@@ -30,11 +30,40 @@ logging:
   debug: false                                  # default: false (must be bool or list[str])
   file: ./state/roster.log           # default: "roster.log"
 
-# Who holds which role. A stand-in until the Secretary is read from the offices in
-# committee-info.txt.
-# Put your own uid in one of these to see the tool as that role.
-roles:
-  secretary: []                                 # default: []
+# Where BAT core, the directory and the board records feed answer: required, there is no default. The roster
+# reads the people, its admins and the accounts from the directory, and the board's decisions from the feed, which
+# BAT core serves; it checks a JWT each one signs against the keys published at its url. Plain http only to a
+# loopback address (127.0.0.1, [::1]).
+agenda:
+  url: https://localhost:4400                   # required
+  # where readers reach BAT: a [NOTICE] links to its page of the committee there
+  public_url: https://agenda.apache.org         # default: none, and the link is site-relative
+directory:
+  url: https://localhost:4400                   # required: BAT runs the directory until it moves out
+board_records:
+  url: https://localhost:4400                   # required: the feed is BAT core's
+
+# The roster's own settings. of_record, reporting_section and board_notices must say the same in BAT.
+roster:
+  # its files, laid out as BAT's data_dir - committers/board/committee-info.{txt,yaml} and
+  # incubator/podlings.xml - which the deployment checks out. Leave it out and the roster has no files.
+  #working_copy: /x1/roster/wc                  # default: none
+  reporting_section: true                       # default: true - committee-info.txt still carries section 2
+  of_record: false                              # default: false - committee-info.txt and .yaml stay of record
+  board_notices: false                          # default: false - Whimsy tells board@ of PMC changes
+
+# Who the roster commits committee-info as. An update uses the svn credentials of the user it runs as.
+svn:
+  user: <svn user>                              # default: "agendasvn"
+  passwd: <svn password>                        # default: ""
+
+# The ASF's pubsub, where the roster hears the board records feed, its own changes and svn's commits to its
+# files, and announces its changes (publish_url). Without it, it catches up every hour.
+# pubsub:
+#   url: https://pubsub.apache.org:2070         # required if this block is present
+#   user: ...
+#   passwd: ...
+#   publish_url: https://pubsub.apache.org:2070  # default: none - the roster announces nothing
 
 # Where outgoing mail goes. Leave the whole block out and no mail is sent - which is what any
 # instance that is not the real one wants. There is no default host, so a checkout that says

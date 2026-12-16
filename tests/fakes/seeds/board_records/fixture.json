@@ -1,0 +1,26 @@
+[
+  {
+    "ask": "GET /api/board-records/publications",
+    "status": 200,
+    "type": "application/json",
+    "body": []
+  },
+  {
+    "ask": "GET /api/board-records/decisions?since=0001-01-01",
+    "status": 200,
+    "type": "application/json",
+    "body": []
+  },
+  {
+    "ask": "GET /api/board-records/appointments?since=0001-01-01",
+    "status": 200,
+    "type": "application/json",
+    "body": []
+  },
+  {
+    "ask": "GET /api/board-records/2025-06-18",
+    "status": 404,
+    "type": "text/plain; charset=utf-8",
+    "body": "404 Not Found: The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again."
+  }
+]

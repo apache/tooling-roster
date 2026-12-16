@@ -1,0 +1,112 @@
+{
+  "schema": {
+    "major": 1,
+    "minor": 0
+  },
+  "meeting": "2027-01-20",
+  "origin": "authored",
+  "published": "2027-01-21T09:14:00Z",
+  "sequence": 1,
+  "decisions": [
+    {
+      "title": "Establish the Apache Reqsign Project",
+      "anchor": "section-7A",
+      "outcome": "approved",
+      "action": {
+        "verb": "establish",
+        "project": "reqsign",
+        "name": "Reqsign",
+        "source": { "kind": "project", "project": "incubator" },
+        "chair": "jdoe",
+        "members": ["jdoe", "asmith", "kbrown"]
+      }
+    },
+    {
+      "title": "Establish the Apache Sourcelume Project",
+      "anchor": "section-7B",
+      "outcome": "approved",
+      "action": {
+        "verb": "establish",
+        "project": "sourcelume",
+        "name": "Sourcelume",
+        "source": { "kind": "project", "project": "solr" },
+        "chair": "asmith",
+        "members": ["asmith", "mjones"]
+      }
+    },
+    {
+      "title": "Establish the Apache Boyau Project",
+      "anchor": "section-7C",
+      "outcome": "approved",
+      "kind": "written-consent",
+      "action": {
+        "verb": "establish",
+        "project": "boyau",
+        "name": "Boyau",
+        "source": { "kind": "direct" },
+        "chair": "mjones",
+        "members": ["mjones", "pgreen", "zulalila"]
+      }
+    },
+    {
+      "title": "Terminate the Apache Arbustum Project",
+      "anchor": "section-7D",
+      "outcome": "approved",
+      "action": {
+        "verb": "terminate",
+        "project": "arbustum",
+        "name": "Arbustum",
+        "destination": { "kind": "attic" }
+      }
+    },
+    {
+      "title": "Merge Apache Cheverel into the Logging Services Project",
+      "anchor": "section-7E",
+      "outcome": "approved",
+      "action": {
+        "verb": "terminate",
+        "project": "cheverel",
+        "name": "Cheverel",
+        "destination": {
+          "kind": "project",
+          "project": "logging",
+          "members": ["bessbd", "juhanic", "mpercy", "tristan"]
+        }
+      }
+    },
+    {
+      "title": "Change the Apache Isis Project Name",
+      "anchor": "section-7F",
+      "outcome": "approved",
+      "action": {
+        "verb": "rename",
+        "project": "causeway",
+        "name": "Causeway",
+        "previous": "isis",
+        "previous_name": "Isis"
+      }
+    },
+    {
+      "title": "Change the Apache Airflow Project Chair",
+      "anchor": "section-7G",
+      "outcome": "approved",
+      "action": {
+        "verb": "chair",
+        "project": "airflow",
+        "name": "Airflow",
+        "chair": "kbrown",
+        "outgoing": "pgreen"
+      }
+    },
+    {
+      "title": "Adoption of the Fiscal Year 2028 Budget",
+      "anchor": "section-7H",
+      "outcome": "approved"
+    },
+    {
+      "title": "Establish the Apache Vellum Project",
+      "anchor": "section-7I",
+      "outcome": "tabled"
+    }
+  ]
+}

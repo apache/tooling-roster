@@ -1,0 +1,405 @@
+[
+  {
+    "ask": "GET /api/board-records/publications",
+    "status": 200,
+    "type": "application/json",
+    "body": [
+      {
+        "meeting": "2025-05-21",
+        "sequence": 1,
+        "published": "2025-04-01T12:00:00Z"
+      },
+      {
+        "meeting": "2025-06-18",
+        "sequence": 1,
+        "published": "2025-04-01T12:00:00Z"
+      },
+      {
+        "meeting": "2025-06-18",
+        "sequence": 2,
+        "published": "2025-04-01T12:00:00Z"
+      }
+    ]
+  },
+  {
+    "ask": "GET /api/board-records/decisions?since=0001-01-01",
+    "status": 200,
+    "type": "application/json",
+    "body": [
+      {
+        "id": 5,
+        "origin": "derived",
+        "agenda_id": "2025-06-18",
+        "decided_on": "2025-06-18",
+        "entity_id": "avpsecurity",
+        "title": "Establish the Office of Assistant Vice President, Security",
+        "outcome": "approved",
+        "changes": null,
+        "reports_to": "security"
+      },
+      {
+        "id": 4,
+        "origin": "authored",
+        "agenda_id": "2025-06-18",
+        "decided_on": "2025-06-18",
+        "entity_id": null,
+        "title": "Nothing filed",
+        "outcome": null,
+        "changes": null,
+        "reports_to": null
+      },
+      {
+        "id": 3,
+        "origin": "authored",
+        "agenda_id": "2025-06-18",
+        "decided_on": "2025-06-18",
+        "entity_id": "avpsecurity",
+        "title": "Establish the Office of Assistant Vice President, Security",
+        "outcome": "approved",
+        "changes": null,
+        "reports_to": "security"
+      },
+      {
+        "id": 6,
+        "origin": "derived",
+        "agenda_id": "2025-05-21",
+        "decided_on": "2025-05-21",
+        "entity_id": "arbustum",
+        "title": "Change the chair",
+        "outcome": "approved",
+        "changes": [
+          {
+            "change_type": "ChangeCommitteeChair",
+            "verb": "chair",
+            "payload": {
+              "project": "arbustum",
+              "chair": "jorn"
+            }
+          }
+        ],
+        "reports_to": null
+      },
+      {
+        "id": 2,
+        "origin": "derived",
+        "agenda_id": "2025-05-20",
+        "decided_on": "2025-05-20",
+        "entity_id": "arbustum",
+        "title": "The day before",
+        "outcome": "approved",
+        "changes": [
+          {
+            "change_type": "ChangeCommitteeChair",
+            "verb": "chair",
+            "payload": {
+              "project": "arbustum",
+              "chair": "jorn"
+            }
+          }
+        ],
+        "reports_to": null
+      },
+      {
+        "id": 1,
+        "origin": "derived",
+        "agenda_id": "2025-04-16",
+        "decided_on": "2025-04-16",
+        "entity_id": "arbustum",
+        "title": "Too early",
+        "outcome": "approved",
+        "changes": [
+          {
+            "change_type": "ChangeCommitteeChair",
+            "verb": "chair",
+            "payload": {
+              "project": "arbustum",
+              "chair": "jorn"
+            }
+          }
+        ],
+        "reports_to": null
+      }
+    ]
+  },
+  {
+    "ask": "GET /api/board-records/appointments?since=0001-01-01",
+    "status": 200,
+    "type": "application/json",
+    "body": [
+      {
+        "agenda_id": "2025-04-16",
+        "office_id": "treasurer",
+        "person_uid": "bt",
+        "verb": "resigned"
+      },
+      {
+        "agenda_id": "2025-05-20",
+        "office_id": "treasurer",
+        "person_uid": "bt",
+        "verb": "appointed"
+      },
+      {
+        "agenda_id": "2025-05-21",
+        "office_id": "treasurer",
+        "person_uid": "dle",
+        "verb": "resigned"
+      },
+      {
+        "agenda_id": "2025-06-18",
+        "office_id": "treasurer",
+        "person_uid": "jorn",
+        "verb": "appointed"
+      },
+      {
+        "agenda_id": "2025-06-18",
+        "office_id": "treasurer",
+        "person_uid": null,
+        "verb": "resigned"
+      },
+      {
+        "agenda_id": "2025-06-18",
+        "office_id": "treasurer",
+        "person_uid": "bt",
+        "verb": "appointed"
+      }
+    ]
+  },
+  {
+    "ask": "GET /api/board-records/2025-05-21",
+    "status": 200,
+    "type": "application/json",
+    "body": {
+      "schema": {
+        "major": 2,
+        "minor": 1
+      },
+      "meeting": "2025-05-21",
+      "origin": "derived",
+      "published": "2025-04-01T12:00:00Z",
+      "sequence": 1,
+      "decisions": [],
+      "appointments": []
+    }
+  },
+  {
+    "ask": "GET /api/board-records/2025-06-18",
+    "status": 200,
+    "type": "application/json",
+    "body": {
+      "schema": {
+        "major": 2,
+        "minor": 1
+      },
+      "meeting": "2025-06-18",
+      "origin": "authored",
+      "published": "2025-04-01T12:00:00Z",
+      "sequence": 2,
+      "decisions": [
+        {
+          "title": "Establish the Office of Assistant Vice President, Security",
+          "outcome": "approved",
+          "entity": "avpsecurity",
+          "reports_to": "security"
+        },
+        {
+          "title": "Nothing filed"
+        }
+      ],
+      "appointments": [
+        {
+          "office": "treasurer",
+          "person_name": "jorn",
+          "verb": "appointed",
+          "source": "resolution",
+          "person": "jorn"
+        },
+        {
+          "office": "treasurer",
+          "person_name": "Somebody the record does not name",
+          "verb": "resigned",
+          "source": "resolution"
+        }
+      ]
+    }
+  },
+  {
+    "ask": "GET /api/board-records/publications?after=2025-05-21/1",
+    "status": 200,
+    "type": "application/json",
+    "body": [
+      {
+        "meeting": "2025-06-18",
+        "sequence": 1,
+        "published": "2025-04-01T12:00:00Z"
+      },
+      {
+        "meeting": "2025-06-18",
+        "sequence": 2,
+        "published": "2025-04-01T12:00:00Z"
+      }
+    ]
+  },
+  {
+    "ask": "GET /api/board-records/publications?after=2025-06-18/1",
+    "status": 200,
+    "type": "application/json",
+    "body": [
+      {
+        "meeting": "2025-06-18",
+        "sequence": 2,
+        "published": "2025-04-01T12:00:00Z"
+      }
+    ]
+  },
+  {
+    "ask": "GET /api/board-records/publications?after=2025-06-18/2",
+    "status": 200,
+    "type": "application/json",
+    "body": []
+  },
+  {
+    "ask": "GET /api/board-records/publications?after=2025-06-18/3",
+    "status": 404,
+    "type": "text/plain; charset=utf-8",
+    "body": "404 Not Found: no such publication in the log"
+  },
+  {
+    "ask": "GET /api/board-records/publications?after=2025-06-18",
+    "status": 400,
+    "type": "text/plain; charset=utf-8",
+    "body": "400 Bad Request: after is <meeting>/<sequence>"
+  },
+  {
+    "ask": "GET /api/board-records/publications?after=2025-06-18/x",
+    "status": 400,
+    "type": "text/plain; charset=utf-8",
+    "body": "400 Bad Request: after is <meeting>/<sequence>"
+  },
+  {
+    "ask": "GET /api/board-records/publications?after=2025-06-18/1234567890123456789",
+    "status": 400,
+    "type": "text/plain; charset=utf-8",
+    "body": "400 Bad Request: after is <meeting>/<sequence>"
+  },
+  {
+    "ask": "GET /api/board-records/2025-04-16",
+    "status": 404,
+    "type": "text/plain; charset=utf-8",
+    "body": "404 Not Found: The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again."
+  },
+  {
+    "ask": "GET /api/board-records/2025-08-20",
+    "status": 404,
+    "type": "text/plain; charset=utf-8",
+    "body": "404 Not Found: The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again."
+  },
+  {
+    "ask": "GET /api/board-records/decisions?since=2025-05-21",
+    "status": 200,
+    "type": "application/json",
+    "body": [
+      {
+        "id": 5,
+        "origin": "derived",
+        "agenda_id": "2025-06-18",
+        "decided_on": "2025-06-18",
+        "entity_id": "avpsecurity",
+        "title": "Establish the Office of Assistant Vice President, Security",
+        "outcome": "approved",
+        "changes": null,
+        "reports_to": "security"
+      },
+      {
+        "id": 4,
+        "origin": "authored",
+        "agenda_id": "2025-06-18",
+        "decided_on": "2025-06-18",
+        "entity_id": null,
+        "title": "Nothing filed",
+        "outcome": null,
+        "changes": null,
+        "reports_to": null
+      },
+      {
+        "id": 3,
+        "origin": "authored",
+        "agenda_id": "2025-06-18",
+        "decided_on": "2025-06-18",
+        "entity_id": "avpsecurity",
+        "title": "Establish the Office of Assistant Vice President, Security",
+        "outcome": "approved",
+        "changes": null,
+        "reports_to": "security"
+      },
+      {
+        "id": 6,
+        "origin": "derived",
+        "agenda_id": "2025-05-21",
+        "decided_on": "2025-05-21",
+        "entity_id": "arbustum",
+        "title": "Change the chair",
+        "outcome": "approved",
+        "changes": [
+          {
+            "change_type": "ChangeCommitteeChair",
+            "verb": "chair",
+            "payload": {
+              "project": "arbustum",
+              "chair": "jorn"
+            }
+          }
+        ],
+        "reports_to": null
+      }
+    ]
+  },
+  {
+    "ask": "GET /api/board-records/decisions?since=20250521",
+    "status": 400,
+    "type": "text/plain; charset=utf-8",
+    "body": "400 Bad Request: since is a day, YYYY-MM-DD"
+  },
+  {
+    "ask": "GET /api/board-records/decisions",
+    "status": 400,
+    "type": "text/plain; charset=utf-8",
+    "body": "400 Bad Request: since is a day, YYYY-MM-DD"
+  },
+  {
+    "ask": "GET /api/board-records/appointments?since=2025-05-21",
+    "status": 200,
+    "type": "application/json",
+    "body": [
+      {
+        "agenda_id": "2025-05-21",
+        "office_id": "treasurer",
+        "person_uid": "dle",
+        "verb": "resigned"
+      },
+      {
+        "agenda_id": "2025-06-18",
+        "office_id": "treasurer",
+        "person_uid": "jorn",
+        "verb": "appointed"
+      },
+      {
+        "agenda_id": "2025-06-18",
+        "office_id": "treasurer",
+        "person_uid": null,
+        "verb": "resigned"
+      },
+      {
+        "agenda_id": "2025-06-18",
+        "office_id": "treasurer",
+        "person_uid": "bt",
+        "verb": "appointed"
+      }
+    ]
+  },
+  {
+    "ask": "GET /api/board-records/appointments?since=2025-W21",
+    "status": 400,
+    "type": "text/plain; charset=utf-8",
+    "body": "400 Bad Request: since is a day, YYYY-MM-DD"
+  }
+]
