@@ -1,0 +1,110 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}
+  Roster operations
+{% endblock title %}
+
+{% block page_title %}
+  Roster operations
+{% endblock page_title %}
+
+{#
+  What an admin does to the roster by hand (app/admin/roster_operations.py): one card for each, and each action
+  a secondary button, since none is the one thing the page is for (design book §12). What an action did, or why
+  it did nothing, is said at the top of the page it answers (§14), an error naming what to do next (§10).
+#}
+
+{% block content %}
+  <div class="container-fluid">
+    <div class="row gy-3 py-2">
+      {% if done %}
+        <div class="col-12 col-xl-8">
+          <div class="alert alert-success mb-0" role="status" id="operation-done">{{ done }}</div>
+        </div>
+      {% endif %}
+      {% if failed %}
+        <div class="col-12 col-xl-8">
+          <div class="alert alert-danger mb-0" role="alert" id="operation-failed">{{ failed }}</div>
+        </div>
+      {% endif %}
+
+      <div class="col-12 col-xl-8">
+        <section class="card" id="round-trip" aria-labelledby="round-trip-title">
+          <div class="card-header">
+            <h2 class="card-title fs-4 mb-0" id="round-trip-title">committee-info's round trip</h2>
+          </div>
+          <div class="card-body">
+            <p>
+              Once a day the roster reads committee-info.txt and .yaml into its record and writes them back from it,
+              to see whether they come back byte for byte.
+            </p>
+            {% if drift is none %}
+              <p>Not done since the roster started.</p>
+            {% elif not drift.differences %}
+              <p>As of {{ checked }}, both files come back byte for byte.</p>
+            {% else %}
+              <p>As of {{ checked }}:</p>
+              <ul>
+                {% for file, lines in drift.differences.items() %}
+                  <li data-file="{{ file }}">
+                    <span class="font-monospace">{{ file }}</span> does not come back:
+                    {{ lines | length }} {{ "line differs" if lines | length == 1 else "lines differ" }}.
+                    <a href="{{ url_for('.roster_drift_diff', file=file, checked_at=drift.checked_at.isoformat()) }}">Show the full diff</a>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+            {% if of_record %}
+              <p class="mb-0">
+                The roster is of record, so the files are not read again by hand: every write reads back what was
+                changed round it.
+              </p>
+            {% else %}
+              <form method="post" action="{{ url_for('.reseed_roster') }}">
+                <p>
+                  Reading the files again now, rather than at the daily reading, keeps what only the record holds:
+                  committers, and memberships that ended on a day.
+                </p>
+                <button type="submit" class="btn btn-outline-primary">Read the files again</button>
+              </form>
+            {% endif %}
+          </div>
+        </section>
+      </div>
+
+      <div class="col-12 col-xl-8">
+        <section class="card" id="reporter" aria-labelledby="reporter-title">
+          <div class="card-header">
+            <h2 class="card-title fs-4 mb-0" id="reporter-title">Reporter's history</h2>
+          </div>
+          <div class="card-body">
+            <form method="post" action="{{ url_for('.import_reporter_history') }}">
+              <p>
+                reporter.apache.org keeps who joined which committee, and when. The import adds what it says to the
+                roster's history, and never changes what the roster already says, so running it again changes
+                nothing.
+              </p>
+              <button type="submit" class="btn btn-outline-primary">Import reporter's history</button>
+            </form>
+          </div>
+        </section>
+      </div>
+
+      <div class="col-12 col-xl-8">
+        <section class="card" id="reporting-lines" aria-labelledby="reporting-lines-title">
+          <div class="card-header">
+            <h2 class="card-title fs-4 mb-0" id="reporting-lines-title">Reporting lines</h2>
+          </div>
+          <div class="card-body">
+            <p class="mb-0">
+              Offices that existed before the roster first read committee-info have no reporting line. The import
+              gives each the line the newest adopted decision sets.
+              <a href="{{ url_for('.reporting_lines_page') }}">See what it would do</a>, office by office, before
+              running it.
+            </p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+{% endblock content %}

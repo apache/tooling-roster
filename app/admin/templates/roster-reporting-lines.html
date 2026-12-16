@@ -1,0 +1,89 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}
+  Reporting lines
+{% endblock title %}
+
+{% block page_title %}
+  Reporting lines
+{% endblock page_title %}
+
+{#
+  What the import of the reporting lines would do, office by office, and the form that runs it - the one action
+  this page is for, so the primary button (design book §12); once it ran, what it did. As BAT's page of the same name.
+#}
+
+{% block content %}
+  <p>
+    The roster sets an office's reporting line from the board's decisions as each meeting is published.
+    Offices that existed before the roster was first read from committee-info have none.
+    The import gives each of them the line the newest adopted decision filed under it sets,
+    where the record can keep it. It never changes a line an office already has, so running it again changes nothing.
+  </p>
+  <p>
+    <a href="{{ url_for('.roster_operations') }}">Roster operations</a> has the other things an admin does to the roster.
+  </p>
+
+  {% if failed %}
+    <div class="alert alert-danger" role="alert" id="operation-failed">{{ failed }}</div>
+  {% endif %}
+
+  {% if imported is not none %}
+    {% if done %}
+      <div class="alert alert-success" role="status" id="import-result">
+        {% if imported.lines_set == 1 %}
+          Imported: 1 line set.
+        {% else %}
+          Imported: {{ imported.lines_set }} lines set.
+        {% endif %}
+      </div>
+    {% elif not imported.seeded %}
+      <p>The roster has not been read from committee-info yet, so it holds no office. The import reads it first.</p>
+    {% endif %}
+
+    {% if not done %}
+      <form method="post" action="{{ url_for('.import_reporting_lines') }}" class="mb-3">
+        <button type="submit" class="btn btn-primary">Import reporting lines</button>
+      </form>
+      <h2 class="h5">What the import does now</h2>
+    {% else %}
+      <h2 class="h5">What the import did</h2>
+    {% endif %}
+
+    <div class="table-responsive">
+      <table class="table table-sm" id="reporting-lines">
+        <thead>
+          <tr>
+            <th scope="col">Office</th>
+            <th scope="col">Line found</th>
+            <th scope="col">Decision</th>
+            <th scope="col">What the import does</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in imported.rows %}
+            <tr data-office="{{ row.office }}" data-outcome="{{ row.outcome }}">
+              <td>
+                {% if row.name %}{{ row.name }}<br />{% endif %}
+                <span class="font-monospace small">{{ row.office }}</span>
+              </td>
+              <td class="font-monospace">{{ row.decision.reports_to if row.decision else "" }}</td>
+              <td>
+                {% if row.decision %}
+                  <span class="font-monospace">{{ row.decision.agenda_id }}</span>
+                  <br />
+                  <span class="small">{{ row.decision.title }}</span>
+                {% endif %}
+              </td>
+              <td>{{ row.detail }}</td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="4">The roster holds no office, and no decision sets a line.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+{% endblock content %}

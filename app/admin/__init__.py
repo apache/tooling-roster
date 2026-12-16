@@ -33,4 +33,4 @@ async def check_authorization() -> None:
         quart.abort(403, description=role_refusal([Role.ADMIN], "see the admin pages"))
 
 
-from . import routes
+from . import roster_operations, routes
