@@ -22,12 +22,13 @@ committee with no current President, or a line that leads back to itself. What r
 there. Indenting stops at three levels; below that, an entry is listed beside its parent's siblings and says whom it
 reports to. BAT's page, as it was before the roster moved out (apache/tooling-agenda `app/client/org_chart.py`), but
 for the board history of each office on www.apache.org, which BAT core works out from the published minutes and the
-roster cannot read. See "The org chart" in docs/roster.md.
+roster cannot read (#49). See "The org chart" in docs/roster.md.
 """
 
 from __future__ import annotations
 
 import dataclasses
+import time
 from typing import TYPE_CHECKING, Any, Final
 
 from app.client import bodies
@@ -198,9 +199,29 @@ class Page:
     pmcs: int
 
 
+NAMES_FOR: Final = 300.0
+"""How long, in seconds, the page keeps the names it read: as long as a reader may keep the page itself. The page is
+anybody's, and each reading of the names asks the directory for every account."""
+
+_NAMES: Final[dict[str, tuple[float, dict[str, str]]]] = {}
+"""The names last read, and when, under one key."""
+
+
+async def _names(record: store.Roster) -> dict[str, str]:
+    """Who each person is by name, as a body's page names them (`bodies.people_named`), read again once `NAMES_FOR` has
+    passed."""
+    now = time.monotonic()
+    kept = _NAMES.get("names")
+    if kept is not None and now - kept[0] < NAMES_FOR:
+        return kept[1]
+    names = await bodies.people_named(record)
+    _NAMES["names"] = (now, names)
+    return names
+
+
 async def page(body_page: Callable[[str], str]) -> Page | None:
     """The page, or None before the record is first read: as `GET /api/roster/orgchart` answers it, a read anybody may
-    make does not seed the record. `bodies.UnreadableError` where the record was read and cannot be now."""
+    make does not seed the record."""
     entries = await orgchart.answer()
     if entries is None:
         return None
@@ -209,7 +230,7 @@ async def page(body_page: Callable[[str], str]) -> Page | None:
     pmcs = sum(1 for body in record.bodies.values() if body.kind == Kind.PMC and body.current)
     return Page(
         chart=chart,
-        names=await bodies.people_named(record),
+        names=await _names(record),
         pages={node.id: body_page(node.id) for node in chart.nodes()},
         pmcs=pmcs,
     )

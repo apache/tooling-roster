@@ -60,7 +60,7 @@
       {% if item.entry.kind == "board" and drawn.pmcs %}
         <p class="bat-orgchart-pmcs" id="orgchart-pmcs">
           {{ drawn.pmcs }} project management {{ "committee reports" if drawn.pmcs == 1 else "committees report" }} to the board too.
-          {% if signed_in %}
+          {% if listed_home %}
             <a href="{{ url_for('client.home') }}">The roster's home page</a> lists them.
           {% else %}
             <a href="https://projects.apache.org/committees.html"

@@ -25,14 +25,16 @@ import random
 import re
 from typing import Any
 
+import asfquart
 import pytest
+import quart
 
 from app import config
+from app.client import bodies
 from app.client import orgchart as org_chart
 from app.roster import feed, store
+from app.roster.record import Kind
 from tests.roster.test_roster_orgchart import FIXTURE_MEETING, _applied
-
-BOARD = {"id": "board", "name": "Board of Directors", "kind": "board", "holder": None, "reports_to": None}
 
 
 def _entry(
@@ -266,6 +268,12 @@ def _the_services_answer(app, board_records_fake, directory_fake, monkeypatch) -
     directory_fake.add("jorn", "Jessica Orn of LDAP")
 
 
+@pytest.fixture(autouse=True)
+def _no_names_kept(monkeypatch) -> None:
+    """The names the page keeps (`org_chart.NAMES_FOR`), kept by no earlier test."""
+    monkeypatch.setattr(org_chart, "_NAMES", {})
+
+
 @pytest.fixture
 async def seeded(running_app) -> Any:
     """The roster seeded from the fixture's committee-info, inside the running app."""
@@ -328,8 +336,11 @@ async def test_anybody_reads_the_chart_without_signing_in(seeded, running_app) -
     assert '<a href="/bodies/president">President</a>' in tree
     assert '<a href="/people/jorn">Jessica Orn of LDAP</a>' in _row(page, "president")
     assert "Chair" not in _row(page, "president"), "an office's holder is not its chair"
-    # the PMCs, where somebody who is not signed in can open them
-    assert re.search(r"\d+ project management committees report to the board too\.", tree)
+    # the PMCs, as many as the record holds current, where somebody who is not signed in can open them
+    async with running_app.app_context():
+        current = sum(1 for body in (await store.load()).bodies.values() if body.kind == Kind.PMC and body.current)
+    assert current > 1
+    assert f"{current} project management committees report to the board too." in tree
     assert 'href="https://projects.apache.org/committees.html"' in tree
     assert "The roster's home page</a> lists them." not in tree
 
@@ -402,3 +413,64 @@ async def test_before_the_record_is_read_the_page_says_so_with_a_503(running_app
     page = await response.get_data(as_text=True)
     assert "No org chart yet" in page
     assert 'id="orgchart"' not in page
+
+
+async def test_a_signed_in_reader_the_home_page_lists_nothing_to_is_sent_to_projects(
+    seeded, authenticated_client
+) -> None:
+    """A committer who is not an ASF member, chairs no PMC and is not root: the home page answers them 403, so the
+    PMCs are linked where they can open them, as for somebody signed out."""
+    client = await authenticated_client("jorn")
+    async with client.session_transaction() as session:
+        stored = dict(session[asfquart.APP.app_id])
+        stored.update(isMember=False, isChair=False, isRoot=False)
+        session[asfquart.APP.app_id] = stored
+
+    response = await client.get("/orgchart")
+
+    assert response.headers["Cache-Control"] == "private, max-age=300", "the sidebar names them all the same"
+    tree = _section(await response.get_data(as_text=True), "orgchart")
+    assert 'href="https://projects.apache.org/committees.html"' in tree
+    assert "home page</a> lists them." not in tree
+
+
+async def test_the_names_are_read_once_for_as_long_as_the_page_may_be_kept(seeded, running_app, monkeypatch) -> None:
+    """The page is anybody's, and a reading of the names asks the directory for every account."""
+    asked: list[None] = []
+    named = bodies.people_named
+
+    async def counted(record: Any) -> Any:
+        asked.append(None)
+        return await named(record)
+
+    monkeypatch.setattr(bodies, "people_named", counted)
+    client = running_app.test_client()
+
+    first = await (await client.get("/orgchart")).get_data(as_text=True)
+    second = await (await client.get("/orgchart")).get_data(as_text=True)
+
+    assert len(asked) == 1
+    assert "Jessica Orn of LDAP" in first and "Jessica Orn of LDAP" in second
+
+
+async def test_the_page_says_what_each_row_cannot_show_otherwise(running_app) -> None:
+    """Drawn from a chart the fixture does not make: a holder nobody names, by uid; a line below the depth the tree
+    indents to, saying whom it reports to; and one PMC, in the singular."""
+    entries = [
+        BOARD,
+        _entry("alpha", "executive-office", holder="ghost"),
+        _entry("beta", "additional-office", "alpha"),
+        _entry("gamma", "additional-office", "beta"),
+        _entry("delta", "additional-office", "gamma"),
+    ]
+    chart = org_chart.build(entries)
+    drawn = org_chart.Page(
+        chart=chart, names={}, pages={node.id: f"/bodies/{node.id}" for node in chart.nodes()}, pmcs=1
+    )
+
+    async with running_app.test_request_context("/orgchart"):
+        page = await quart.render_template("orgchart.html", drawn=drawn, listed_home=False)
+
+    assert '<a href="/people/ghost">ghost</a>' in _row(page, "alpha")
+    assert "Reports to Gamma." in _row(page, "delta")
+    assert "1 project management committee reports to the board too." in page

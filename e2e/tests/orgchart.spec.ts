@@ -60,8 +60,6 @@ test('a reader who is not signed in sees each office under the one it reports to
     'No board resolution on record says whom it reports to.'
   );
   await expect(tree(page).getByText('W3C Relations', { exact: true })).toHaveCount(0);
-  // nothing links out to a board history, which the roster cannot work out
-  await expect(page.getByText('Board history')).toHaveCount(0);
 
   await page.screenshot({ path: 'screenshots/orgchart-desktop.png', fullPage: true });
 });

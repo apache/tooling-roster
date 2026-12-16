@@ -309,11 +309,13 @@ Indenting stops at three levels, and an entry below that is listed beside its pa
 it reports to. A body whose line leads into a loop without being on it is under the body it reports to;
 the loop's first body, in chart order, heads it. Before the record is read the page answers 503 with an
 empty state, as the API does. A reader who is not signed in gets `Cache-Control: public, max-age=300`, as
-the API's, and the PMCs linked to projects.apache.org, since the roster's home page needs a sign-in; a
-signed-in reader's page names them in its sidebar, so it is `private`, and links the home page for the PMCs.
-Each body links to its page here, and each holder, named as a body's page names them, to the roster's page of
-them. BAT's chart linked each office to its board history on <www.apache.org>, which BAT core works out from the
-published minutes; the roster cannot read those, and its chart has no such link.
+the API's; a signed-in reader's page names them in its sidebar, so it is `private`. The PMCs are linked to the
+roster's home page for whoever it lists them to (`require_authorized`), and to projects.apache.org for everybody
+else. Each body links to its page here, and each holder, named as a body's page names them, to the roster's page of
+them. The names are kept for as long as the page may be (`orgchart.NAMES_FOR`): the page is anybody's, and a reading
+of them asks the directory for every account. BAT's chart linked each office to its board history on
+<www.apache.org>, which BAT core works out from the published minutes; the roster cannot read those, and its chart
+has no such link (#49).
 
 ## The roster's changes
 

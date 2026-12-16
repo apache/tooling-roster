@@ -138,21 +138,19 @@ async def body(body_id: str) -> str:
 @CLIENT.route("/orgchart")
 async def org_chart() -> tuple[str, int, dict[str, str]]:
     """The org chart, for anybody, signed in or not, as `GET /api/roster/orgchart` is. Before the record is first read
-    there is no chart, and the page says so with a 503 nobody keeps, as the chart's route answers; 503 too where the
-    record cannot be read now.
+    there is no chart, and the page says so with a 503 nobody keeps, as the chart's route answers.
 
     A reader who is not signed in gets a page a shared cache may keep for a few minutes, as it may keep the chart's
-    route, with the PMCs linked to projects.apache.org, which they can open. A signed-in reader's page names them in
-    its sidebar, so no shared cache keeps it."""
+    route. A signed-in reader's page names them in its sidebar, so no shared cache keeps it. The PMCs are linked to
+    the roster's home page for whoever it lists them to (`require_authorized`), and to projects.apache.org for
+    everybody else, who can open it."""
     signed_in = await access.current_user() is not None
-    try:
-        drawn = await orgchart.page(lambda body_id: quart.url_for("client.body", body_id=body_id))
-    except bodies.UnreadableError as error:
-        quart.abort(503, description=f"The roster cannot read its record just now: {error}")
+    drawn = await orgchart.page(lambda body_id: quart.url_for("client.body", body_id=body_id))
     if drawn is None:
         page = await quart.render_template("orgchart.html", drawn=None)
         return page, 503, {"Cache-Control": "no-store", "Retry-After": "300"}
-    page = await quart.render_template("orgchart.html", drawn=drawn, signed_in=signed_in)
+    listed_home = signed_in and (await UserSession.create()).is_authorized
+    page = await quart.render_template("orgchart.html", drawn=drawn, listed_home=listed_home)
     cache = "private, max-age=300" if signed_in else "public, max-age=300"
     return page, 200, {"Cache-Control": cache, "Vary": "Cookie"}
 
