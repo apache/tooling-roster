@@ -10,7 +10,12 @@ test("a body's chair is linked to their page, which lists what they are on and w
   await page.goto('/e2e/login/jorn');
   await page.goto('/bodies/arbustum');
 
-  await page.getByTestId('body-facts').getByRole('link', { name: /Brian Torphic/ }).click();
+  const chair = page.getByTestId('body-facts').getByRole('link', { name: /Brian Torphic/ });
+  // the person block is a link, and says so under the pointer: the name underlined (design book §07)
+  await expect(chair.locator('.bat-person-name')).toHaveCSS('text-decoration-line', 'none');
+  await chair.hover();
+  await expect(chair.locator('.bat-person-name')).toHaveCSS('text-decoration-line', 'underline');
+  await chair.click();
 
   await expect(page).toHaveURL(/\/people\/bt$/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Brian Torphic');

@@ -17,7 +17,7 @@
 
 """The roster's answer about one person: what they are on now. See docs/roster.md.
 
-`/api/roster/people/<uid>` beside the page at `/roster/people/<uid>`, as the directory's account of the
+`/api/roster/people/<uid>` beside the page at `/people/<uid>`, as the directory's account of the
 same uid is at `/api/directory/people/<uid>`: one uid, and each service answers its own part of it. Open
 to anyone signed in, as the roster's other reads are.
 """

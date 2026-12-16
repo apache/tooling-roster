@@ -215,13 +215,17 @@ class Somebody:
 async def somebody(uid: str, body_page: Callable[[str], str]) -> Somebody | None:
     """`uid` as their page shows them; None for nobody - a uid neither the record nor the directory knows, as
     `GET /api/roster/people/<uid>` answers 404. `UnreadableError` where that cannot be said: the record cannot be
-    read, or the directory cannot be asked of a uid the record does not name."""
+    read, or the directory does not answer or refuses to say of a uid the record does not name."""
     record = await _record()
     try:
         if not await person.known(uid, record.bodies.values()):
             return None
     except person.DirectoryUnavailableError as error:
         raise UnreadableError("the directory, which says who has an account, does not answer") from error
+    except RefusedError as error:
+        # the two services disagree about who may ask: the deployment's to fix, and not a reader's to retry
+        _LOGGER.error("roster: the directory refuses to say who %s is: %s", uid, error)
+        raise UnreadableError("the directory, which says who has an account, refuses the roster") from error
     names = await _names(record)
     return Somebody(
         seat=Seat(uid=uid, name=names.get(uid)), pages={body_id: body_page(body_id) for body_id in record.bodies}

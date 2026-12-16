@@ -18,8 +18,9 @@
 """What the roster records of one person: the bodies they are on now, by uid.
 
 The roster knows a person only as a uid on its bodies. Who the uid is - the name, the account, its LDAP
-groups - is the directory's, and the roster's page of a person asks the directory for that. The roster
-answers which bodies, and nothing private: members.txt and the forms on file are Secretary records'.
+groups - is the directory's: the roster's page of a person names them as the directory does, and links to
+the directory's page of them for the rest. The roster answers which bodies, and nothing private: members.txt
+and the forms on file are Secretary records'.
 """
 
 from __future__ import annotations

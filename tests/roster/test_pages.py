@@ -26,6 +26,7 @@ import re
 
 import asfquart
 import pytest
+from asfauthz.quart.service_http import RefusedError
 
 from app import config
 from app.client import bodies
@@ -272,6 +273,7 @@ async def test_a_name_the_files_write_is_told_to_the_island_as_written(authentic
     status, page = await _page(await authenticated_client("eve", "admin"), "/people/nozer")
 
     assert status == 200
+    assert re.search(r"<title>\s*Noëlle Özer\s*- Roster</title>", page)
     assert _island(page)["name"] == "Noëlle Özer"
 
 
@@ -315,6 +317,26 @@ async def test_where_the_directory_cannot_be_asked_a_person_the_record_names_sti
     assert unnamed_status == 503
     assert "the directory" in unnamed
     assert "127.0.0.1" not in unnamed
+
+
+async def test_where_the_directory_refuses_the_roster_a_person_it_does_not_name_is_a_503(
+    authenticated_client, monkeypatch
+) -> None:
+    """A refusal - the directory cannot check the roster's JWT, say - cannot say a uid is nobody either: the house
+    503, as for a directory that does not answer, and not a bare 500."""
+    from app.directory import client as directory
+
+    async def refused(uid: str) -> None:
+        raise RefusedError(403, f"the directory refuses to say who {uid} is")
+
+    client = await authenticated_client("eve", "admin")
+    monkeypatch.setattr(directory, "find", refused)
+
+    status, page = await _page(client, "/people/newbie")
+
+    assert status == 503
+    assert 'data-testid="error-message"' in page
+    assert "the directory" in page
 
 
 async def test_a_search_offers_the_directory_s_accounts_by_uid_or_name(authenticated_client) -> None:
