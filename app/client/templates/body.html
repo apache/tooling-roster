@@ -1,0 +1,99 @@
+{% extends "layouts/base.html" %}
+
+{% import "macros/people.jinja" as people %}
+
+{% block title %}
+  {{ page.body.name }}
+{% endblock title %}
+
+{% block page_title %}
+  {{ page.body.name }}
+{% endblock page_title %}
+
+{% block page_subtitle %}
+  <span class="bat-office align-middle ms-3">{{ page.kind }}</span>
+{% endblock page_subtitle %}
+
+{% block content %}
+  {# where the islands are told which body they are on (assets/src/js/pages/body.ts) #}
+  <div id="body-page"
+       data-record-id="{{ page.body.id }}"
+       data-record-name="{{ page.body.name }}"
+       data-agenda-at="{{ agenda_at }}">
+    {# The facts of the body, as a list of facts rather than a table (design book §21) #}
+    <dl class="bat-body-facts" data-testid="body-facts">
+      <dt>{{ page.seat_label }}</dt>
+      <dd>
+        {{ people.seat(page.seat) }}
+      </dd>
+      {% if page.body.established %}
+        <dt>Established</dt>
+        <dd>
+          <span class="bat-roster-day">{{ page.body.established }}</span>
+        </dd>
+      {% endif %}
+      {% if page.body.retired %}
+        <dt>Ended</dt>
+        <dd>
+          <span class="bat-roster-day">{{ page.body.retired }}</span>
+        </dd>
+      {% endif %}
+      {% if page.reports_to %}
+        <dt>Reports to</dt>
+        <dd>
+          <a href="{{ url_for('client.body', body_id=page.reports_to.id) }}">{{ page.reports_to.name }}</a>
+        </dd>
+      {% endif %}
+      {% if page.site %}
+        <dt>Site</dt>
+        <dd>
+          <a href="{{ page.site }}" rel="noopener">{{ page.site }}<i class="bi bi-box-arrow-up-right bat-check-away" aria-hidden="true"></i></a>
+        </dd>
+      {% endif %}
+    </dl>
+    {% if page.body.description %}<p class="bat-body-description">{{ page.body.description }}</p>{% endif %}
+    {# what the reader may change about who holds the body: drawn by the island for whoever may #}
+    <div id="roster-holding"></div>
+
+    {% if page.lists_members %}
+      <section class="card mb-3" id="members" aria-labelledby="members-title">
+        <div class="card-header">
+          <h2 class="h4 mb-0" id="members-title">
+            {% if page.circle == "PMC" %}
+              PMC
+            {% elif page.circle == "advisory committee" %}
+              Advisory committee
+            {% else %}
+              Members
+            {% endif %}
+          </h2>
+        </div>
+        <div class="card-body">
+          <div id="roster-pmc" data-committee="{{ page.circle }}"></div>
+        </div>
+      </section>
+    {% endif %}
+
+    {% if page.lists_committers %}
+      <section class="card mb-3" id="committers" aria-labelledby="committers-title">
+        <div class="card-header">
+          <h2 class="h4 mb-0" id="committers-title">Committers</h2>
+        </div>
+        <div class="card-body">
+          <div id="roster-committers"></div>
+        </div>
+      </section>
+      {# drawn by its island, and only for whoever may invite: it holds addresses of people with no account #}
+      <div id="roster-invitations"></div>
+    {% endif %}
+
+    <section class="card mb-3" id="history" aria-labelledby="history-title">
+      <div class="card-header">
+        <h2 class="h4 mb-0" id="history-title">History</h2>
+      </div>
+      <div class="card-body">
+        <div id="roster-history"></div>
+      </div>
+    </section>
+  </div>
+{% endblock content %}

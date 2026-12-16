@@ -1,0 +1,124 @@
+diff --git a/dist/Modal/Modal.svelte b/dist/Modal/Modal.svelte
+index 916b82c6d76a1ec32f14354c11860f6351d9ce4b..3af3cc9ed67eada10065b07c32b0b6584a6d5e24 100644
+--- a/dist/Modal/Modal.svelte
++++ b/dist/Modal/Modal.svelte
+@@ -221,7 +221,12 @@
+       _triggeringElement = null;
+     }
+
+-    if (!staticModal) {
++    // Only when this modal is not already counted. `_isMounted` stays true from here
++    // until onModalClosed(), which is the one place that gives the count back - so a
++    // modal reopened while it is still fading out arrives here a second time, and
++    // counting it twice left `modal-open` on the body, and the page unscrollable, for
++    // the rest of the session. See apache/tooling-agenda#895.
++    if (!staticModal && !_isMounted) {
+       _originalBodyPadding = getOriginalBodyPadding();
+       conditionallyUpdateScrollbar();
+       if (openCount === 0) {
+diff --git a/dist/Tooltip/Tooltip.svelte b/dist/Tooltip/Tooltip.svelte
+index 4acf9f73e66ef1cb683eeab0f30ab4c82bf6025f..e6383f13b782c88cbf46dc464d5cf5f74cefc829 100644
+--- a/dist/Tooltip/Tooltip.svelte
++++ b/dist/Tooltip/Tooltip.svelte
+@@ -122,7 +122,15 @@
+
+   const close = () => {
+     clearTimeout(showTimer);
+-    isOpen = false;
++    // Off this turn of the loop. These listeners sit on an element this component does not
++    // own, and one of them is `blur` - which the browser fires as Svelte removes that element,
++    // from inside Svelte's own teardown, where a write to state is refused
++    // (state_unsafe_mutation). `unregisterEventListeners` cannot get there first: it runs from
++    // onDestroy, which is after the removal. A microtask is after the teardown and still before
++    // the next paint, so a reader cannot tell. See apache/tooling-agenda#889.
++    queueMicrotask(() => {
++      isOpen = false;
++    });
+   };
+
+   onMount(registerEventListeners);
+diff --git a/dist/transitions.js b/dist/transitions.js
+index 8d7017e2642b28417681622265bb437d79250954..77e0726464354f5a323c6b739169699e8449059e 100644
+--- a/dist/transitions.js
++++ b/dist/transitions.js
+@@ -5,6 +5,10 @@ export function backdropIn(node) {
+
+   const duration = getTransitionDuration(node);
+
++  if (duration === 0) {
++    node.classList.add('show');
++  }
++
+   return {
+     duration,
+     tick: (t) => {
+@@ -19,6 +23,10 @@ export function backdropOut(node) {
+   node.classList.remove('show');
+   const duration = getTransitionDuration(node);
+
++  if (duration === 0) {
++    node.style.display = 'none';
++  }
++
+   return {
+     duration,
+     tick: (t) => {
+@@ -36,6 +44,11 @@ export function collapseOut(node, params) {
+   node.classList.remove('collapse', 'show');
+   const duration = getTransitionDuration(node);
+
++  if (duration === 0) {
++    node.classList.remove('collapsing');
++    node.classList.add('collapse');
++  }
++
+   return {
+     duration,
+     tick: (t) => {
+@@ -57,6 +70,12 @@ export function collapseIn(node, params) {
+   node.style[dimension] = 0;
+   const duration = getTransitionDuration(node);
+
++  if (duration === 0) {
++    node.classList.remove('collapsing');
++    node.classList.add('collapse', 'show');
++    node.style[dimension] = '';
++  }
++
+   return {
+     duration,
+     tick: (t) => {
+@@ -79,6 +98,10 @@ export function modalIn(node) {
+   node.style.display = 'block';
+   const duration = getTransitionDuration(node);
+
++  if (duration === 0) {
++    node.classList.add('show');
++  }
++
+   return {
+     duration,
+     tick: (t) => {
+@@ -93,12 +116,17 @@ export function modalOut(node) {
+   node.classList.remove('show');
+   const duration = getTransitionDuration(node);
+
++  if (duration === 0) {
++    node.style.display = 'none';
++  }
++
+   return {
+     duration,
+-    tick: (t) => {
+-      if (t === 1) {
+-        node.style.display = 'none';
+-      }
+-    }
++    // Nothing per frame. The fade is the `show` class coming off above, and the node
++    // leaves the document at outroend. Writing `display: none` here took the dialog off
++    // the screen at the *start* of its fade instead of the end, and a reopen inside that
++    // window then landed on a dialog that was display:none under a live backdrop, with
++    // no way left to click anything. See apache/tooling-agenda#895.
++    tick: () => {}
+   };
+ }

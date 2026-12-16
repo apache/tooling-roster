@@ -286,6 +286,7 @@ h4,
 h5,
 h6,
 .card-header,
+.bat-office,
 .bat-chip {
   font-family: 'Montserrat', var(--bs-font-sans-serif);
 }
@@ -1034,4 +1035,208 @@ body.bat-drawer-open .bat-backdrop {
     border: 1px solid #333333 !important;
     color: #000000 !important;
   }
+}
+
+/* What the roster's pages draw, as BAT draws it (apache/tooling-agenda, assets/src/css/app.css). */
+
+/* A person. Two lines where the person is the subject of the row, one where they are
+   an attribute of it - see app/client/templates/macros/people.jinja. */
+.bat-person {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  line-height: 1.35;
+  min-width: 0;
+  text-decoration: none;
+}
+
+.bat-person-name {
+  font-weight: 600;
+}
+
+.bat-person-sub {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.bat-person-uid {
+  font-family: var(--bs-font-monospace);
+  font-size: var(--bat-text-micro);
+  color: var(--bat-muted);
+  overflow-wrap: anywhere;
+}
+
+.bat-person-status {
+  font-size: var(--bat-text-label);
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--bat-muted);
+  border: 1px solid var(--bat-rule);
+  border-radius: var(--bat-radius-sm);
+  padding: 0.1em 0.35em;
+  line-height: 1.3;
+}
+
+/* An office nobody holds. */
+.bat-person-vacant {
+  color: var(--bat-muted);
+  font-style: italic;
+}
+
+/* A fact about the row - an office, a role - carried by type and position rather than
+   by a chip. Chips are for exceptions; if a value is true of nearly every row it is a
+   column. See docs/design-book.html chapter 02. */
+.bat-office {
+  font-size: var(--bat-text-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bat-muted);
+}
+
+/* A body's roster on its own page: who is on its lists as the roster records them, and the form under
+   a list that adds to it. One column at the prose measure (§13); the names the search offers are a
+   list of buttons under the field rather than a popup, so they reflow with it at any width. */
+.bat-roster-day {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bat-roster-done {
+  min-height: 1.45em;
+  margin: var(--bat-space-2) 0 0;
+  color: var(--bat-done);
+  font-size: 0.875rem;
+}
+
+.bat-roster-add {
+  display: grid;
+  gap: var(--bat-space-3);
+  max-width: 66ch;
+  margin-top: var(--bat-space-2);
+}
+
+.bat-roster-hint {
+  color: var(--bat-muted);
+  font-size: 0.75rem;
+  margin-top: var(--bat-space-1);
+}
+
+/* the invitation as it will go: its headers as a list of pairs, and its text as written, wrapped */
+.bat-invitation-headers {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--bat-space-1) var(--bat-space-3);
+  margin-bottom: var(--bat-space-3);
+}
+
+.bat-invitation-headers dt {
+  color: var(--bat-muted);
+  font-weight: 400;
+}
+
+.bat-invitation-headers dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.bat-invitation-text {
+  max-height: 24rem;
+  padding: var(--bat-space-3);
+  border: 1px solid var(--bat-rule);
+  border-radius: var(--bat-radius-sm);
+  white-space: pre-wrap;
+  font-size: 0.875rem;
+}
+
+.bat-roster-found {
+  list-style: none;
+  margin: var(--bat-space-2) 0 0;
+  padding: 0;
+  border: 1px solid var(--bat-rule);
+  border-radius: var(--bat-radius-sm);
+  max-height: 16rem;
+  overflow-y: auto;
+}
+
+.bat-roster-found-item + .bat-roster-found-item {
+  border-top: 1px solid var(--bat-rule-soft);
+}
+
+.bat-roster-found button {
+  display: flex;
+  gap: var(--bat-space-2);
+  align-items: baseline;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--bat-space-2) var(--bat-space-3);
+  border: 0;
+  background: var(--bat-surface);
+  color: var(--bat-ink);
+  text-align: left;
+}
+
+.bat-roster-found button:hover {
+  background: var(--bat-plate);
+}
+
+/* What the reader may change about who holds a body, under the facts it changes. */
+.bat-roster-holding {
+  margin-top: var(--bat-space-3);
+}
+
+.bat-roster-holding-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bat-space-2);
+  margin-top: var(--bat-space-3);
+}
+
+/* Leaving BAT is marked, always (chapter 09). */
+.bat-check-away {
+  font-size: 0.75em;
+  margin-inline-start: 0.25em;
+  vertical-align: baseline;
+}
+
+/* A body's facts under its name (body.html): a list of facts rather than a table (design book §21), each term in
+   label type beside its value, and stacked below 576px. */
+.bat-body-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--bat-space-2) var(--bat-space-4);
+  align-items: baseline;
+  margin-bottom: var(--bat-space-3);
+}
+
+.bat-body-facts dt {
+  font-size: var(--bat-text-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bat-muted);
+}
+
+.bat-body-facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (width <= 575.98px) {
+  .bat-body-facts {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .bat-body-facts dd + dt {
+    margin-top: var(--bat-space-2);
+  }
+}
+
+.bat-body-description {
+  max-width: 66ch;
 }

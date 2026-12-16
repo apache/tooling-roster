@@ -19,9 +19,10 @@
 `api.<function>`. Importing this package adds them. `app.webapp` imports it before it registers the
 blueprint, which takes no route after its first registration."""
 
-from . import answers, change_log, invitations, operations, orgchart, people, projects, readbacks, record
+from . import accounts, answers, change_log, invitations, operations, orgchart, people, projects, readbacks, record
 
 __all__ = [
+    "accounts",
     "answers",
     "change_log",
     "invitations",

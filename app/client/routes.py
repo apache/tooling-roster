@@ -26,12 +26,13 @@ from typing import TYPE_CHECKING, Any, Final
 import markdown
 import quart
 from asfauthz.quart.access import require_role
+from asfauthz.quart.session import UserSession, require_authorized
 from asfquart import session as asf_session
 
-from app import access
-from app.models.role import DOCUMENTATION_ROLES, EDITOR_ROLES, Role
+from app import access, config
+from app.models.role import DOCUMENTATION_ROLES, Role
 
-from . import CLIENT
+from . import CLIENT, bodies
 
 if TYPE_CHECKING:
     import werkzeug.wrappers
@@ -80,8 +81,37 @@ async def e2e_login(uid: str) -> werkzeug.wrappers.Response:
 
 
 @CLIENT.route("/")
-async def home() -> str:
-    return await quart.render_template("home.html", svelte_page="home", editor_roles=EDITOR_ROLES)
+async def home() -> tuple[str, int]:
+    """Every current body, by kind, each linking to its page - for whoever the roster's routes answer the record: an
+    ASF member, a PMC chair or root (`require_authorized`, AGENTS.md). Somebody signed out is offered a sign-in, and
+    somebody else signed in is told why there is nothing (403). 503 where the record cannot be read yet."""
+    if await access.current_user() is None:
+        return await quart.render_template("home.html", svelte_page="home"), 200
+    if not (await UserSession.create()).is_authorized:
+        return await quart.render_template("home.html", svelte_page="home", unauthorized=True), 403
+    try:
+        groups = await bodies.current()
+    except bodies.UnreadableError as error:
+        return await quart.render_template("home.html", svelte_page="home", unreadable=str(error)), 503
+    return await quart.render_template("home.html", svelte_page="home", groups=groups), 200
+
+
+@CLIENT.route("/bodies/<body_id>")
+@require_authorized
+async def body(body_id: str) -> str:
+    """One body: who holds its seat, its facts, and its lists and its history, which its islands ask the roster's
+    routes for - the page BAT's pages link to (`roster.public_url` in BAT). For whoever the routes answer: an ASF
+    member, a PMC chair or root (`require_authorized`). 404 for a body the record does not hold, 503 where the record
+    cannot be read yet."""
+    user = await access.user_or_abort()
+    try:
+        page = await bodies.page(body_id, reader=user.uid, may_run=user.has_any_role((Role.SECRETARY, Role.ADMIN)))
+    except bodies.UnreadableError as error:
+        quart.abort(503, description=f"The roster cannot read its record just now: {error}")
+    if page is None:
+        quart.abort(404)
+    agenda_at = config.get().agenda.public_url or ""
+    return await quart.render_template("body.html", svelte_page="body", page=page, agenda_at=agenda_at)
 
 
 @dataclasses.dataclass(frozen=True)

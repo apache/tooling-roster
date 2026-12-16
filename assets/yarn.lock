@@ -601,7 +601,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@popperjs/core@npm:^2.11.0":
+"@popperjs/core@npm:^2.11.0, @popperjs/core@npm:^2.11.8":
   version: 2.11.8
   resolution: "@popperjs/core@npm:2.11.8"
   checksum: 10c0/4681e682abc006d25eb380d0cf3efc7557043f53b6aea7a5057d0d1e7df849a00e281cd8ea79c902a35a414d7919621fc2ba293ecec05f413598e0b23d5a1e63
@@ -751,6 +751,28 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@sveltestrap/sveltestrap@npm:7.1.0":
+  version: 7.1.0
+  resolution: "@sveltestrap/sveltestrap@npm:7.1.0"
+  dependencies:
+    "@popperjs/core": "npm:^2.11.8"
+  peerDependencies:
+    svelte: ^4.0.0 || ^5.0.0 || ^5.0.0-next.0
+  checksum: 10c0/b0f1b5b6ed9f623818b4e2744e2c7f63c369dfe7af645ceb95111bf1cba093bbc711c4be40d3a4ee900ae262076c27e09d6c5e116f8257cfb01e7ac32e5240f1
+  languageName: node
+  linkType: hard
+
+"@sveltestrap/sveltestrap@patch:@sveltestrap/sveltestrap@npm%3A7.1.0#~/.yarn/patches/@sveltestrap-sveltestrap-npm-7.1.0-42e61fccf4.patch":
+  version: 7.1.0
+  resolution: "@sveltestrap/sveltestrap@patch:@sveltestrap/sveltestrap@npm%3A7.1.0#~/.yarn/patches/@sveltestrap-sveltestrap-npm-7.1.0-42e61fccf4.patch::version=7.1.0&hash=40c9f9"
+  dependencies:
+    "@popperjs/core": "npm:^2.11.8"
+  peerDependencies:
+    svelte: ^4.0.0 || ^5.0.0 || ^5.0.0-next.0
+  checksum: 10c0/df952e3fc08528c499fda127aa12b87ff73f70a87b4ea8fcfd6fe68002691fc27ac4957fa18d85c0465bf52e359ff582d8e2e27f2bbd69e6117ad69f74456a97
+  languageName: node
+  linkType: hard
+
 "@testing-library/dom@npm:9.x.x || 10.x.x":
   version: 10.4.1
   resolution: "@testing-library/dom@npm:10.4.1"
@@ -792,6 +814,15 @@ __metadata:
     vitest:
       optional: true
   checksum: 10c0/9c0da583e264e92459af5accc44f56ec313baab0f360d3bb163bf758fa36ec5b8ec0570da65a9ea41646a62384335804c3993b45a728954cec0020fb10ab8ae5
+  languageName: node
+  linkType: hard
+
+"@testing-library/user-event@npm:^14.6.7":
+  version: 14.6.15
+  resolution: "@testing-library/user-event@npm:14.6.15"
+  peerDependencies:
+    "@testing-library/dom": ">=7.21.4"
+  checksum: 10c0/2575772f3a554c1e54dc1b4e5830d7798a7b755921b6f0fbf98b728bba9a00e37a99decd7ade0efc31311dd59a3ab9c028ddc70e538f77b2f0cea3c0212dc4cb
   languageName: node
   linkType: hard
 
@@ -1198,12 +1229,16 @@ __metadata:
     "@eslint/js": "npm:^9.18.0"
     "@popperjs/core": "npm:^2.11.0"
     "@sveltejs/vite-plugin-svelte": "npm:^7.2.0"
+    "@sveltestrap/sveltestrap": "patch:@sveltestrap/sveltestrap@npm%3A7.1.0#~/.yarn/patches/@sveltestrap-sveltestrap-npm-7.1.0-42e61fccf4.patch"
     "@testing-library/svelte": "npm:^5.4.2"
+    "@testing-library/user-event": "npm:^14.6.7"
     "@tsconfig/svelte": "npm:^5.0.4"
     "@types/node": "npm:^22.0.0"
     "@vitest/coverage-v8": "npm:^5.0.3"
     bootstrap: "npm:^5.3.5"
     bootstrap-icons: "npm:^1.11.3"
+    date-fns: "npm:^4.1.0"
+    date-fns-tz: "npm:^3.2.0"
     eslint: "npm:^9.18.0"
     eslint-config-prettier: "npm:^10.0.1"
     eslint-plugin-sonarjs: "npm:^4.2.0"
@@ -1430,6 +1465,22 @@ __metadata:
   bin:
     cssesc: bin/cssesc
   checksum: 10c0/6bcfd898662671be15ae7827120472c5667afb3d7429f1f917737f3bf84c4176003228131b643ae74543f17a394446247df090c597bb9a728cce298606ed0aa7
+  languageName: node
+  linkType: hard
+
+"date-fns-tz@npm:^3.2.0":
+  version: 3.2.0
+  resolution: "date-fns-tz@npm:3.2.0"
+  peerDependencies:
+    date-fns: ^3.0.0 || ^4.0.0
+  checksum: 10c0/3f43300a4335d59f3515dc5196c66b4b56ef2af129eb82e4445ce0983e8ef31a5d038bc0406d669946bbbcf52ed953527527aa28b4a810995d6631a54655abcc
+  languageName: node
+  linkType: hard
+
+"date-fns@npm:^4.1.0":
+  version: 4.4.0
+  resolution: "date-fns@npm:4.4.0"
+  checksum: 10c0/988f0a13db183f5dfc85c36bbb6847a9c135a9225888bbea4005876ec15539a8613c21a07370a4e7ea543918d5a1cafb423c528b42cdbbde5fdfddb178126b21
   languageName: node
   linkType: hard
 

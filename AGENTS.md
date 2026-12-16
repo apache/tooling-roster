@@ -111,14 +111,16 @@ updates is incomplete. [assets/AGENTS.md](assets/AGENTS.md) has the rest.
 
 ## Adding tables to the DB
 
-Personal data is the Secretary's alone. Admin - the Tooling PMC and infra root - keeps the
-tool running and is never sent a personal field: not shown, and not selected or serialised either,
-so it does not travel over the wire to them.
+The bodies and who is on them - by name and uid - are the record, which any ASF member, PMC chair or root reads on
+the pages and through the routes (`require_authorized`), as on BAT's committee pages; the Foundation publishes the same on Whimsy and
+projects.apache.org. What is private is everything else of a person: an address, an invitation, what the files
+write beside a name. That is the Secretary's and, for an invitation, the PMC's alone. Admin - the Tooling PMC and
+infra root - keeps the tool running and is never sent it: not shown, and not selected or serialised either, so it
+does not travel over the wire to them.
 
 The admin data browser (`/admin/data`, `app/admin/routes.py`) shows a table only
-where `BROWSABLE` lists it, and only the columns listed there: an admin does not
-read the roster, and a browser read from the metadata would show a person's name and
-address the moment its model existed. Each new
+where `BROWSABLE` lists it, and only the columns listed there: a browser read from the metadata would show a
+person's address, or the whole of a body's document, the moment its model existed. Each new
 table goes into `BROWSABLE`, with no column holding personal
 fields, or into `NOT_BROWSABLE`, in the pull request that adds it -
 `tests/test_admin_data.py` fails until it does.

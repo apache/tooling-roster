@@ -378,6 +378,12 @@ jobs:
         with:
           persist-credentials: false
 
+      # svn and svnadmin: the e2e server checks the fixture's files out as the roster's working copy (e2e/serve.py)
+      - name: Install svn
+        uses: ./.github/actions/apt-install
+        with:
+          packages: subversion
+
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version-file: .python-version

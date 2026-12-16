@@ -23,13 +23,25 @@ gitignored state-e2e/, thrown away at every start so a run begins clean. It sets
 the dev-only /e2e/login/<uid> route is enabled (see app/client/routes.py), which lets
 Playwright sign in as any uid with any role without going through ASF OAuth.
 
+The roster reads the fixture's files (tests/data/wc), which this checks out into the state directory as
+its working copy, and asks two services, which this answers on loopback itself (`_Services`): the board records
+feed, with nothing published, and the directory, with an account for each person committee-info names, and no name
+of its own for any of them - the roster names them as the files write them.
+
 Run from the repository root:  python e2e/serve.py
 """
 
+import http.server
+import json
 import os
 import pathlib
+import re
 import shutil
+import subprocess
 import sys
+import threading
+import urllib.parse
+from typing import ClassVar
 
 import uvloop
 
@@ -45,6 +57,57 @@ sys.path.insert(0, str(REPO_ROOT))
 import app.config  # noqa: E402
 import app.webapp  # noqa: E402  (must follow the ROSTER_E2E env var and sys.path setup)
 
+FILES = REPO_ROOT / "tests" / "data" / "wc"
+
+
+def _check_out_the_files(working_copy: pathlib.Path) -> None:
+    """The fixture's files in a repository beside `working_copy`, checked out there as a deployment lays it out."""
+    repo = working_copy.parent / "files-repository"
+    working_copy.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["svnadmin", "create", str(repo)], check=True)
+    subprocess.run(["svn", "import", "-q", str(FILES), f"file://{repo}", "-m", "the fixture's files"], check=True)
+    for part in ("committers", "incubator"):
+        subprocess.run(["svn", "checkout", "-q", f"file://{repo}/{part}", str(working_copy / part)], check=True)
+
+
+def _accounts() -> list[dict[str, object]]:
+    """An account for each uid committee-info names (`<uid@...>`), as the directory answers them, in uid order."""
+    written = (FILES / "committers" / "board" / "committee-info.txt").read_text(encoding="utf-8")
+    uids = sorted(set(re.findall(r"<([^@>\s]+)@", written)))
+    return [{"uid": uid, "name": None, "mail": [f"{uid}@apache.org"]} for uid in uids]
+
+
+class _Services(http.server.BaseHTTPRequestHandler):
+    """The board records feed and the directory, as the roster asks them: nothing published, no decision, no
+    appointment, the accounts of the people committee-info names, and nobody in a group. Anything else is 404, as a
+    route neither has."""
+
+    ANSWERS: ClassVar[dict[str, object]] = {
+        "/api/board-records/publications": [],
+        "/api/board-records/decisions": [],
+        "/api/board-records/appointments": [],
+        "/api/directory/people": _accounts(),
+    }
+
+    def do_GET(self) -> None:
+        path = urllib.parse.urlsplit(self.path).path
+        answer = self.ANSWERS.get(path, [] if path.startswith("/api/directory/groups/") else None)
+        body = json.dumps(answer if answer is not None else "not found").encode()
+        self.send_response(200 if answer is not None else 404)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, format: str, *args: object) -> None:
+        del format, args
+
+
+def _serve_the_services(url: str) -> None:
+    where = urllib.parse.urlsplit(url)
+    server = http.server.ThreadingHTTPServer((where.hostname or "127.0.0.1", where.port or 80), _Services)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
 
 def main(config_path: str = "e2e/e2e-config.yaml") -> None:
     uvloop.install()
@@ -56,6 +119,9 @@ def main(config_path: str = "e2e/e2e-config.yaml") -> None:
     if not state_dir.name.startswith("state-e2e"):
         raise SystemExit(f"refusing to clear {state_dir}: the e2e state directory is state-e2e")
     shutil.rmtree(state_dir, ignore_errors=True)
+    if app_config.roster.working_copy is not None:
+        _check_out_the_files(REPO_ROOT / app_config.roster.working_copy)
+    _serve_the_services(app_config.board_records.url)
 
     application = app.webapp.create_app(str(REPO_ROOT), config_path, development=True)
     # The e2e server runs over plain HTTP, so the session cookie must not be

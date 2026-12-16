@@ -11,22 +11,27 @@ test('somebody signed out is offered a sign-in', async ({ page }) => {
   await expect(page.getByTestId('role-summary')).toHaveCount(0);
 });
 
-test('a secretary who signs in sees who they are and where the roster will be', async ({ page }) => {
-  await page.goto('/e2e/login/home-secretary?roles=secretary');
+test('a reader who signs in sees every body by kind, and reaches its page', async ({ page }) => {
+  await page.goto('/e2e/login/liam');
 
   await expect(page).toHaveURL(/\/$/);
   // drawn by the island, so this also says the bundle loaded and ran under the CSP
-  await expect(page.getByTestId('role-summary')).toHaveText('Signed in as home-secretary, with Secretary.');
-  await expect(page.getByTestId('roster-placeholder')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Documentation' })).toBeVisible();
+  await expect(page.getByTestId('role-summary')).toHaveText(/Signed in as liam/);
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+    'The board',
+    'Executive officers',
+    'Additional officers',
+    'Board committees',
+    "President's committees",
+    'Project Management Committees'
+  ]);
+  const pmcs = page.getByRole('region', { name: 'Project Management Committees' });
+  // named as committee-info writes them: the directory the e2e server answers for has no names
+  await expect(pmcs.getByRole('row', { name: /Arbustum/ })).toContainText('Brian Torphic');
 
-  await page.screenshot({ path: 'screenshots/home-secretary.png', fullPage: true });
-});
+  await page.screenshot({ path: 'screenshots/home-bodies.png', fullPage: true });
 
-test('somebody without a role is told why there is no roster', async ({ page }) => {
-  await page.goto('/e2e/login/home-nobody');
-
-  await expect(page.getByTestId('role-summary')).toHaveText(/with no role in this tool\./);
-  await expect(page.getByTestId('no-access')).toBeVisible();
-  await expect(page.getByTestId('roster-placeholder')).toHaveCount(0);
+  await pmcs.getByRole('link', { name: 'Arbustum' }).click();
+  await expect(page).toHaveURL(/\/bodies\/arbustum$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Arbustum');
 });
