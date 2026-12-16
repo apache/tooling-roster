@@ -32,7 +32,7 @@ from asfquart import session as asf_session
 from app import access, config
 from app.models.role import DOCUMENTATION_ROLES, Role
 
-from . import CLIENT, bodies
+from . import CLIENT, bodies, orgchart
 
 if TYPE_CHECKING:
     import werkzeug.wrappers
@@ -133,6 +133,26 @@ async def body(body_id: str) -> str:
         quart.abort(404)
     agenda_at = config.get().agenda.public_url or ""
     return await quart.render_template("body.html", svelte_page="body", page=page, agenda_at=agenda_at)
+
+
+@CLIENT.route("/orgchart")
+async def org_chart() -> tuple[str, int, dict[str, str]]:
+    """The org chart, for anybody, signed in or not, as `GET /api/roster/orgchart` is. Before the record is first read
+    there is no chart, and the page says so with a 503 nobody keeps, as the chart's route answers.
+
+    A reader who is not signed in gets a page a shared cache may keep for a few minutes, as it may keep the chart's
+    route. A signed-in reader's page names them in its sidebar, so no shared cache keeps it. The PMCs are linked to
+    the roster's home page for whoever it lists them to (`require_authorized`), and to projects.apache.org for
+    everybody else, who can open it."""
+    signed_in = await access.current_user() is not None
+    drawn = await orgchart.page(lambda body_id: quart.url_for("client.body", body_id=body_id))
+    if drawn is None:
+        page = await quart.render_template("orgchart.html", drawn=None)
+        return page, 503, {"Cache-Control": "no-store", "Retry-After": "300"}
+    listed_home = signed_in and (await UserSession.create()).is_authorized
+    page = await quart.render_template("orgchart.html", drawn=drawn, listed_home=listed_home)
+    cache = "private, max-age=300" if signed_in else "public, max-age=300"
+    return page, 200, {"Cache-Control": cache, "Vary": "Cookie"}
 
 
 @dataclasses.dataclass(frozen=True)

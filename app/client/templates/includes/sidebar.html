@@ -37,6 +37,7 @@
   <div class="overflow-y-auto pb-4 overflow-x-hidden">
     <div class="nav d-flex flex-column">
       {{ sidebar_link('client.home', 'bi-house-door', 'Home') }}
+      {{ sidebar_link('client.org_chart', 'bi-diagram-3', 'Org chart') }}
       {% if current_user and current_user.has_any_role(documentation_roles) %}
         {{ sidebar_link('client.documentation', 'bi-question-circle', 'Documentation') }}
       {% endif %}

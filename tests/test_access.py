@@ -61,6 +61,8 @@ async def test_what_the_session_says_of_tooling_and_root_grants_nothing(app, rea
 
 
 async def test_the_test_login_grants_nothing_unless_e2e_is_on(app, monkeypatch):
+    # zed's account read, and no role: unread, a check of zed raises `roles.RolesUnreadError`
+    holding(monkeypatch, known=["zed"])
     monkeypatch.delenv("ROSTER_E2E", raising=False)
     assert await _held(app, "zed", session=_login("zed", ["secretary"])) == set()
 

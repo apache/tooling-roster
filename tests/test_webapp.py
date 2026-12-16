@@ -82,8 +82,10 @@ async def test_the_documentation_is_refused_to_somebody_without_a_role(authentic
     assert "can read the documentation" in await response.get_data(as_text=True)
 
 
-async def test_a_uid_the_roster_does_not_know_is_refused_without_a_role_named(authenticated_client):
-    """As every `require_role` of asfauthz refuses it: no account the directory knows, so nothing to tell it."""
+async def test_a_uid_the_roster_does_not_know_is_refused_without_a_role_named(authenticated_client, monkeypatch):
+    """As every `require_role` of asfauthz refuses it: no account the directory knows, so nothing to tell it. The
+    accounts read, and the uid not among them: unread, the answer is a 503 (`roles.RolesUnreadError`)."""
+    holding(monkeypatch, known=["zed"])
     client = await authenticated_client("nobody-here")
 
     for path, refusal in (("/documentation", "can read the documentation"), ("/admin/data", "can see the admin pages")):
@@ -280,20 +282,22 @@ def _sidebar_links(page: str) -> list[str]:
 
 async def test_the_sidebar_offers_each_reader_the_pages_they_may_open(running_app, authenticated_client):
     signed_out = await (await running_app.test_client().get("/")).get_data(as_text=True)
-    assert _sidebar_links(signed_out) == ["Home"]
+    assert _sidebar_links(signed_out) == ["Home", "Org chart"], "the chart is for anybody"
     assert "Sign in</a>" in _sidebar(signed_out) and "Administration" not in signed_out
 
     secretary = await (await (await authenticated_client("ada", "secretary")).get("/")).get_data(as_text=True)
-    assert _sidebar_links(secretary) == ["Home", "Documentation"]
+    assert _sidebar_links(secretary) == ["Home", "Org chart", "Documentation"]
     assert "<code>ada</code>" in _sidebar(secretary) and "Administration" not in secretary
     # the reader by uid alone: the test login's name for ada is "Named ada"
     assert "Named ada" not in secretary
 
     nobody = await (await (await authenticated_client("zed")).get("/")).get_data(as_text=True)
-    assert _sidebar_links(nobody) == ["Home"], "a signed-in reader with no role is offered no Documentation link"
+    assert _sidebar_links(nobody) == ["Home", "Org chart"], (
+        "a signed-in reader with no role is offered no Documentation link"
+    )
 
     admin = await (await (await authenticated_client("zed", "admin")).get("/admin/data")).get_data(as_text=True)
-    assert _sidebar_links(admin) == ["Home", "Documentation", "Data browser", "Server status"]
+    assert _sidebar_links(admin) == ["Home", "Org chart", "Documentation", "Data browser", "Server status"]
     assert re.search(r'aria-label="Data browser"[^>]*aria-current="page"', admin), "the page open is marked"
 
 
