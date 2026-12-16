@@ -1,6 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { isAdvisory, onNothing, since, summary, type Memberships, type Sitting } from '@/js/libs/roster-person';
+import {
+  isAdvisory,
+  onNothing,
+  personApi,
+  since,
+  summary,
+  type Memberships,
+  type Sitting
+} from '@/js/libs/roster-person';
 
 // The sentence the roster's page of a person opens with. What the roster records is the server's
 // (tests/roster/test_roster_people.py); what is asked here is that the sentence says it, and says it in English.
@@ -93,5 +101,22 @@ describe("a committee's chair in the sentence", () => {
       'Liam sits on 2 committees and chairs 1 of them.'
     );
     expect(summary({ ...nothing, committees: [committee('a')] }, 'Liam')).toBe('Liam sits on a committee.');
+  });
+});
+
+describe('personApi', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('asks the roster what a person is on, under their uid as one segment of the path', async () => {
+    const fetchMock = vi.fn((_url: string, _init: RequestInit) =>
+      Promise.resolve(new Response('{}', { status: 200 }))
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await personApi.memberships('a/b');
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/roster/people/a%2Fb', expect.objectContaining({ method: 'GET' }));
   });
 });
