@@ -174,5 +174,5 @@ executionEnvironments = [
 ]
 
 [tool.uv.sources]
-asfauthz = { git = "https://github.com/apache/tooling-authz", rev = "6c8269bbe6325c555d0dc74893d93460b4f66fbe" }
+asfauthz = { git = "https://github.com/apache/tooling-authz", rev = "25ce24546a00162f300f7b9e733ce1b659462c22" }
 asfpy = { git = "https://github.com/apache/infrastructure-asfpy.git", branch = "main" }
