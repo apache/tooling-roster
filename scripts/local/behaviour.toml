@@ -1,0 +1,6 @@
+# What this repository adds to the behaviour comparison's lists (scripts/ci/behaviour_rules.py has the format).
+
+# What the record is made with, beside the kit's own: the fixture's files, which the roster's working copy holds
+# while it is recorded (`world.checked_out`). The rest of tests/data is pytest's own, and moves with the change that
+# moves it.
+harness_files = ["tests/data/wc/*"]

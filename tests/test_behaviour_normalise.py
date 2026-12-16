@@ -76,3 +76,9 @@ def test_every_rewrite_is_counted() -> None:
     assert normalise.take_counts() == {"state-dir": 2, "csp-nonce": 1} | {
         name: 0 for name in normalise.NAMES if name not in ("state-dir", "csp-nonce")
     }
+
+
+def test_the_working_copy_is_written_as_its_token_where_it_is_named() -> None:
+    normalise.name_the_directories(state_dir=STATE_DIR, working_copy="/tmp/pytest-of-x/files/working-copy")
+
+    assert normalise.normalised("Working copy: /tmp/pytest-of-x/files/working-copy") == "Working copy: [working-copy]"

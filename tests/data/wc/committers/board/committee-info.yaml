@@ -1,0 +1,101 @@
+# committee-info.yaml
+# ===================
+
+#                               DRAFT DRAFT DRAFT
+#                               DRAFT DRAFT DRAFT
+
+# Details of committees that cannot be stored in committee-info.txt
+
+# The intention is that the details will be kept even after a committee retires, e.g. for Attic use.
+
+# committee-info.txt is still the canonical source of committee existence and membership
+
+# This file is intended for use by Whimsy (and Attic)
+# Its content and location should not be relied on by other applications.
+
+# N.B. the established date is the date of the original TLP creation, and is not changed
+# if a TLP retires and resumes.
+
+# TODO: should this hold the various overrides currently stored in Whimsy?
+# e.g. httpcomponents website is at hc.apache.org
+
+
+---
+
+:cttees:
+  brand:
+    :name: Brand Management
+    :site: https://www.apache.org/foundation/marks/pmcs
+    :description: Define how Apache projects should refer to trademarks and display their brand
+  comdev:
+    :name: Community Development
+    :site: https://community.apache.org/
+    :description: Resources to help people become involved with Apache projects
+  concom:
+    :name: Conferences
+    :site: https://apache.org/foundation/conferences.html
+    :description: Conferences
+  dataprivacy:
+    :name: Data Privacy
+    :site: https://privacy.apache.org/
+    :description: Managing the ASF's data privacy strategy
+  diversity:
+    :name: Diversity and Inclusion
+    :site: https://diversity.apache.org/
+    :description: Understanding and promoting the diversity and inclusion of our open source communites
+  fundraising:
+    :name: Fundraising
+    :site: https://www.apache.org/foundation/contributing.html
+    :description: Fund Raising
+  infrastructure:
+    :name: Infrastructure
+    :site: https://www.apache.org/dev/infrastructure.html
+    :description: Infrastructure Team
+  tooling:
+    :site: https://tooling.apache.org/
+    :description: Tooling Team
+    :name: Tooling
+  legal:
+    :name: Legal Affairs
+    :site: https://www.apache.org/legal/
+    :description: Establishing and managing legal policies
+  marketingandpublicity:
+    :name: Marketing and Publicity
+    :site: https://www.apache.org/press/
+    :description: public relations and for the press-related issues
+  publicaffairs:
+    :name: Public Affairs
+    :site: https://www.apache.org/foundation/foundation-projects.html
+    :description: Public Policy and Affairs
+  security:
+    :name: Security
+    :site: https://www.apache.org/security/
+    :description: Security Team
+  tac:
+    :name: Travel Assistance
+    :site: https://tac.apache.org/
+    :description: Travel Assistance Committee
+  w3crelations:
+    :name: W3C Relations
+    :site: https://www.apache.org/foundation/foundation-projects.html#w3c
+    :description: Liaison between the ASF and the World Wide Web Consortium
+  ecmarelations:
+    :name: ECMA Relations
+    :site: https://www.apache.org/foundation/foundation-projects.html
+    :description: Liaison between the ASF and ECMA International
+
+:tlps:
+  arbustum:
+    :name: Arbustum
+    :established: 2002-01
+    :description: Something very important
+  boyau:
+    :name: Boyau
+    :site: https://boyau.apache.org/
+    :description: Something important for sure
+    :established: 2001-01
+...
+# Do not remove the previous line. It is used by Whimsy to find the end of the :tlps section.
+
+#                               DRAFT DRAFT DRAFT
+#                               DRAFT DRAFT DRAFT

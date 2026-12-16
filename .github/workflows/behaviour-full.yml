@@ -106,6 +106,13 @@ jobs:
         with:
           version-file: .tool-versions
 
+      # svn and svnadmin: the record checks the fixture's files out as the roster's working copy (world.checked_out)
+      - name: Install svn
+        if: steps.run.outputs.value == 'true'
+        uses: ./.github/actions/apt-install
+        with:
+          packages: subversion
+
       - name: Install dependencies
         if: steps.run.outputs.value == 'true'
         run: uv sync --frozen --no-dev

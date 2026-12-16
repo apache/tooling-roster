@@ -44,10 +44,16 @@ def nothing_leaves(monkeypatch: pytest.MonkeyPatch) -> Any:
     """No connection off the machine from anything a test runs; one that tries fails the test, whatever
     the app made of the error it was given (`leaving.py`)."""
     leaving.REFUSED.attempts.clear()
+    leaving.OUTSIDE.clear()
     leaving.guard(monkeypatch)
     yield
     if leaving.REFUSED.attempts:
         pytest.fail("the recording tried to leave the machine:\n" + "\n".join(leaving.REFUSED.attempts))
+    # a service the record answers itself (`world.answer_for_the_services`) that the app asked over HTTP: a call the
+    # harness does not answer, which would be recorded as a service that cannot be reached, and pass
+    unanswered = [asked for asked in leaving.OUTSIDE if world.SERVICES in asked]
+    if unanswered:
+        pytest.fail("the app asked a service the record answers, and nothing answered:\n" + "\n".join(unanswered))
 
 
 @pytest.fixture
@@ -68,11 +74,29 @@ def pinned(monkeypatch: pytest.MonkeyPatch) -> Any:
 
 
 @pytest.fixture
-def app(pinned: None, app: Any) -> Any:
+def working_copy(tmp_path: pathlib.Path) -> pathlib.Path:
+    """The roster's working copy of the fixture's files, of this test's own (`world.checked_out`)."""
+    return world.checked_out(tmp_path / "files")
+
+
+@pytest.fixture
+def services(services: dict[str, dict[str, str]], working_copy: pathlib.Path) -> dict[str, dict[str, str]]:
+    """The suite's own (tests/conftest.py), and where the roster's files are beside them. What the roster asks the
+    other services is answered in process (`world.answer_for_the_services`)."""
+    assert all(service["url"] == world.SERVICES for service in services.values()), "the record answers them all"
+    return services | {"roster": {"working_copy": str(working_copy)}}
+
+
+@pytest.fixture
+def app(pinned: None, app: Any, monkeypatch: pytest.MonkeyPatch) -> Any:
     """The suite's app, built after the pins rather than before them, and so after startup began to be
     noted (`pinned`): building it, the migration check and the readers signing in are all `startup`. Its
-    signing key is put in place before it starts, so that nothing has made one of its own yet."""
+    signing key is put in place before it starts, so that nothing has made one of its own yet; and what it asks the
+    other services is answered before it starts, since its first reading asks them."""
     world.pin_the_service_key()
+    world.answer_for_the_services(monkeypatch)
+    # before it starts, whose first reading would read them otherwise, at a moment that differs from run to run
+    world.hold_the_roster_s_roles(monkeypatch)
     return app
 
 
@@ -84,12 +108,11 @@ def _migrated_db_template(pinned: None, tmp_path: pathlib.Path) -> pathlib.Path:
 
 
 @pytest.fixture
-async def clients(running_app: Any, monkeypatch: pytest.MonkeyPatch) -> world.Clients:
+async def clients(running_app: Any, monkeypatch: pytest.MonkeyPatch, working_copy: pathlib.Path) -> world.Clients:
     from app import config
 
     world.pin_the_server_status(monkeypatch)
-    world.hold_the_roster_s_roles(monkeypatch)
-    normalise.name_the_directories(state_dir=str(config.get().base.state_dir_path))
+    normalise.name_the_directories(state_dir=str(config.get().base.state_dir_path), working_copy=str(working_copy))
     normalise.take_counts()
     clients = await world.log_in_everyone(running_app)
     # The test login is the only thing that needs the end-to-end switch. Off again before anybody reads
