@@ -21,6 +21,8 @@ from typing import TYPE_CHECKING, Any
 
 import quart
 
+from app.roster import roles
+
 from . import CLIENT
 
 if TYPE_CHECKING:
@@ -35,6 +37,13 @@ async def handle_forbidden(error: HTTPException) -> Any:
 @CLIENT.errorhandler(404)
 async def handle_not_found(error: HTTPException) -> Any:
     return await quart.render_template("error.html", status_code=404, message=error.description), 404
+
+
+@CLIENT.errorhandler(roles.AccountsUnreadError)
+async def handle_accounts_unread(error: roles.AccountsUnreadError) -> Any:
+    """A page that needs a role, asked before the roster has read the accounts once: the house 503 that says so, and
+    not the 403 of somebody who may not."""
+    return await quart.render_template("error.html", status_code=503, message=str(error)), 503
 
 
 @CLIENT.errorhandler(503)

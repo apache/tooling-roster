@@ -37,6 +37,7 @@ from typing import TYPE_CHECKING, Any, Final, Protocol
 
 import jsonschema
 import sqlmodel
+from asfauthz.quart import service_http
 from asfauthz.quart.service_http import UnavailableError
 from asfauthz.roles import Role
 from sqlmodel import col
@@ -78,6 +79,11 @@ class DirectoryUnavailableError(UnavailableError):
     so of the directory and of nothing else that does not answer."""
 
 
+class DirectoryRefusedError(Exception):
+    """The directory refuses to say whether the address has an account - it does not take the roster's JWT, say. Not
+    a `DirectoryUnavailableError`: no retry puts it right, only the deployment."""
+
+
 class Inviter(Protocol):
     """Who asks to send an invitation: all `may_invite` reads of them. BAT's signed-in user is one."""
 
@@ -98,14 +104,16 @@ def may_invite(user: Inviter, body: Body) -> bool:
 
 async def _account_with(email: str) -> str | None:
     """The uid of an account that has this address, where the directory knows of one. Raises
-    `DirectoryUnavailableError` where the directory cannot be asked: nobody can then be said to have no
-    account."""
+    `DirectoryUnavailableError` where the directory cannot be asked, and `DirectoryRefusedError` where it refuses:
+    nobody can then be said to have no account."""
     from app.directory import client as directory
 
     try:
         accounts = await directory.known()
     except directory.UnavailableError as error:
         raise DirectoryUnavailableError(str(error)) from error
+    except service_http.RefusedError as error:
+        raise DirectoryRefusedError(str(error)) from error
     wanted = email.lower()
     return next((uid for uid, person in accounts.items() if wanted in (m.lower() for m in person.mail)), None)
 
@@ -165,7 +173,8 @@ def _checked(name: str, email: str, vote: str | None) -> tuple[str, str]:
 
 async def draft(body: Body, asked: Invitation) -> Invitation:
     """The invitation as it would be sent, checked and not kept: for the member to read before it goes.
-    Raises `DirectoryUnavailableError` where the directory cannot say whether the address has an account."""
+    Raises `DirectoryUnavailableError` or `DirectoryRefusedError` where the directory cannot say whether the address
+    has an account."""
     name, email = _checked(asked.name or "", asked.email or "", asked.vote)
     if (uid := await _account_with(email)) is not None:
         raise RefusedError(f"{email} is the address of {uid}, who has an account: add them as a committer")

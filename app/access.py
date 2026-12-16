@@ -71,10 +71,14 @@ class _Source:
     """The roster's roles, and the test login's beside them."""
 
     def holding(self, uid: str) -> Holding | None:
-        held = roster_roles.RosterSource().holding(uid)
         granted = _granted_by_the_test_login(uid)
         if not granted:
-            return held
+            return roster_roles.RosterSource().holding(uid)
+        try:
+            held = roster_roles.RosterSource().holding(uid)
+        except roster_roles.AccountsUnreadError:
+            # the roles the test login names stand by themselves, read from the directory or not
+            held = None
         return dataclasses.replace(held or Holding(), roles=(held.roles if held else frozenset()) | granted)
 
 
@@ -115,11 +119,12 @@ async def current_user() -> User | None:
     uid = str(client_session.uid)
     # what `require_role` asks: the registered roles, less those this session dropped
     held = authz_access.roles().without(get_dropped_roles())
-    return User(
-        uid=uid,
-        fullname=str(client_session.fullname or uid),
-        roles=frozenset(role for role in roster_roles.GIVEN if held.holds(uid, role)),
-    )
+    try:
+        roles = frozenset(role for role in roster_roles.GIVEN if held.holds(uid, role))
+    except roster_roles.AccountsUnreadError:
+        # a page still shows what needs no role; one that needs a role asks `require_role`, which answers 503
+        roles = frozenset()
+    return User(uid=uid, fullname=str(client_session.fullname or uid), roles=roles)
 
 
 async def user_or_abort() -> User:

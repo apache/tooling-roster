@@ -124,6 +124,11 @@ def _unanswered(why: str) -> Callable[[DirectoryFake], None]:
     return holding
 
 
+def _refusing(_fake: DirectoryFake) -> None:
+    """The directory answering who has an address, and refusing to say who the member is."""
+    raise service_http.RefusedError(401, "Unauthorized")
+
+
 @pytest.mark.parametrize(
     ("holding", "signed"),
     [
@@ -135,8 +140,9 @@ def _unanswered(why: str) -> Callable[[DirectoryFake], None]:
         (lambda fake: fake.add("zulalila", "", "zulalila@example.org"), "Zula Purdy <zulalila@apache.org>"),
         (_unanswered("the directory has not read LDAP yet"), "Zula Purdy <zulalila@apache.org>"),
         (_unanswered("the directory answered 503"), "Zula Purdy <zulalila@apache.org>"),
+        (_refusing, "Zula Purdy <zulalila@apache.org>"),
     ],
-    ids=["named", "unknown", "unnamed", "not-read", "unavailable"],
+    ids=["named", "unknown", "unnamed", "not-read", "unavailable", "refused"],
 )
 async def test_the_member_signs_with_the_name_the_directory_has_or_the_one_committee_info_writes(
     authenticated_client, sent, monkeypatch, directory_fake, holding: Callable[[DirectoryFake], None], signed
@@ -317,7 +323,8 @@ async def test_only_the_directory_not_answering_is_said_to_be_the_directory_s(
 async def test_a_directory_that_refuses_is_not_said_to_be_one_that_cannot_be_asked(
     authenticated_client, sent, monkeypatch, route
 ) -> None:
-    """A 403 from the directory - a JWT it cannot check - is a deployment error, and not "try again"."""
+    """A 403 from the directory - a JWT it cannot check - is a deployment error: 503 that says the directory refuses,
+    and not "try again", nor a bare 500. Nothing is drafted or sent as if nobody had the address."""
 
     async def refused() -> dict[str, directory.Person]:
         raise service_http.RefusedError(403, "not signed in")
@@ -327,8 +334,11 @@ async def test_a_directory_that_refuses_is_not_said_to_be_one_that_cannot_be_ask
 
     response = await chair.post(f"/api/roster/record/boyau/{route}", json=CANDIDATE)
 
-    assert "the directory cannot be asked" not in await response.get_data(as_text=True)
-    assert response.status_code == 500
+    said = await response.get_data(as_text=True)
+    assert response.status_code == 503
+    assert "the directory refuses the roster, and cannot say whether the address has an account" in said
+    assert "the directory cannot be asked" not in said
+    assert "try again" not in said
     assert sent == []
 
 

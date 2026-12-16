@@ -116,9 +116,13 @@ def _held(uid: str) -> set[str]:
 
 
 async def test_the_roles_are_the_directory_s_admins_and_the_holders_of_the_secretary_s_offices(answers) -> None:
-    assert not roles.roles().knows("bob"), "nobody is known before the first reading"
+    with pytest.raises(roles.AccountsUnreadError):
+        roles.roles().knows("bob")  # before the first reading nobody can be said to be anybody, or nobody
+    assert roles.stale()
 
     await roles.refresh()
+
+    assert not roles.stale()
 
     assert _held("bob") == {"ADMIN"} and _held("mia") == {"ADMIN"}
     assert _held("sec") == {"SECRETARY"}
@@ -137,6 +141,19 @@ async def test_a_part_that_cannot_be_read_keeps_what_was_read_last(answers, fail
     await roles.refresh()
 
     assert _held("bob") == {"ADMIN"} and _held("sec") == {"SECRETARY"} and roles.roles().knows("zed")
+    assert roles.stale(), "read again soon"
+
+
+async def test_until_the_accounts_are_read_once_nobody_is_said_to_be_anybody(answers) -> None:
+    """The admins and the Secretaries read, the accounts not: a check is still `AccountsUnreadError`, and not None for
+    nobody - a 403 would tell an ASF member they may not, when the roster could not ask."""
+    answers["known"] = UnavailableError("the directory has not read LDAP yet")
+
+    await roles.refresh()
+
+    assert roles.stale()
+    with pytest.raises(roles.AccountsUnreadError):
+        roles.roles().knows("bob")
 
 
 # --- the working copy of its own -----------------------------------------------------------------

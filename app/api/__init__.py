@@ -29,6 +29,7 @@ from asfauthz.quart.api import plain
 from asfauthz.quart.service_http import UnavailableError
 
 from app.roster import api as roster
+from app.roster import roles as roster_roles
 from app.roster_working_copy import NoFilesError
 
 from . import routes
@@ -46,6 +47,14 @@ async def answer_a_service_that_does_not_answer(error: UnavailableError) -> quar
     cannot read, and not the blueprint's 500. Logged with where it was asked, which the answer does not name."""
     _LOGGER.warning("roster: a service it asks did not answer: %s", error)
     return plain("a service the roster asks cannot answer just now: try again", 503)
+
+
+@API.errorhandler(roster_roles.AccountsUnreadError)
+async def answer_accounts_unread(error: roster_roles.AccountsUnreadError) -> quart.Response:
+    """A check of who the reader is before the roster has read the accounts once: 503 that says so, and not the 403
+    of somebody who may not - nor "try again", since a directory that refuses the roster is the deployment's to fix.
+    `app.tasks` reads them again within a minute."""
+    return plain(str(error), 503)
 
 
 @API.errorhandler(NoFilesError)

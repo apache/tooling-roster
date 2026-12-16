@@ -36,6 +36,7 @@ import logging
 from email.utils import formataddr
 from typing import TYPE_CHECKING, Final
 
+from asfauthz.quart.service_http import RefusedError
 from asfauthz.service_identity import ROSTER, acting_as
 
 from app import config, mail, slugs
@@ -157,7 +158,8 @@ async def _name(uid: str) -> str:
 
     try:
         person = await directory.find(uid)
-    except directory.UnavailableError:
+    except directory.UnavailableError, RefusedError:
+        # a refusal is logged as an error where the roles are read (`app.roster.roles`), every hour
         return uid
     return person.name if person is not None and person.name else uid
 

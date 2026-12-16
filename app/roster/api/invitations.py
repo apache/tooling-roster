@@ -25,13 +25,15 @@ not a committer yet.
 from __future__ import annotations
 
 import dataclasses
+import logging
 from email.utils import formataddr
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 import quart
 import quart_schema
 from asfauthz.quart import access
 from asfauthz.quart.api import API
+from asfauthz.quart.service_http import RefusedError
 
 from app.directory import client as directory
 from app.roster import invitations, store
@@ -43,6 +45,8 @@ if TYPE_CHECKING:
     from asfauthz.quart.access import Reader
 
     from app.roster.record import Body
+
+_LOGGER: Final = logging.getLogger(__name__)
 
 
 @dataclasses.dataclass
@@ -60,7 +64,8 @@ async def _signed(user: Reader, roster: store.Roster) -> str:
     the name committee-info writes them with; and where that has none either, the uid."""
     try:
         person = await directory.find(user.uid)
-    except directory.UnavailableError:
+    except directory.UnavailableError, RefusedError:
+        # a refusal is logged as an error where the roles are read (`app.roster.roles`), every hour
         person = None
     if person is not None and person.name:
         return person.name
@@ -123,6 +128,13 @@ async def _drafted(body_id: str, data: Inviting) -> tuple[Body, Reader, Invitati
     except invitations.DirectoryUnavailableError:
         # not drafted as if nobody had the address: somebody with an account is added, not invited
         quart.abort(503, description="the directory cannot be asked now: try again")
+    except invitations.DirectoryRefusedError as error:
+        # the deployment's to fix, which only this line tells: BAT's client reads any 5xx as a service that does not
+        # answer
+        _LOGGER.error("roster: the directory refuses to say whether an address has an account: %s", error)
+        quart.abort(
+            503, description="the directory refuses the roster, and cannot say whether the address has an account"
+        )
     return body, user, invitation, await _signed(user, roster)
 
 
