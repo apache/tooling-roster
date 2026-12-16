@@ -299,7 +299,8 @@ President's committee, the board first and the rest in name order:
   would read as a Foundation with no officers. A read anybody may make does not seed the record nor take
   the lock its writes take; a signed-in read or the feed's catch-up (`feed.catch_up`) seeds it.
 
-BAT draws it at `/roster/orgchart` (`app/client/org_chart.py`, `orgchart.html`), public too: each entry under
+The roster draws it at `/orgchart` (`app/client/orgchart.py`, `orgchart.html`), public too, as BAT drew it at
+`/roster/orgchart` before the roster moved out: each entry under
 the one it reports to, by kind and then by name, with the board at the top. A `kind` line is drawn as a
 `resolution` line is. What cannot be placed under the board is in a section of its own, "Reporting line not
 on record", each with its reason: `unknown` (a President's committee says there is no President), a
@@ -308,10 +309,11 @@ Indenting stops at three levels, and an entry below that is listed beside its pa
 it reports to. A body whose line leads into a loop without being on it is under the body it reports to;
 the loop's first body, in chart order, heads it. Before the record is read the page answers 503 with an
 empty state, as the API does. A reader who is not signed in gets `Cache-Control: public, max-age=300`, as
-the API's, and the PMCs linked to projects.apache.org, since `/committees` needs a sign-in; a signed-in
-reader's page names them in its sidebar, so it is `private`. The offices' board history links are read
-from the store once for the page (`board_history_pages.page_urls`). Each office's page says its line in
-the header (`org_chart.line_of`), and is served without it where the chart cannot be read.
+the API's, and the PMCs linked to projects.apache.org, since the roster's home page needs a sign-in; a
+signed-in reader's page names them in its sidebar, so it is `private`, and links the home page for the PMCs.
+Each body links to its page here, and each holder, named as a body's page names them, to the roster's page of
+them. BAT's chart linked each office to its board history on <www.apache.org>, which BAT core works out from the
+published minutes; the roster cannot read those, and its chart has no such link.
 
 ## The roster's changes
 
@@ -795,8 +797,6 @@ has them at its next reload of the roster.
 
 ## What it does not do yet
 
-- **The org chart.** The roster's pages of a body (`/bodies/<record id>`), of a person (`/people/<uid>`) and the
-  list of bodies on its home page are here; the org chart is still BAT's (apache/tooling-agenda#1241).
 - **Its admin pages.** What an admin does to the roster by hand is the roster's routes (`app/roster/api/operations.py`,
   for an admin and for BAT core): `GET /api/roster/drift?file=`, `POST /api/roster/reseed`,
   `POST /api/roster/import-reporter`, `GET /api/roster/reporting-lines` and `POST /api/roster/import-reporting-lines`.

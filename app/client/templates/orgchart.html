@@ -1,0 +1,140 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}
+  Org Chart
+{% endblock title %}
+
+{% block page_title %}
+  Org Chart
+{% endblock page_title %}
+
+{#
+  Whom each office and committee reports to, as nested lists drawn as a tree: each body under the one it
+  reports to, by kind and then by name (app/client/orgchart.py). A line a resolution set and a line the
+  body's kind gives it read the same, since both are the line. What cannot be placed under the board is
+  in a section of its own, with the reason.
+#}
+
+{% macro holder(node) -%}
+  {%- set uid = node.entry.holder -%}
+  {%- if node.entry.kind != "board" -%}
+    <span class="bat-orgchart-holder">
+      {%- if not node.is_office %}Chair{% endif %}
+      {# the person inline (design book §07): an attribute of the row, whose subject is the body #}
+      {% if uid %}
+        <a href="{{ url_for('client.person', uid=uid) }}">{{ drawn.names.get(uid) or uid }}</a>
+      {% else %}
+        <span class="bat-person-vacant">Vacant</span>
+      {% endif -%}
+    </span>
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro name(item) -%}
+  {%- if drawn.pages[item.id] -%}
+    <a href="{{ drawn.pages[item.id] }}">{{ item.name }}</a>
+  {%- else -%}
+    {{ item.name }}
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro node(item) -%}
+  <div class="bat-orgchart-node">
+    <span class="bat-orgchart-name">{{ name(item) }}</span>
+    {{ holder(item) }}
+    {% if item.entry.kind == "board" %}
+      <p class="bat-orgchart-note">Elected by the Members of the Foundation.</p>
+    {% endif %}
+    {% if item.via %}<p class="bat-orgchart-note">Reports to {{ item.via }}.</p>{% endif %}
+    {% if item.reason %}<p class="bat-orgchart-note">{{ item.reason }}</p>{% endif %}
+  </div>
+  {% if item.children or (item.entry.kind == "board" and drawn.pmcs) %}
+    <div class="bat-orgchart-children">
+      {% for heading, members in item.groups %}
+        {% set label = "orgchart-" ~ item.id ~ "-" ~ loop.index %}
+        <p class="bat-orgchart-kind" id="{{ label }}">{{ heading }}</p>
+        <ul class="bat-orgchart-list" aria-labelledby="{{ label }}">
+          {% for child in members %}<li data-orgchart-body="{{ child.id }}">{{ node(child) }}</li>{% endfor %}
+        </ul>
+      {% endfor %}
+      {% if item.entry.kind == "board" and drawn.pmcs %}
+        <p class="bat-orgchart-pmcs" id="orgchart-pmcs">
+          {{ drawn.pmcs }} project management {{ "committee reports" if drawn.pmcs == 1 else "committees report" }} to the board too.
+          {% if signed_in %}
+            <a href="{{ url_for('client.home') }}">The roster's home page</a> lists them.
+          {% else %}
+            <a href="https://projects.apache.org/committees.html"
+               target="_blank"
+               rel="noopener">projects.apache.org lists them <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>.
+          {% endif %}
+        </p>
+      {% endif %}
+    </div>
+  {% endif %}
+{%- endmacro %}
+
+{% block content %}
+  <div class="container-fluid">
+    <div class="row gy-3 py-2">
+      {% if drawn is none %}
+        <div class="col-12 col-xl-8">
+          <section class="card"
+                   id="orgchart-unavailable"
+                   aria-labelledby="orgchart-unavailable-title">
+            <div class="card-header">
+              <h2 class="card-title fs-4 mb-0" id="orgchart-unavailable-title">No org chart yet</h2>
+            </div>
+            <div class="card-body">
+              <p class="mb-0">
+                The chart is drawn from the roster's record, and the roster has not read its record from
+                committee-info yet. It does the first time somebody who is signed in reads the record, or when
+                it next catches up with the board's records feed. Try again in a few minutes.
+              </p>
+            </div>
+          </section>
+        </div>
+      {% else %}
+        <div class="col-12 col-xl-8">
+          <section class="card" id="orgchart" aria-labelledby="orgchart-title">
+            <div class="card-header">
+              <h2 class="card-title fs-4 mb-0" id="orgchart-title">Reporting lines</h2>
+            </div>
+            <div class="card-body">
+              <p class="bat-orgchart-lead">
+                Each office and committee is under the one it reports to: as a board resolution set it, or
+                where none did, as its kind of office or committee does.
+              </p>
+              <ul class="bat-orgchart bat-orgchart-root">
+                <li data-orgchart-body="{{ drawn.chart.board.id }}">{{ node(drawn.chart.board) }}</li>
+              </ul>
+            </div>
+          </section>
+        </div>
+        {% if drawn.chart.not_on_record %}
+          <div class="col-12 col-xl-8">
+            <section class="card" id="not-on-record" aria-labelledby="not-on-record-title">
+              <div class="card-header">
+                <h2 class="card-title fs-4 mb-0" id="not-on-record-title">Reporting line not on record</h2>
+              </div>
+              <div class="card-body">
+                <p class="bat-orgchart-lead">
+                  The record does not say whom these report to, or what it says leads nowhere on the chart.
+                  What reports to one of them is under it.
+                </p>
+                <ul class="bat-orgchart">
+                  {% for item in drawn.chart.not_on_record %}<li data-orgchart-body="{{ item.id }}">{{ node(item) }}</li>{% endfor %}
+                </ul>
+              </div>
+            </section>
+          </div>
+        {% endif %}
+        <div class="col-12 col-xl-8">
+          <p class="small text-muted px-1">
+            The chart shows offices and committees only: staff and contractors are not on it.
+            Each body's page says who holds it and what changed.
+          </p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock content %}

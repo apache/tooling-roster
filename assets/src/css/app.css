@@ -1246,3 +1246,123 @@ a.bat-person:focus-visible .bat-person-name {
 .bat-body-description {
   max-width: 66ch;
 }
+
+/* The org chart (/orgchart): nested lists, each body under the one it reports to, the lines drawn
+   as rules - a rule down the side of what reports to a body, and a tick to each. A row is a body: its name,
+   its holder inline (§07). `--bat-orgchart-row` is the height of a
+   row's first line, which the tick meets, and on a phone the touch target (§18). */
+.bat-orgchart {
+  --bat-orgchart-row: 1.75rem;
+  --bat-orgchart-indent: 1.25rem;
+
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.bat-orgchart-list {
+  list-style: none;
+  margin: 0 0 var(--bat-space-2);
+  padding: 0;
+}
+
+.bat-orgchart-children {
+  margin-left: calc(var(--bat-orgchart-indent) / 2);
+  padding-left: var(--bat-orgchart-indent);
+  border-left: 1px solid var(--bat-rule);
+}
+
+.bat-orgchart-list > li {
+  position: relative;
+}
+
+.bat-orgchart-list > li::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--bat-orgchart-row) / 2);
+  left: calc(-1 * var(--bat-orgchart-indent));
+  width: calc(var(--bat-orgchart-indent) - 0.375rem);
+  border-top: 1px solid var(--bat-rule);
+}
+
+.bat-orgchart-node {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--bat-space-3);
+}
+
+.bat-orgchart-name,
+.bat-orgchart-holder {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: var(--bat-orgchart-row);
+}
+
+.bat-orgchart-name {
+  font-weight: 600;
+  color: var(--bat-ink);
+}
+
+/* The board is the chart's root, and the one row set larger. */
+.bat-orgchart-root > li > .bat-orgchart-node .bat-orgchart-name {
+  font-family: 'Montserrat', var(--bs-font-sans-serif);
+  font-size: var(--bat-text-section);
+}
+
+/* A row of a list rather than a link in prose (§09): underlined on hover and on focus. */
+.bat-orgchart a:any-link {
+  text-decoration: none;
+}
+
+.bat-orgchart a:hover,
+.bat-orgchart a:focus-visible {
+  text-decoration: underline;
+}
+
+.bat-orgchart-lead {
+  max-width: 40rem;
+  font-size: var(--bat-text-ui);
+  color: var(--bat-muted);
+}
+
+.bat-orgchart-holder,
+.bat-orgchart-note,
+.bat-orgchart-kind,
+.bat-orgchart-pmcs {
+  font-size: var(--bat-text-ui);
+  color: var(--bat-muted);
+}
+
+.bat-orgchart-note {
+  flex-basis: 100%;
+  margin: 0 0 var(--bat-space-2);
+}
+
+.bat-orgchart-kind {
+  margin: var(--bat-space-2) 0 0;
+  font-weight: 600;
+}
+
+.bat-orgchart-pmcs {
+  margin: var(--bat-space-2) 0;
+}
+
+@media (width < 768px) {
+  .bat-orgchart {
+    --bat-orgchart-row: 44px;
+    --bat-orgchart-indent: 0.875rem;
+  }
+
+  .bat-orgchart-node {
+    column-gap: var(--bat-space-2);
+  }
+
+  .bat-orgchart-name a,
+  .bat-orgchart-holder a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

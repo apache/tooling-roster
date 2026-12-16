@@ -369,7 +369,7 @@ async def test_the_uids_a_page_holds_are_named_by_the_directory_or_the_files(aut
 async def test_where_the_directory_cannot_be_asked_the_uids_are_named_as_the_files_name_them(
     authenticated_client, monkeypatch
 ) -> None:
-    """As the page's own header names them (`bodies._names`): the two never name one person two ways."""
+    """As the page's own header names them (`bodies.people_named`): the two never name one person two ways."""
     client = await authenticated_client("eve", "admin")
     await client.get("/api/roster/record")
     monkeypatch.setattr(config.get().directory, "url", "http://127.0.0.1:1")

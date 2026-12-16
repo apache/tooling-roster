@@ -141,7 +141,7 @@ async def _record() -> store.Roster:
         raise UnreadableError("committee-info, which it reads its record from, cannot be read") from error
 
 
-async def _names(record: store.Roster) -> dict[str, str]:
+async def people_named(record: store.Roster) -> dict[str, str]:
     """The name of each person the directory or the files name: the directory's first, as `GET /api/roster/named`
     has them. Where the directory cannot be asked, the files' alone."""
     written = record.layout.people() if record.layout is not None else {}
@@ -167,7 +167,7 @@ def _listed(body: Body, names: dict[str, str]) -> Listed:
 async def current() -> list[Group]:
     """Every current body, by kind in `GROUPS`'s order and then by name, each with who holds its seat."""
     record = await _record()
-    names = await _names(record)
+    names = await people_named(record)
     bodies = sorted((body for body in record.bodies.values() if body.current), key=lambda body: body.name.casefold())
     return [
         Group(heading, _seat_label(kind), [_listed(body, names) for body in bodies if body.kind is kind])
@@ -188,7 +188,7 @@ async def page(body_id: str, *, reader: str, may_run: bool) -> Page | None:
     body = record.bodies.get(body_id)
     if body is None:
         return None
-    names = await _names(record)
+    names = await people_named(record)
     above = record.bodies.get(body.reports_to) if body.reports_to is not None else None
     office = body.kind.is_office
     return Page(
@@ -227,7 +227,7 @@ async def somebody(uid: str, body_page: Callable[[str], str]) -> Somebody | None
         # the uid as a repr: it is the path's, newlines too
         _LOGGER.error("roster: the directory refuses to say who %r is: %s", uid, error)
         raise UnreadableError("the directory, which says who has an account, refuses the roster") from error
-    names = await _names(record)
+    names = await people_named(record)
     return Somebody(
         seat=Seat(uid=uid, name=names.get(uid)), pages={body_id: body_page(body_id) for body_id in record.bodies}
     )

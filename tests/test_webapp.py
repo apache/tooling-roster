@@ -280,20 +280,22 @@ def _sidebar_links(page: str) -> list[str]:
 
 async def test_the_sidebar_offers_each_reader_the_pages_they_may_open(running_app, authenticated_client):
     signed_out = await (await running_app.test_client().get("/")).get_data(as_text=True)
-    assert _sidebar_links(signed_out) == ["Home"]
+    assert _sidebar_links(signed_out) == ["Home", "Org chart"], "the chart is for anybody"
     assert "Sign in</a>" in _sidebar(signed_out) and "Administration" not in signed_out
 
     secretary = await (await (await authenticated_client("ada", "secretary")).get("/")).get_data(as_text=True)
-    assert _sidebar_links(secretary) == ["Home", "Documentation"]
+    assert _sidebar_links(secretary) == ["Home", "Org chart", "Documentation"]
     assert "<code>ada</code>" in _sidebar(secretary) and "Administration" not in secretary
     # the reader by uid alone: the test login's name for ada is "Named ada"
     assert "Named ada" not in secretary
 
     nobody = await (await (await authenticated_client("zed")).get("/")).get_data(as_text=True)
-    assert _sidebar_links(nobody) == ["Home"], "a signed-in reader with no role is offered no Documentation link"
+    assert _sidebar_links(nobody) == ["Home", "Org chart"], (
+        "a signed-in reader with no role is offered no Documentation link"
+    )
 
     admin = await (await (await authenticated_client("zed", "admin")).get("/admin/data")).get_data(as_text=True)
-    assert _sidebar_links(admin) == ["Home", "Documentation", "Data browser", "Server status"]
+    assert _sidebar_links(admin) == ["Home", "Org chart", "Documentation", "Data browser", "Server status"]
     assert re.search(r'aria-label="Data browser"[^>]*aria-current="page"', admin), "the page open is marked"
 
 
