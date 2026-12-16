@@ -27,7 +27,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from asfauthz.quart.service_http import UnavailableError
+from asfauthz.quart.service_http import RefusedError, UnavailableError
 
 from app.roster import service, store
 from app.roster.feed import seed_if_needed
@@ -40,6 +40,11 @@ if TYPE_CHECKING:
 class DirectoryUnavailableError(UnavailableError):
     """The directory cannot be asked whether a uid the record does not name is somebody: its own error, so that
     the route says so of the directory and of nothing else that does not answer."""
+
+
+class DirectoryRefusedError(Exception):
+    """The directory refuses to say whether a uid the record does not name is somebody - it does not take the
+    roster's JWT, say. Not a `DirectoryUnavailableError`: no retry puts it right, only the deployment."""
 
 
 async def bodies() -> list[Body]:
@@ -77,6 +82,8 @@ async def known(uid: str, record: Iterable[Body]) -> bool:
         return await directory.find(uid) is not None
     except directory.UnavailableError as error:
         raise DirectoryUnavailableError(str(error)) from error
+    except RefusedError as error:
+        raise DirectoryRefusedError(str(error)) from error
 
 
 def _seat(body: Body) -> dict[str, Any]:
@@ -124,8 +131,8 @@ def memberships(uid: str, record: Iterable[Body]) -> dict[str, Any]:
 
 async def answer(uid: str) -> dict[str, Any] | None:
     """What `GET /api/roster/people/<uid>` answers: what `uid` is on now (`memberships`) - or None, its 404,
-    for a uid neither the record nor the directory knows. `DirectoryUnavailableError`, its 503, as `known`
-    raises it."""
+    for a uid neither the record nor the directory knows. `DirectoryUnavailableError` and `DirectoryRefusedError`,
+    its 503s, as `known` raises them."""
     record = await bodies()
     if not await known(uid, record):
         return None

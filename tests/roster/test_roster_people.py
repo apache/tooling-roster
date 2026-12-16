@@ -274,6 +274,28 @@ async def test_where_the_directory_cannot_be_asked_only_somebody_the_record_name
     assert "the directory cannot be asked now: try again" in await unknown.get_data(as_text=True)
 
 
+async def test_where_the_directory_refuses_the_roster_only_somebody_the_record_names_is_answered(
+    authenticated_client, monkeypatch
+) -> None:
+    """A refusal - the directory cannot check the roster's JWT, say - cannot say a uid is nobody either: 503 and not
+    a bare 500. It is a deployment error, and not "try again", nor said to be a directory that cannot be asked."""
+
+    async def refused(uid: str) -> None:
+        raise service_http.RefusedError(401, f"the directory refuses to say who {uid} is")
+
+    monkeypatch.setattr(directory, "find", refused)
+    client = await authenticated_client("jorn")
+
+    unknown = await client.get("/api/roster/people/nosuchperson")
+
+    assert (await client.get("/api/roster/people/bt")).status_code == 200
+    said = await unknown.get_data(as_text=True)
+    assert unknown.status_code == 503
+    assert "the directory refuses the roster" in said
+    assert "try again" not in said
+    assert "the directory cannot be asked" not in said
+
+
 @pytest.mark.parametrize("answering", [True, False], ids=["the directory answering", "nothing answering"])
 async def test_a_uid_that_is_a_step_up_the_path_is_nobody(authenticated_client, monkeypatch, answering) -> None:
     """`..` is no uid, and no request to the directory can name it: 404, whether the directory answers or not."""
@@ -305,23 +327,6 @@ async def test_only_the_directory_not_answering_is_said_to_be_the_directory_s(
     said = await response.get_data(as_text=True)
     assert "the directory cannot be asked" not in said
     assert (response.status_code, said) == (503, "a service the roster asks cannot answer just now: try again")
-
-
-async def test_a_directory_that_refuses_is_not_said_to_be_one_that_cannot_be_asked(
-    authenticated_client, monkeypatch
-) -> None:
-    """A 403 from the directory - a JWT it cannot check - is a deployment error, and not "try again"."""
-
-    async def refused(_uid: str) -> None:
-        raise service_http.RefusedError(403, "not signed in")
-
-    monkeypatch.setattr(directory, "find", refused)
-    client = await authenticated_client("jorn")
-
-    response = await client.get("/api/roster/people/nosuchperson")
-
-    assert "the directory cannot be asked" not in await response.get_data(as_text=True)
-    assert response.status_code == 500
 
 
 async def test_without_a_session_nothing_is_answered(running_app) -> None:
