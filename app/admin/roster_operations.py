@@ -37,6 +37,11 @@ from . import ADMIN
 
 _LOGGER: Final = logging.getLogger(__name__)
 
+_FEED_REFUSES: Final = (
+    "the board records feed refuses the roster. That is the deployment's to put right - the feed does not take the "
+    "roster's token - and trying again will not help."
+)
+
 
 def said(at: datetime.datetime) -> str:
     """A time in prose, as the design book writes one (§07, §10): absolute, with its zone - `Wed 18 Jun 2025, 21:00
@@ -110,16 +115,25 @@ async def import_reporter_history() -> tuple[str, int]:
     """Import reporter.apache.org's history of who joined which committee, once, as the roster's own. Fills in and never
     overwrites, so running it again changes nothing the first run or the write API has already said."""
     by = (await access.user_or_abort()).uid
+    not_imported = "Reporter's history was not imported"
     try:
         imported = await to_the_end(operations.import_reporter(by))
     except RefusedError as error:
-        return await _page(failed=f"Reporter's history was not imported: {error.message}", status=error.status)
+        # "Nothing was imported: the file has to be put right in svn first. ...", as the operation says it
+        return await _page(failed=error.message, status=error.status)
+    except operations.ReporterUnavailableError as error:
+        _LOGGER.warning("roster: reporter's history was not imported: %s", error)
+        return await _page(failed=f"{not_imported}: reporter.apache.org does not answer. Try again later.", status=503)
     except UnavailableError as error:
         _LOGGER.warning("roster: reporter's history was not imported: %s", error)
         return await _page(
-            failed="Reporter's history was not imported: reporter.apache.org does not answer. Try again later.",
+            failed=f"{not_imported}: the board records feed, which the roster first reads its record against, does not "
+            "answer. Try again later.",
             status=503,
         )
+    except operations.FeedRefusedError as error:
+        _LOGGER.error("roster: reporter's history was not imported, the board records refuse the roster: %s", error)
+        return await _page(failed=f"{not_imported}: {_FEED_REFUSES}", status=500)
     unknown = ", ".join(imported["unknown_committees"]) or "none"
     changes = imported["changes"]
     return await _page(
@@ -134,6 +148,9 @@ async def reporting_lines_page() -> tuple[str, int]:
     """What the import of the reporting lines would do now, office by office, and the form that does it. Reads only."""
     try:
         lines = await operations.reporting_lines()
+    except operations.FeedRefusedError as error:
+        _LOGGER.error("roster: the reporting lines were not previewed, the board records refuse the roster: %s", error)
+        return await _lines_page(failed=f"Nothing is shown: {_FEED_REFUSES}", status=500)
     except UnavailableError as error:
         # "the board records cannot be asked now: ...", as `operations.reporting_lines` says it
         return await _lines_page(failed=f"Nothing is shown: {error}. Try again later.", status=503)
@@ -149,6 +166,9 @@ async def import_reporting_lines() -> tuple[str, int]:
         lines = await to_the_end(operations.import_reporting_lines(by))
     except RefusedError as error:
         return await _lines_page(failed=error.message, status=error.status)
+    except operations.FeedRefusedError as error:
+        _LOGGER.error("roster: no reporting line was imported, the board records refuse the roster: %s", error)
+        return await _lines_page(failed=f"Nothing was imported: {_FEED_REFUSES}", status=500)
     except UnavailableError as error:
         return await _lines_page(failed=f"Nothing was imported: {error}. Try again later.", status=503)
     return await _lines_page(lines=lines, done=True)

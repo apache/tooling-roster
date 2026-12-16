@@ -29,7 +29,7 @@ import pytest
 from asfauthz.quart.service_http import RefusedError, UnavailableError
 
 from app import config
-from app.roster import files, operations
+from app.roster import feed, files, operations, reporter
 
 _CHECKED = datetime.datetime(2026, 11, 11, 3, 15, tzinfo=datetime.UTC)
 _DIFF = ["--- CI_TXT", "+++ rendered", "@@ -1 +1 @@", "-a line", "+another line"]
@@ -195,32 +195,76 @@ async def test_the_import_of_reporter_s_history_says_what_it_did(authenticated_c
     assert "Committees the roster does not have: oldone." in page
 
 
-@pytest.mark.parametrize(
-    ("raised", "status", "said"),
-    [
-        (
-            RefusedError(409, "Nothing was imported: the file has to be put right in svn first."),
-            409,
-            "put right in svn",
-        ),
-        (UnavailableError("reporter.apache.org at 127.0.0.1:1 did not answer"), 503, "does not answer. Try again"),
-    ],
-    ids=["refused", "unavailable"],
-)
-async def test_an_import_of_reporter_s_history_that_did_nothing_says_why(
-    authenticated_client, last_check, monkeypatch, raised, status, said
-) -> None:
-    async def failing(_by: str | None) -> dict[str, Any]:
+async def test_an_import_the_files_cannot_carry_says_so_once(authenticated_client, last_check, monkeypatch) -> None:
+    async def refused(_by: str | None) -> dict[str, Any]:
+        raise RefusedError(
+            409, "Nothing was imported: the file has to be put right in svn first. Two rows are one body."
+        )
+
+    monkeypatch.setattr(operations, "import_reporter", refused)
+
+    status, page = await _page(await _admin(authenticated_client), "/admin/roster/import-reporter", "POST")
+
+    assert status == 409
+    assert "Nothing was imported: the file has to be put right in svn first. Two rows are one body." in page
+    assert "not imported: Nothing" not in page
+
+
+def _reporter_answers(monkeypatch) -> None:
+    async def fetched() -> tuple[dict[str, Any], dict[str, Any]]:
+        return {}, {}
+
+    monkeypatch.setattr(reporter, "fetch", fetched)
+
+
+def _seeding_raises(monkeypatch, raised: Exception) -> None:
+    async def seeding() -> None:
         raise raised
 
-    monkeypatch.setattr(operations, "import_reporter", failing)
+    monkeypatch.setattr(feed, "ensure_seeded", seeding)
 
-    answered, page = await _page(await _admin(authenticated_client), "/admin/roster/import-reporter", "POST")
 
-    assert answered == status
-    assert 'id="operation-failed"' in page
-    assert said in page
-    assert "127.0.0.1" not in page
+async def test_where_reporter_does_not_answer_the_page_says_it_is_reporter(
+    authenticated_client, last_check, monkeypatch
+) -> None:
+    """Through the operation, as reporter fails: its client's error, which is no `UnavailableError` of its own."""
+    monkeypatch.setattr(reporter, "COMMITTERS_URL", "http://127.0.0.1:1/projects.json")
+
+    status, page = await _page(await _admin(authenticated_client), "/admin/roster/import-reporter", "POST")
+
+    assert status == 503
+    assert "Reporter&#39;s history was not imported: reporter.apache.org does not answer. Try again later." in page
+    assert "127.0.0.1" not in page, "where it was asked is the log's"
+
+
+async def test_where_the_feed_does_not_answer_the_page_says_it_is_the_feed(
+    authenticated_client, last_check, monkeypatch
+) -> None:
+    _reporter_answers(monkeypatch)
+    _seeding_raises(monkeypatch, UnavailableError("board_records.url is not set"))
+
+    status, page = await _page(await _admin(authenticated_client), "/admin/roster/import-reporter", "POST")
+
+    assert status == 503
+    assert "the board records feed, which the roster first reads its record against, does not answer" in page
+    assert "reporter.apache.org does not answer" not in page
+
+
+async def test_a_feed_that_refuses_the_roster_is_not_said_to_refuse_the_admin(
+    authenticated_client, last_check, monkeypatch
+) -> None:
+    """The feed refusing the roster's token is the deployment's error, 500, and not the 403 of an admin who may not -
+    on the page and on the API's route alike."""
+    _reporter_answers(monkeypatch)
+    _seeding_raises(monkeypatch, RefusedError(403, "the board records refused the roster's token"))
+    client = await _admin(authenticated_client)
+
+    status, page = await _page(client, "/admin/roster/import-reporter", "POST")
+    api = await client.post("/api/roster/import-reporter")
+
+    assert status == 500
+    assert "the board records feed refuses the roster" in page
+    assert api.status_code == 500
 
 
 _LINES: dict[str, Any] = {
@@ -269,6 +313,37 @@ async def test_the_import_of_the_reporting_lines_says_what_it_did(authenticated_
     assert status == 200
     assert "Imported: 2 lines set." in page
     assert "Import reporting lines</button>" not in page, "done: what it did, and no button to do it again"
+
+
+async def test_before_the_roster_is_seeded_the_reporting_lines_page_says_the_import_reads_it_first(
+    authenticated_client, monkeypatch
+) -> None:
+    async def preview() -> dict[str, Any]:
+        return {**_LINES, "seeded": False, "rows": []}
+
+    monkeypatch.setattr(operations, "reporting_lines", preview)
+
+    _, page = await _page(await _admin(authenticated_client), "/admin/roster/reporting-lines")
+
+    assert (
+        "The roster has not been read from committee-info yet, so it holds no office. The import reads it first."
+        in page
+    )
+
+
+async def test_where_the_board_records_refuse_the_roster_the_reporting_lines_page_says_so(
+    authenticated_client, monkeypatch
+) -> None:
+    async def refused() -> dict[str, Any]:
+        raise operations.FeedRefusedError("the board records refused the roster's token")
+
+    monkeypatch.setattr(operations, "reporting_lines", refused)
+
+    status, page = await _page(await _admin(authenticated_client), "/admin/roster/reporting-lines")
+
+    assert status == 500
+    assert 'data-testid="error-message"' not in page, "the page's own, not the house error page"
+    assert "Nothing is shown: the board records feed refuses the roster" in page
 
 
 async def test_where_the_board_records_cannot_be_asked_the_reporting_lines_page_says_so(

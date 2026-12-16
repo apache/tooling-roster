@@ -27,6 +27,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Final
 
+import aiohttp
 from asfauthz.quart.service_http import RefusedError, UnavailableError
 
 from app import config
@@ -38,6 +39,11 @@ _LOGGER: Final[logging.Logger] = logging.getLogger(__name__)
 class FeedRefusedError(RuntimeError):
     """The board records refused the roster: not the roster refusing the admin, which `RefusedError` is to every
     caller, and not a feed that would answer if asked again. A deployment's error, answered 500."""
+
+
+class ReporterUnavailableError(UnavailableError):
+    """reporter.apache.org did not answer, or not with its files: its own error, so that a page says so of reporter
+    and not of the board records feed, which the import asks too."""
 
 
 def drift(file: str) -> dict[str, Any]:
@@ -67,10 +73,19 @@ async def reseed() -> dict[str, Any]:
 async def import_reporter(by: str | None) -> dict[str, Any]:
     """Import reporter.apache.org's history of who joined which committee, once, as the roster's own, by `by`.
     Fills in and never overwrites (`reporter`), so running it again changes nothing the first run or the write API
-    has already said. Refused (409) where the files say something the record cannot carry."""
-    committers, pmc = await reporter.fetch()
+    has already said. Refused (409) where the files say something the record cannot carry; `ReporterUnavailableError`
+    where reporter does not answer, `UnavailableError` where the board records cannot be asked for the first reading,
+    and `FeedRefusedError` where they refuse the roster."""
+    try:
+        committers, pmc = await reporter.fetch()
+    except (aiohttp.ClientError, TimeoutError, ValueError) as ex:
+        raise ReporterUnavailableError(f"reporter.apache.org does not answer: {ex}") from ex
     async with store.LOCK:
-        await feed.ensure_seeded()
+        try:
+            await feed.ensure_seeded()
+        except RefusedError as ex:
+            # the feed refusing the roster, which the caller is not to read as the roster refusing them
+            raise FeedRefusedError(str(ex)) from ex
         # read back first, as every write does: saving commits the whole rendering, which would otherwise take
         # back an edit made round the roster
         try:
