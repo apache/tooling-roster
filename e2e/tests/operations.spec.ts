@@ -12,7 +12,12 @@ test('an admin reads the files again from the sidebar, and the page says what it
 
   await expect(page).toHaveURL(/\/admin\/roster$/);
   await expect(page.locator('h1')).toHaveText('Roster operations');
-  for (const card of ["committee-info's round trip", "Reporter's history", 'Reporting lines']) {
+  for (const card of [
+    "committee-info's round trip",
+    'Decisions behind committee-info edits',
+    "Reporter's history",
+    'Reporting lines'
+  ]) {
     await expect(page.getByRole('region', { name: card })).toBeVisible();
   }
 
@@ -22,6 +27,16 @@ test('an admin reads the files again from the sidebar, and the page says what it
   const roundTrip = page.getByRole('region', { name: "committee-info's round trip" });
   await expect(roundTrip).toContainText('As of');
   await page.screenshot({ path: 'screenshots/roster-operations.png', fullPage: true });
+});
+
+test('an admin looks again for the decisions behind the edits, and the page says what it did', async ({ page }) => {
+  await page.goto('/e2e/login/admin-ops?roles=admin');
+  await page.goto('/admin/roster');
+
+  await page.getByRole('button', { name: 'Look again for decisions' }).click();
+
+  // the rows the e2e server keeps, read in November 2026: how many are of the last year depends on the day
+  await expect(page.getByRole('status')).toContainText(/Looked again at \d+ rows? of the last year: /);
 });
 
 test('an admin sees what the import of the reporting lines would do, and runs it', async ({ page }) => {

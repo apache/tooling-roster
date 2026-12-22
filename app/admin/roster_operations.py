@@ -15,10 +15,11 @@
 # specific language governing permissions and limitations
 # under the License.
 """What an admin does to the roster by hand, on one page (`/admin/roster`): when committee-info was last round-tripped
-and the whole diff of each file that did not come back, reading the files again, reporter's history, and the import of
-the reporting lines. Each runs what its route of the API runs (`app.roster.operations`, `app/roster/api/operations.py`),
-which BAT's admin pages asked while BAT ran the roster, and the page it answers says what it did, or why it did
-nothing. The blueprint's guard lets only an admin in (`app.admin`)."""
+and the whole diff of each file that did not come back, reading the files again, looking again for the decisions
+behind committee-info's edits, reporter's history, and the import of the reporting lines. Each runs what its route
+of the API runs (`app.roster.operations`, `app/roster/api/operations.py`), which BAT's admin pages asked while BAT ran
+the roster - but the looking again, which came after and is this page's alone - and the page it answers says what it
+did, or why it did nothing. The blueprint's guard lets only an admin in (`app.admin`)."""
 
 from __future__ import annotations
 
@@ -108,6 +109,18 @@ async def reseed_roster() -> tuple[str, int]:
     if reseeded["round_trips"]:
         return await _page(done="Read the files again. Both come back byte for byte.")
     return await _page(done="Read the files again. They do not come back byte for byte: the diff is below.")
+
+
+@ADMIN.route("/roster/look-again", methods=["POST"])
+async def look_again_for_decisions() -> tuple[str, int]:
+    """Look again now for the board's decision behind each edit of the last year read back from committee-info, as
+    each catch-up of the feed does at its end. Goes on to its end where the request goes away (`to_the_end`)."""
+    looked = await to_the_end(operations.look_again())
+    if looked.failed is not None:
+        return await _page(failed=f"Nothing was looked at again: {looked.failed}.", status=503)
+    rows = "row" if looked.looked == 1 else "rows"
+    changed = "none changed" if looked.changed == 0 else f"{looked.changed} changed"
+    return await _page(done=f"Looked again at {looked.looked} {rows} of the last year: {changed}.")
 
 
 @ADMIN.route("/roster/import-reporter", methods=["POST"])

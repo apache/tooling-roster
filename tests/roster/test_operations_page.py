@@ -29,7 +29,7 @@ import pytest
 from asfauthz.quart.service_http import RefusedError, UnavailableError
 
 from app import config
-from app.roster import feed, files, operations, reporter
+from app.roster import feed, files, operations, readback, reporter
 
 _CHECKED = datetime.datetime(2026, 11, 11, 3, 15, tzinfo=datetime.UTC)
 _DIFF = ["--- CI_TXT", "+++ rendered", "@@ -1 +1 @@", "-a line", "+another line"]
@@ -55,7 +55,10 @@ async def _page(client, path: str = "/admin/roster", method: str = "GET") -> tup
     return response.status_code, await response.get_data(as_text=True)
 
 
-@pytest.mark.parametrize(("path", "method"), [("/admin/roster", "GET"), ("/admin/roster/reseed", "POST")])
+@pytest.mark.parametrize(
+    ("path", "method"),
+    [("/admin/roster", "GET"), ("/admin/roster/reseed", "POST"), ("/admin/roster/look-again", "POST")],
+)
 async def test_nobody_but_an_admin_opens_the_page_or_runs_an_operation(
     authenticated_client, monkeypatch, path, method
 ) -> None:
@@ -359,3 +362,44 @@ async def test_where_the_board_records_cannot_be_asked_the_reporting_lines_page_
     assert status == 503
     assert "Nothing is shown: the board records cannot be asked now" in page
     assert "Import reporting lines</button>" not in page
+
+
+@pytest.mark.parametrize(
+    ("looked", "said"),
+    [
+        (readback.LookedAgain(looked=10, changed=3), "Looked again at 10 rows of the last year: 3 changed."),
+        (readback.LookedAgain(looked=1, changed=0), "Looked again at 1 row of the last year: none changed."),
+    ],
+    ids=["some changed", "none changed"],
+)
+async def test_looking_again_for_decisions_says_what_it_looked_at_and_changed(
+    authenticated_client, last_check, monkeypatch, looked, said
+) -> None:
+    async def look_again() -> readback.LookedAgain:
+        return looked
+
+    monkeypatch.setattr(operations, "look_again", look_again)
+    client = await _admin(authenticated_client)
+
+    _, page = await _page(client)
+    status, done = await _page(client, "/admin/roster/look-again", "POST")
+
+    assert "Look again for decisions</button>" in page
+    assert status == 200
+    assert 'id="operation-done"' in done
+    assert said in done
+
+
+async def test_looking_again_where_the_decisions_cannot_be_read_says_so(
+    authenticated_client, last_check, monkeypatch
+) -> None:
+    async def look_again() -> readback.LookedAgain:
+        return readback.LookedAgain(failed="UnavailableError: the feed is down")
+
+    monkeypatch.setattr(operations, "look_again", look_again)
+
+    status, page = await _page(await _admin(authenticated_client), "/admin/roster/look-again", "POST")
+
+    assert status == 503
+    assert 'id="operation-failed"' in page
+    assert "Nothing was looked at again: UnavailableError: the feed is down." in page
