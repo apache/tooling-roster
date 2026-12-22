@@ -274,4 +274,22 @@ describe('a reader who may no longer invite', () => {
     expect(screen.queryByRole('heading', { name: 'Invitations' })).toBeNull();
     expect(api.may).toHaveBeenCalledTimes(2);
   });
+
+  it('keeps the card a newer reading drew when an older one answers that nobody may invite', async () => {
+    const api = holding(true);
+    api.may.mockResolvedValueOnce(new Response('503 Service Unavailable: first', { status: 503 }));
+    show(api);
+    await screen.findByText(/first/);
+
+    // the second reading's answer arrives only after a third reading drew the card
+    const slow = slowAnswer(200);
+    api.may.mockResolvedValueOnce(slow.response);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Retry' })[0]);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Retry' })[0]);
+    expect(await screen.findByRole('heading', { name: 'Invitations' })).toBeTruthy();
+
+    slow.say(JSON.stringify(may(false)));
+    await settled();
+    expect(screen.getByRole('heading', { name: 'Invitations' })).toBeTruthy();
+  });
 });
