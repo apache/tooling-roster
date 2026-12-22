@@ -22,6 +22,7 @@ PMC or the members decide is not."""
 from __future__ import annotations
 
 import copy
+import dataclasses
 import datetime
 from typing import TYPE_CHECKING, Any
 
@@ -468,3 +469,219 @@ async def test_a_merge_whose_actions_say_nobody_still_does_not_answer_for_ending
     [row] = await readback.check(readback.findings(roster.bodies, read), today=TODAY)
 
     assert (row.body_id, row.decision_id) == ("arbustum", None)
+
+
+# --- the kind of body, an officer's committee, a decision recorded later, an id changed (#59) ----------------
+
+
+NOW = datetime.datetime.now(datetime.UTC).date()
+"""The day a row kept is stamped with, which `check_again` reads the year before of: the tests of it use it."""
+RECENTLY = NOW - datetime.timedelta(days=2)
+
+
+def _board_committee(read: dict[str, Body]) -> Body:
+    return next(b for b in read.values() if b.kind == Kind.BOARD_COMMITTEE and b.current)
+
+
+def _office_for_a_pmc(body_id: str, decided_on: datetime.date = datetime.date(2025, 6, 18)) -> dict[str, Any]:
+    """A decision that ends a PMC and establishes an office in its place, as Community Development's did."""
+    return _decision(
+        body_id,
+        _change("EstablishOffice", project=body_id),
+        _change("TerminateCommittee", project=body_id),
+        title="Establish an office and terminate the PMC",
+        decided_on=decided_on,
+    )
+
+
+async def test_a_pmc_listed_as_a_board_committee_is_answered_for_its_end_alone(roster, board_records_fake) -> None:
+    """The decision ends the PMC and establishes an office: nothing of it is about a board committee."""
+    read = _read(roster)
+    read["carrack"].kind = Kind.BOARD_COMMITTEE
+    _decided(board_records_fake, _office_for_a_pmc("carrack"))
+
+    rows = await readback.check(readback.findings(roster.bodies, read), today=TODAY)
+
+    assert [(r.change, r.body_kind, r.decision_id is not None) for r in rows] == [
+        ("ended", "pmc", True),
+        ("established", "board-committee", False),
+    ]
+
+
+async def test_a_board_committee_listed_as_an_office_is_answered_for_its_dissolution_alone(
+    roster, board_records_fake
+) -> None:
+    """As the Security Team's and Legal Affairs' were: the dissolution is the committee's, and establishes no office."""
+    read = _read(roster)
+    committee = _board_committee(read)
+    committee.kind = Kind.ADDITIONAL_OFFICE
+    _decided(board_records_fake, _decision(committee.id, _change("ChangeBoardCommittee", project=committee.id)))
+
+    rows = await readback.check(readback.findings(roster.bodies, read), today=TODAY)
+
+    assert [(r.change, r.decision_id is not None) for r in rows] == [("ended", True), ("established", False)]
+
+
+async def test_a_board_committee_that_ended_is_not_answered_for_by_a_pmc_ending(roster, board_records_fake) -> None:
+    read = _read(roster)
+    committee = _board_committee(read)
+    committee.kind = Kind.ADDITIONAL_OFFICE
+    _decided(board_records_fake, _office_for_a_pmc(committee.id))
+
+    rows = await readback.check(readback.findings(roster.bodies, read), today=TODAY)
+
+    assert [(r.change, r.decision_id is not None) for r in rows] == [("ended", False), ("established", True)]
+
+
+async def test_a_board_committee_led_by_an_officer_is_answered_by_the_officer_s_appointment(
+    roster, board_records_fake
+) -> None:
+    """As Legal Affairs' was: its chair is its Vice President, whom the board appoints as an officer."""
+    read = _read(roster)
+    committee = _board_committee(read)
+    committee.chair = "jorn"
+    _appointed(board_records_fake, committee.id, "jorn")
+
+    [row] = await readback.check(readback.findings(roster.bodies, read), today=TODAY)
+
+    assert (row.change, row.decision_id is not None, row.decision_says_who) == ("chair", True, True)
+
+
+async def test_an_id_changed_with_the_name_kept_is_no_change_the_board_decides(roster) -> None:
+    """As the OSPO's was, when its alias came in: not an end and an establishment."""
+    read = _read(roster)
+    body = read.pop("arbustum")
+    body.id = "arb"
+    read["arb"] = body
+
+    assert readback.findings(roster.bodies, read) == []
+
+
+async def test_an_id_changed_with_the_name_kept_still_says_what_else_changed(roster) -> None:
+    read = _read(roster)
+    body = read.pop("arbustum")
+    body.id, body.chair = "arb", "jorn"
+    read["arb"] = body
+
+    found = [(f.body_id, f.change, f.now) for f in readback.findings(roster.bodies, read)]
+
+    assert found == [("arb", "chair", "jorn")]
+
+
+async def test_a_kind_is_named_as_a_reader_says_it(roster) -> None:
+    read = _read(roster)
+    read["carrack"].kind = Kind.ADDITIONAL_OFFICE
+
+    summaries = [f.summary for f in readback.findings(roster.bodies, read)]
+
+    assert summaries == ["Carrack no longer listed as a PMC", "Carrack listed as an additional office"]
+
+
+async def test_a_decision_recorded_after_the_edit_is_found_when_the_rows_are_checked_again(
+    roster, board_records_fake
+) -> None:
+    [row] = await readback.check(_chair_to_jorn(roster), today=NOW)
+    assert row.decision_id is None
+    _decided(
+        board_records_fake,
+        _decision("arbustum", _change("ChangeCommitteeChair", project="arbustum", chair="jorn"), decided_on=RECENTLY),
+    )
+
+    assert await readback.check_again(roster.bodies, today=NOW) == 1
+
+    [kept] = await roster_service.get_roster_readbacks(10)
+    assert (kept.id, kept.at, kept.decision_title, kept.checked) == (row.id, row.at, "A resolution", True)
+
+
+async def test_a_row_still_without_a_decision_is_left_as_it_was(roster) -> None:
+    await readback.check(_chair_to_jorn(roster), today=NOW)
+
+    assert await readback.check_again(roster.bodies, today=NOW) == 0
+    [kept] = await roster_service.get_roster_readbacks(10)
+    assert (kept.decision_id, kept.checked) == (None, True)
+
+
+async def test_a_row_not_checked_is_checked_once_the_decisions_can_be_read(roster, monkeypatch) -> None:
+    async def unreadable(_since: datetime.date) -> list[Any]:
+        raise board_record_client.UnavailableError("the feed is down")
+
+    with monkeypatch.context() as down:
+        down.setattr(board_record_client, "decisions_since", unreadable)
+        [row] = await readback.check(_chair_to_jorn(roster), today=NOW)
+    assert row.checked is False
+
+    assert await readback.check_again(roster.bodies, today=NOW) == 1
+    [kept] = await roster_service.get_roster_readbacks(10)
+    assert (kept.decision_id, kept.checked) == (None, True)
+
+
+async def test_a_row_older_than_a_year_is_not_checked_again(roster, board_records_fake) -> None:
+    [row] = await readback.check(_chair_to_jorn(roster), today=NOW)
+    _decided(
+        board_records_fake,
+        _decision("arbustum", _change("ChangeCommitteeChair", project="arbustum", chair="jorn"), decided_on=RECENTLY),
+    )
+
+    later = row.at.date() + readback.WITHIN + datetime.timedelta(days=1)
+
+    assert await readback.check_again(roster.bodies, today=later) == 0
+
+
+async def test_a_decision_that_does_not_carry_the_row_is_taken_off_it(roster, board_records_fake) -> None:
+    """A row an older matcher kept with the wrong decision, as Community Development's were, is put right."""
+    read = _read(roster)
+    read["carrack"].kind = Kind.BOARD_COMMITTEE
+    [_, established] = readback.findings(roster.bodies, read)
+    _decided(board_records_fake, _office_for_a_pmc("carrack", RECENTLY))
+    [wrong] = board_records_fake.decisions
+    kept = readback._row(established, None)
+    kept.decision_id, kept.decision_title = wrong["id"], wrong["title"]
+    await roster_service.save_roster_readbacks([kept])
+
+    assert await readback.check_again(roster.bodies, today=NOW) == 1
+
+    [row] = await roster_service.get_roster_readbacks(10)
+    assert (row.decision_id, row.decision_title) == (None, None)
+
+
+async def test_a_row_keeps_a_decision_from_the_year_before_it_was_read(roster, board_records_fake) -> None:
+    """Matched against the year before its reading, as `check` matched it, not the year before today."""
+    decided = NOW - datetime.timedelta(days=300)
+    _decided(
+        board_records_fake,
+        _decision("arbustum", _change("ChangeCommitteeChair", project="arbustum", chair="jorn"), decided_on=decided),
+    )
+    [row] = await readback.check(_chair_to_jorn(roster), today=NOW)
+    assert row.decision_id is not None
+
+    later = row.at.date() + datetime.timedelta(days=200)
+
+    assert await readback.check_again(roster.bodies, today=later) == 0
+
+
+async def test_a_row_kept_before_the_kind_was_is_matched_as_before(roster, board_records_fake) -> None:
+    read = _read(roster)
+    read["carrack"].kind = Kind.BOARD_COMMITTEE
+    [_, established] = readback.findings(roster.bodies, read)
+    await roster_service.save_roster_readbacks([readback._row(dataclasses.replace(established, kind=None), None)])
+    _decided(board_records_fake, _office_for_a_pmc("carrack", RECENTLY))
+
+    assert await readback.check_again(roster.bodies, today=NOW) == 1
+
+
+async def test_a_catch_up_checks_the_rows_again(roster, board_records_fake) -> None:
+    """The catch-up looks back from today, as it runs."""
+    await readback.check(_chair_to_jorn(roster), today=NOW)
+    _decided(
+        board_records_fake,
+        _decision("arbustum", _change("ChangeCommitteeChair", project="arbustum", chair="jorn"), decided_on=RECENTLY),
+    )
+
+    store.LOCK.release()
+    try:
+        await feed.catch_up()
+    finally:
+        await store.LOCK.acquire()
+
+    [kept] = await roster_service.get_roster_readbacks(10)
+    assert kept.decision_title == "A resolution"

@@ -55,7 +55,7 @@ from app.actions.board_record_client import (
     TERMINATE,
     TERMINATE_OFFICE,
 )
-from app.roster import change_feed, changes, files, reporting_lines, store, working_copy
+from app.roster import change_feed, changes, files, readback, reporting_lines, store, working_copy
 from app.roster import service as roster_service
 from app.roster.record import BOARD
 from app.roster.store import Change
@@ -331,6 +331,8 @@ async def catch_up() -> None:
                 _LOGGER.exception("roster: committee-info was not committed after the feed failed")
             raise
         await _committed()
+        # a decision recorded since an edit was read back is found now, not only when the edit is read
+        await readback.check_again((await store.load()).bodies)
 
 
 async def _committed() -> None:
