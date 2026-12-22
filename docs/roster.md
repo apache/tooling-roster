@@ -804,9 +804,10 @@ has them at its next reload of the roster.
   roles. What an admin does to the roster by hand is on its own page, Roster operations (`/admin/roster`,
   `app/admin/roster_operations.py`): when committee-info was last round-tripped and the whole diff of each file that
   did not come back (`/admin/roster-drift?file=`, 409 where a newer check replaced the one the page showed),
-  reading the files again, reporter's history, and the reporting lines with their import
-  (`/admin/roster/reporting-lines`). Each runs what its route of the API runs (`app/roster/api/operations.py`, for an
-  admin and for BAT core), and the page it answers says what it did, or why it did nothing. The data browser here
+  reading the files again, looking again for the decisions behind committee-info's edits, reporter's history, and the
+  reporting lines with their import (`/admin/roster/reporting-lines`). Each but looking again runs what its route of
+  the API runs (`app/roster/api/operations.py`, for an admin and for BAT core); looking again is the page's alone. The
+  page it answers says what it did, or why it did nothing. The data browser here
   shows the roster's tables without the columns that name people (`app/admin/routes.py`).
 - **A behaviour record with files.** The record (`tests/behaviour`) runs the app with no working copy, so each
   route that reads the files is recorded answering 503. Giving it the fixture's working copy is a change of the

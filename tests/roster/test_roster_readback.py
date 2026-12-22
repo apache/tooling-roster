@@ -21,6 +21,7 @@ PMC or the members decide is not."""
 
 from __future__ import annotations
 
+import asyncio
 import copy
 import dataclasses
 import datetime
@@ -30,7 +31,7 @@ import pytest
 
 from app import config
 from app.actions import board_record_client
-from app.roster import feed, readback, store, working_copy
+from app.roster import feed, operations, readback, store, working_copy
 from app.roster import service as roster_service
 from app.roster.record import BOARD, VACANT, Body, Former, Kind, Membership
 from app.roster.tables import RosterReadback
@@ -587,7 +588,7 @@ async def test_a_decision_recorded_after_the_edit_is_found_when_the_rows_are_che
         _decision("arbustum", _change("ChangeCommitteeChair", project="arbustum", chair="jorn"), decided_on=RECENTLY),
     )
 
-    assert await readback.check_again(roster.bodies, today=NOW) == 1
+    assert (await readback.check_again(roster.bodies, today=NOW)).changed == 1
 
     [kept] = await roster_service.get_roster_readbacks(10)
     assert (kept.id, kept.at, kept.decision_title, kept.checked) == (row.id, row.at, "A resolution", True)
@@ -596,7 +597,7 @@ async def test_a_decision_recorded_after_the_edit_is_found_when_the_rows_are_che
 async def test_a_row_still_without_a_decision_is_left_as_it_was(roster) -> None:
     await readback.check(_chair_to_jorn(roster), today=NOW)
 
-    assert await readback.check_again(roster.bodies, today=NOW) == 0
+    assert (await readback.check_again(roster.bodies, today=NOW)).changed == 0
     [kept] = await roster_service.get_roster_readbacks(10)
     assert (kept.decision_id, kept.checked) == (None, True)
 
@@ -610,7 +611,7 @@ async def test_a_row_not_checked_is_checked_once_the_decisions_can_be_read(roste
         [row] = await readback.check(_chair_to_jorn(roster), today=NOW)
     assert row.checked is False
 
-    assert await readback.check_again(roster.bodies, today=NOW) == 1
+    assert (await readback.check_again(roster.bodies, today=NOW)).changed == 1
     [kept] = await roster_service.get_roster_readbacks(10)
     assert (kept.decision_id, kept.checked) == (None, True)
 
@@ -624,7 +625,7 @@ async def test_a_row_older_than_a_year_is_not_checked_again(roster, board_record
 
     later = row.at.date() + readback.WITHIN + datetime.timedelta(days=1)
 
-    assert await readback.check_again(roster.bodies, today=later) == 0
+    assert (await readback.check_again(roster.bodies, today=later)).changed == 0
 
 
 async def test_a_decision_that_does_not_carry_the_row_is_taken_off_it(roster, board_records_fake) -> None:
@@ -638,7 +639,7 @@ async def test_a_decision_that_does_not_carry_the_row_is_taken_off_it(roster, bo
     kept.decision_id, kept.decision_title = wrong["id"], wrong["title"]
     await roster_service.save_roster_readbacks([kept])
 
-    assert await readback.check_again(roster.bodies, today=NOW) == 1
+    assert (await readback.check_again(roster.bodies, today=NOW)).changed == 1
 
     [row] = await roster_service.get_roster_readbacks(10)
     assert (row.decision_id, row.decision_title) == (None, None)
@@ -656,7 +657,7 @@ async def test_a_row_keeps_a_decision_from_the_year_before_it_was_read(roster, b
 
     later = row.at.date() + datetime.timedelta(days=200)
 
-    assert await readback.check_again(roster.bodies, today=later) == 0
+    assert (await readback.check_again(roster.bodies, today=later)).changed == 0
 
 
 async def test_a_row_kept_before_the_kind_was_is_matched_as_before(roster, board_records_fake) -> None:
@@ -666,7 +667,7 @@ async def test_a_row_kept_before_the_kind_was_is_matched_as_before(roster, board
     await roster_service.save_roster_readbacks([readback._row(dataclasses.replace(established, kind=None), None)])
     _decided(board_records_fake, _office_for_a_pmc("carrack", RECENTLY))
 
-    assert await readback.check_again(roster.bodies, today=NOW) == 1
+    assert (await readback.check_again(roster.bodies, today=NOW)).changed == 1
 
 
 def _chair_decision(decided_on: datetime.date, **payload: Any) -> dict[str, Any]:
@@ -680,7 +681,7 @@ async def test_a_decision_taken_after_the_edit_does_not_answer_for_it(roster, bo
     assert (row.decision_id is not None, row.decision_says_who) == (True, True)
     _decided(board_records_fake, _chair_decision(NOW + datetime.timedelta(days=30)))
 
-    assert await readback.check_again(roster.bodies, today=NOW + datetime.timedelta(days=31)) == 0
+    assert (await readback.check_again(roster.bodies, today=NOW + datetime.timedelta(days=31))).changed == 0
 
 
 async def test_a_decision_more_than_a_year_before_the_edit_does_not_answer_for_it(roster, board_records_fake) -> None:
@@ -691,7 +692,7 @@ async def test_a_decision_more_than_a_year_before_the_edit_does_not_answer_for_i
     _decided(board_records_fake, _chair_decision(NOW - datetime.timedelta(days=400), chair="jorn"))
     await readback.check(_chair_to_jorn(roster), today=NOW)
 
-    assert await readback.check_again(roster.bodies, today=NOW) == 0
+    assert (await readback.check_again(roster.bodies, today=NOW)).changed == 0
 
 
 def _kununu() -> Body:
@@ -705,7 +706,7 @@ async def test_a_row_of_a_kind_no_longer_known_does_not_stop_the_others(roster, 
     await roster_service.save_roster_readbacks([stranger])
     _decided(board_records_fake, _chair_decision(RECENTLY, chair="jorn"))
 
-    assert await readback.check_again(roster.bodies, today=NOW) == 1
+    assert (await readback.check_again(roster.bodies, today=NOW)).changed == 1
 
 
 async def test_a_body_found_by_its_name_is_answered_for_under_the_id_it_had(roster, board_records_fake) -> None:
@@ -719,7 +720,7 @@ async def test_a_body_found_by_its_name_is_answered_for_under_the_id_it_had(rost
     [row] = await readback.check(readback.findings(roster.bodies, read), today=NOW)
 
     assert (row.body_id, row.decision_id is not None) == ("arb", True)
-    assert await readback.check_again({"arb": body}, today=NOW) == 0, "and keeps it when looked at again"
+    assert (await readback.check_again({"arb": body}, today=NOW)).changed == 0, "and keeps it when looked at again"
 
 
 @pytest.mark.parametrize(
@@ -765,3 +766,75 @@ async def test_a_catch_up_checks_the_rows_again(roster, board_records_fake) -> N
 
     [kept] = await roster_service.get_roster_readbacks(10)
     assert kept.decision_title == "A resolution"
+
+
+async def test_an_admin_looks_again_by_hand_and_each_run_is_logged(roster, board_records_fake, caplog) -> None:
+    """As the catch-up does at its end, under the lock it holds: the log says each run, whatever it changed."""
+    await readback.check(_chair_to_jorn(roster), today=NOW)
+    _decided(board_records_fake, _chair_decision(RECENTLY, chair="jorn"))
+
+    store.LOCK.release()
+    try:
+        with caplog.at_level("INFO", logger="app.roster.readback"):
+            first = await operations.look_again()
+            second = await operations.look_again()
+    finally:
+        await store.LOCK.acquire()
+
+    assert (first, second) == (readback.LookedAgain(1, 1), readback.LookedAgain(1, 0))
+    assert caplog.text.count("looked again at 1 of the last year's readbacks: ") == 2
+
+
+async def test_an_admin_looking_again_waits_for_the_catch_up_that_holds_the_lock(roster) -> None:
+    """The look-again writes whole rows it read before matching them: beside a catch-up or a read-back, it would put
+    back what they had just written."""
+    await readback.check(_chair_to_jorn(roster), today=NOW)
+
+    # the `roster` fixture holds the lock, as a catch-up would: unheld, the look-again ends well within the second
+    looking = asyncio.ensure_future(operations.look_again())
+    done, _ = await asyncio.wait({looking}, timeout=1.0)
+    assert not done
+
+    store.LOCK.release()
+    try:
+        assert (await looking).looked == 1
+    finally:
+        await store.LOCK.acquire()
+
+
+async def test_looking_again_where_the_decisions_cannot_be_read_changes_nothing_and_says_why(
+    roster, monkeypatch
+) -> None:
+    await readback.check(_chair_to_jorn(roster), today=NOW)
+
+    async def unreadable(_since: datetime.date) -> list[Any]:
+        raise board_record_client.UnavailableError("the feed is down")
+
+    monkeypatch.setattr(board_record_client, "decisions_since", unreadable)
+
+    looked = await readback.check_again(roster.bodies, today=NOW)
+
+    assert (looked.changed, type(looked.failed)) == (0, board_record_client.UnavailableError)
+    [kept] = await roster_service.get_roster_readbacks(10)
+    assert (kept.decision_id, kept.checked) == (None, True), "as check left it"
+
+
+async def test_a_row_that_cannot_be_matched_is_counted_and_the_others_are_matched(
+    roster, board_records_fake, monkeypatch
+) -> None:
+    await readback.check(_chair_to_jorn(roster), today=NOW)
+    stranger = readback._row(readback.findings(roster.bodies, {**_read(roster), "kununu": _kununu()})[0], None)
+    await roster_service.save_roster_readbacks([stranger])
+    _decided(board_records_fake, _chair_decision(RECENTLY, chair="jorn"))
+    matched = readback._again
+
+    def again(row: RosterReadback, *args: Any) -> RosterReadback | None:
+        if row.body_id == "kununu":
+            raise ValueError("a row no matcher can read")
+        return matched(row, *args)
+
+    monkeypatch.setattr(readback, "_again", again)
+
+    looked = await readback.check_again(roster.bodies, today=NOW)
+
+    assert (looked.looked, looked.changed, looked.unmatched) == (2, 1, 1)
