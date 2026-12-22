@@ -399,6 +399,9 @@ describe('a committer leaving', () => {
     const stay = within(dialog).getByRole('radio', { name: 'Stay on the PMC' }) as HTMLInputElement;
     const go = within(dialog).getByRole('radio', { name: 'Leave the PMC too' }) as HTMLInputElement;
     expect([stay.checked, go.checked, go.disabled]).toEqual([true, false, false]);
+    // one named group, whose arrow keys move between its two choices
+    expect(within(dialog).getByRole('group', { name: 'Your seat on the PMC' })).toBeTruthy();
+    expect([stay.name, go.name]).toEqual(['roster-pmc-too', 'roster-pmc-too']);
     // what each does to their access to the project, beside it
     const said = (radio: HTMLElement) =>
       document.getElementById(radio.getAttribute('aria-describedby') ?? '')?.textContent?.trim();
