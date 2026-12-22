@@ -387,6 +387,23 @@ async def save_roster_readbacks(rows: Sequence[RosterReadback]) -> None:
         await session.commit()
 
 
+async def get_roster_readbacks_since(since: datetime.datetime) -> Sequence[RosterReadback]:
+    """What was read back since `since`."""
+    async with database.session() as session:
+        statement = sqlmodel.select(RosterReadback).where(col(RosterReadback.at) >= since)
+        return (await session.execute(statement)).scalars().all()
+
+
+async def update_roster_readbacks(rows: Sequence[RosterReadback]) -> None:
+    """Each row as given, over the one of its id."""
+    if not rows:
+        return
+    async with database.session() as session:
+        for row in rows:
+            await session.merge(row)
+        await session.commit()
+
+
 async def get_roster_readbacks(limit: int) -> Sequence[RosterReadback]:
     """What the roster read back from committee-info that only the board decides, newest first."""
     async with database.session() as session:
