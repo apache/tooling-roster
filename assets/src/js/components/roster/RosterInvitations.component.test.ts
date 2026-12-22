@@ -258,3 +258,20 @@ describe('a refusal said after a newer reading answered', () => {
     expect(screen.getByText(/Could not read the invitations to Arbustum: newer/)).toBeTruthy();
   });
 });
+
+describe('a reader who may no longer invite', () => {
+  it('is shown nothing an older reading left, the card with it', async () => {
+    const api = holding(true);
+    api.list.mockResolvedValueOnce(new Response('503 Service Unavailable: down', { status: 503 }));
+    show(api);
+    await screen.findByText(/Could not read the invitations to Arbustum: down/);
+
+    api.may.mockResolvedValueOnce(json(may(false)));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Retry' })[0]);
+
+    await waitFor(() => expect(screen.queryByText(/Could not/)).toBeNull());
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Invitations' })).toBeNull();
+    expect(api.may).toHaveBeenCalledTimes(2);
+  });
+});
