@@ -112,6 +112,9 @@ async def create_async_engine(db_path: pathlib.Path) -> sqlalchemy.ext.asyncio.A
     # Use aiosqlite for async SQLite access
     async_engine = sqlalchemy.ext.asyncio.create_async_engine(
         sqlite_url,
+        # an error names the statement, not the values it was given: a row's values can be a person's, and the log
+        # is read on /admin/server-log
+        hide_parameters=True,
         connect_args={
             "check_same_thread": False,
             "timeout": 30,

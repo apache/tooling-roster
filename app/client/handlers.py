@@ -33,7 +33,10 @@ if TYPE_CHECKING:
 # what its validation said, rather than with a bare "Bad Request"
 @CLIENT.errorhandler(400)
 async def handle_bad_request(error: Exception) -> Any:
-    detail = getattr(error, "validation_error", None) or str(error)
+    detail = getattr(error, "validation_error", None)
+    if detail is None:
+        # a 400 a route raised itself, about a form rather than an address: answered as before
+        return error
     return await quart.render_template("bad_request.html", detail=str(detail)), 400
 
 
