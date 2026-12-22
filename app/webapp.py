@@ -80,7 +80,12 @@ def _register_routes(quart_app: base.QuartApp) -> None:
 def _setup_context(quart_app: base.QuartApp, app_config: AppConfig) -> None:
     @quart_app.context_processor
     async def app_context() -> dict[str, Any]:
+        # read as each page renders, not at import: the behaviour record pins them (tests/behaviour/world.py)
+        from app.version import COMMIT, VERSION, get_commit_url
+
         return {
+            "commit_url": get_commit_url(COMMIT),
+            "version": VERSION,
             "current_user": await access.current_user(),
             "dev_mode": app_config.base.dev_mode,
             "documentation_roles": DOCUMENTATION_ROLES,

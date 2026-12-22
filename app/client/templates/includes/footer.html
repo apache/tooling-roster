@@ -4,6 +4,16 @@
     <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, version 2.0</a>.
   </p>
   <p>
-    For inquiries, contact <a href="mailto:dev@tooling.apache.org">dev@tooling.apache.org</a>.
-  </p>
+    {# A build with no git behind it has "undefined" for a commit, and `commit_url` is None
+       there: the version still says what it says, without a link that would 404. The
+       whitespace control is what keeps djlint's formatting out of the rendered `code`. #}
+    This is Roster version <code id="service-version">
+    {%- if commit_url -%}
+      <a href="{{ commit_url }}">{{ version }}</a>
+    {%- else -%}
+      {{ version }}
+    {%- endif -%}
+  </code>.
+  For inquiries, contact <a href="mailto:dev@tooling.apache.org">dev@tooling.apache.org</a>.
+</p>
 </footer>
