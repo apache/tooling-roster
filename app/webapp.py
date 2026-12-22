@@ -42,7 +42,7 @@ from asfauthz.quart import (
     session_cookie,
 )
 
-from app import access, db, tasks, version
+from app import access, db, read_only, tasks, version
 from app.models.role import DOCUMENTATION_ROLES, READBACK_ROLES
 
 if TYPE_CHECKING:
@@ -88,7 +88,40 @@ def _setup_context(quart_app: base.QuartApp, app_config: AppConfig) -> None:
             "dev_mode": app_config.base.dev_mode,
             "documentation_roles": DOCUMENTATION_ROLES,
             "readback_roles": READBACK_ROLES,
+            "site_banner": await _site_banner(),
         }
+
+
+async def _site_banner() -> read_only.State | None:
+    """The banner on every page (`app.read_only`), or None where it cannot be read: a page is still worth serving
+    without it, and a write is refused all the same, since the gate reads it again."""
+    try:
+        return await read_only.state()
+    except Exception:
+        logging.getLogger(__name__).exception("read-only: could not read the banner for the page")
+        return None
+
+
+async def _roster_banner() -> read_only.Banner:
+    """The banner an admin set on `/admin/banner`, from the roster's database, for `app.read_only` to read. None where
+    the database is not open (`db.is_ready`): an app created and never started, as much of the test suite makes, has
+    no banner, and the file still answers. A database that is open and cannot be read raises."""
+    from app.roster import service
+
+    if not db.is_ready():
+        return read_only.Banner()
+    row = await service.get_system_banner()
+    return read_only.Banner() if row is None else read_only.Banner(row.message, row.read_only)
+
+
+def _setup_read_only(quart_app: base.QuartApp) -> None:
+    """The banner lent to `app.read_only`, and every request that would change something refused while the roster is
+    read-only: one gate for the app, so that no blueprint is left out - nor asfauthz's API blueprint, which every app
+    in a process shares."""
+    read_only.read_banner_from(_roster_banner)
+    quart_app.before_request(read_only.refuse_writes)
+    # a write a backstop stopped on a page; the API blueprint, which answers its own errors, has it too (`app.api`)
+    quart_app.register_error_handler(read_only.ReadOnlyError, read_only.answer_past_the_gate)
 
 
 def _setup_logging(quart_app: base.QuartApp, app_config: AppConfig, test_environment: bool) -> None:
@@ -164,6 +197,7 @@ def create_app(
     tasks.setup(quart_app, app_config, test_environment)
     security_headers.setup_security_headers(quart_app, lambda: app_config.base.csp_report_only)
     same_origin.setup_same_origin(quart_app)
+    _setup_read_only(quart_app)
     authz_access.serve_roles(access.roles)
     _register_routes(quart_app)
     _setup_context(quart_app, app_config)

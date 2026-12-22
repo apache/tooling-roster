@@ -33,6 +33,7 @@ from asfauthz.quart.service_http import UnavailableError
 from asfauthz.roles import Role
 from asfauthz.service_identity import AGENDA
 
+from app import read_only
 from app.roster import bodies, membership_log, status, wire
 
 
@@ -92,6 +93,8 @@ async def roster_status() -> quart.Response:
 
 
 @API.route("/roster/refresh", methods=["POST"])
+# BAT's digest asks it while read-only too: it answers there as after a reading that could not be done (`read_again`)
+@read_only.let_through
 @callable_only_by(AGENDA)
 async def roster_refresh() -> quart.Response:
     """Read the files again now, and answer `null` once the reading is over (`client.refresh` in BAT). BAT core alone,

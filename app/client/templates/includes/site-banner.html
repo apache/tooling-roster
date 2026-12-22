@@ -1,0 +1,15 @@
+{# The banner an admin set on /admin/banner, or the reason the roster is read-only (app/read_only.py), on every page:
+   a standing notice (design book chapter 14), styled in app.css. Read-only is said in words as well as by its amber,
+   never by hue alone. #}
+{% if site_banner and site_banner.message %}
+  <div id="site-banner"
+       class="site-banner {{ 'site-banner-read-only' if site_banner.read_only }}"
+       role="status">
+    <i class="bi {{ 'bi-lock-fill' if site_banner.read_only else 'bi-info-circle' }}"
+       aria-hidden="true"></i>
+    <p class="mb-0">
+      {% if site_banner.read_only %}<strong>Read-only.</strong>{% endif %}
+      {{ site_banner.message }}
+    </p>
+  </div>
+{% endif %}

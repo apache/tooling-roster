@@ -48,6 +48,7 @@ import logging
 import re
 from typing import TYPE_CHECKING, Any, Final
 
+from app import read_only
 from app.actions import board_record_client
 from app.roster import service as roster_service
 from app.roster.record import VACANT, Kind
@@ -346,8 +347,10 @@ async def check_again(bodies: Mapping[str, Body] | None = None, today: datetime.
     arrives with the minutes; a row not checked was read while the decisions could not be; and a row kept by an
     older matcher may hold a decision that does not carry it. Each row is matched against the year before it was
     read, as `check` matched it, and changed only where the answer differs. `bodies` is the record, whose former ids
-    a decision may name a body by, read here where not given. Never raises: a row that cannot be matched is logged,
-    and the others are. Each run is logged, whatever it changed, so that a quiet log says it ran."""
+    a decision may name a body by, read here where not given. Never raises but `ReadOnlyError`, before it reads
+    anything while the roster is read-only: a row that cannot be matched is logged, and the others are. Each run is
+    logged, whatever it changed, so that a quiet log says it ran."""
+    await read_only.refuse_to_write()
     now = datetime.datetime.now(datetime.UTC)
     if today is not None:
         now = datetime.datetime.combine(today, datetime.time(), datetime.UTC)

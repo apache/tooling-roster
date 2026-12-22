@@ -33,7 +33,7 @@ import datetime
 import logging
 from typing import TYPE_CHECKING, Final
 
-from app import config, line_diff
+from app import config, line_diff, read_only
 from app.roster import committee_info, rendering, store, working_copy
 from app.roster.working_copy import File
 
@@ -176,7 +176,10 @@ async def commit(roster: Roster, message: str) -> list[str]:
 
     BAT's own roster is not reloaded here: the commit is a commit of committee-info like any other,
     and the pubsub listener reloads the roster for it - from the record, once it is of record.
+
+    Raises `ReadOnlyError` while the roster is read-only, and commits nothing: the backstop under every commit.
     """
+    await read_only.refuse_to_write()
     changed = {file: text for file, text in (await rendered(roster)).items() if text != _working_copy(file)}
     if changed:
         if roster.uncarried:
@@ -231,7 +234,7 @@ async def sync(roster: Roster, message: str) -> list[str]:
         return []
     try:
         return await commit(roster, message)
-    except NotCommittedError:
+    except NotCommittedError, read_only.ReadOnlyError:
         raise
     except working_copy.OutOfDateError as ex:
         raise OutOfDateError(str(ex)) from ex

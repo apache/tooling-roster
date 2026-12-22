@@ -39,7 +39,7 @@ from typing import TYPE_CHECKING, Final
 from asfauthz.quart.service_http import RefusedError
 from asfauthz.service_identity import ROSTER, acting_as
 
-from app import config, mail, slugs
+from app import config, mail, read_only, slugs
 from app.loop_lock import LoopLock
 from app.roster import service, store
 from app.roster.change_feed import What
@@ -74,9 +74,12 @@ class Notice:
     delivery: mail.Delivery
 
 
+@read_only.held
 @acting_as(ROSTER)
 async def catch_up() -> None:
-    """Send the notice for every change the roster made since this consumer's place, in order."""
+    """Send the notice for every change the roster made since this consumer's place, in order. Not while the roster
+    is read-only, and one the switch meets half way stops before the next notice, its place saved after the last
+    one sent: a notice sent and not saved would be sent again."""
     async with _LOCK:
         cursor = await service.get_change_cursor(CONSUMER)
         changes = await service.get_roster_changes(after=cursor.applied_through)
@@ -90,6 +93,7 @@ async def catch_up() -> None:
             if change.change == What.ESTABLISHED:
                 founded.add(_save_of(change))
             founding = change.change in (What.JOINED, What.LEFT) and _save_of(change) in founded
+            await read_only.refuse_to_write()
             failure = None if founding else await _sent(change, bodies)
             if failure is not None:
                 cursor.stopped_at, cursor.detail = change.id, failure

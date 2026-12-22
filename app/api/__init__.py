@@ -28,6 +28,7 @@ from asfauthz.quart.api import API as API
 from asfauthz.quart.api import plain
 from asfauthz.quart.service_http import UnavailableError
 
+from app import read_only
 from app.roster import api as roster
 from app.roster import roles as roster_roles
 from app.roster_working_copy import NoFilesError
@@ -62,6 +63,13 @@ async def answer_no_files(error: NoFilesError) -> quart.Response:
     """An instance with no working copy (`roster.working_copy` unset), where a route reads the files and lets the error
     through - the record's first read, which seeds from them: 503 that says so, and not the blueprint's 500."""
     return plain(str(error), 503)
+
+
+@API.errorhandler(read_only.ReadOnlyError)
+async def answer_read_only(error: read_only.ReadOnlyError) -> quart.Response:
+    """A write the read-only switch stopped past its gate - the record's first read, which seeds it: 503 with the
+    reason, as the gate answers, and not the blueprint's 500."""
+    return await read_only.answer_past_the_gate(error)
 
 
 __all__ = ["API", "roster", "routes"]
