@@ -7,8 +7,25 @@ github:
   enabled_merge_buttons:
     squash:  true
     squash_commit_message: DEFAULT
-    merge:   false
+    # a merge commit only for a promotion into production: main refuses one (required_linear_history)
+    merge:   true
     rebase:  true
+  # main takes a change only through a pull request, so every change has run CI and the
+  # behaviour record and quality comparisons first, as in tooling-agenda. No approval is
+  # required. No status check is required: several workflows have a `paths:` filter, and a
+  # required check that does not run would hold a pull request open; removing a required
+  # check later needs an Infra ticket.
+  protected_branches:
+    main:
+      required_linear_history: true
+      required_pull_request_reviews:
+        required_approving_review_count: 0
+    # production takes a promotion from main through a pull request, merged with a merge commit, so that it holds
+    # main's history and the next promotion lists only what is new. Not linear: the merge commit is the point. Puppet
+    # deploys production.
+    production:
+      required_pull_request_reviews:
+        required_approving_review_count: 0
   custom_subjects:
     new_pr: "[PR] {title} ({repository})"
     close_pr: "Re: [PR] {title} ({repository})"

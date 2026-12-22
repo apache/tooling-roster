@@ -282,6 +282,27 @@ async def test_the_secretary_reads_what_was_read_back_and_nobody_else_does(
     assert (await director.get("/api/roster/readbacks")).status_code == 403
 
 
+async def test_the_secretary_and_an_admin_have_the_page_and_its_link_and_nobody_else_does(
+    roster, authenticated_client, monkeypatch
+) -> None:
+    """The page is the island's frame: the rows are the route's to answer, as above. jorn holds neither role."""
+    roles.holding(monkeypatch, known=["jorn"])
+    secretary = await authenticated_client("dle", roles="secretary")
+    admin = await authenticated_client("eve", roles="admin")
+    director = await authenticated_client("jorn")
+
+    for reader in (secretary, admin):
+        page = await reader.get("/readbacks")
+        text = await page.get_data(as_text=True)
+        assert page.status_code == 200
+        assert 'id="readbacks-page"' in text
+        assert 'href="/readbacks"' in text, "the sidebar offers it"
+    refused = await director.get("/readbacks")
+    assert refused.status_code == 403
+    assert "read what the roster read back from committee-info" in await refused.get_data(as_text=True)
+    assert 'href="/readbacks"' not in await (await director.get("/orgchart")).get_data(as_text=True)
+
+
 # --- the review of #1025 --------------------------------------------------------------------------------
 
 

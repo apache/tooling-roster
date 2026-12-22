@@ -43,8 +43,12 @@
         return;
       }
       if (!mayResponse.ok) {
-        // said whoever is reading: a member told nothing would take the invitations to be gone
-        loadError = `Could not ask whether you may invite to ${bodyName}: ${await refusal(mayResponse)}`;
+        // said whoever is reading, as a member told nothing would take the invitations to be gone; read before the
+        // guard is asked again, as a newer read may have answered while it was read
+        const refused = await refusal(mayResponse);
+        if (read === reads) {
+          loadError = `Could not ask whether you may invite to ${bodyName}: ${refused}`;
+        }
         return;
       }
       const may = (await mayResponse.json()) as RosterMay;
@@ -58,10 +62,18 @@
         return;
       }
       if (!listed.ok) {
-        loadError = `Could not read the invitations to ${bodyName}: ${await refusal(listed)}`;
+        // read before the guard is asked again: a newer read may have answered while it was read
+        const refused = await refusal(listed);
+        if (read === reads) {
+          loadError = `Could not read the invitations to ${bodyName}: ${refused}`;
+        }
         return;
       }
-      invitations = (await listed.json()) as Invitation[];
+      const nextInvitations = (await listed.json()) as Invitation[];
+      if (read !== reads) {
+        return;
+      }
+      invitations = nextInvitations;
       loadError = undefined;
     } catch (e) {
       if (read === reads) {

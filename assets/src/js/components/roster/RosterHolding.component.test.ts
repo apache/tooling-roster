@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 
 import RosterHolding from '@/js/components/roster/RosterHolding.svelte';
+import { settled, slowAnswer } from '@/js/components/roster/slow-answer';
 import { ROSTER_CHANGED, type HoldingApi, type RosterBody, type RosterMay } from '@/js/libs/roster-record';
 
 // Who holds a body, as the reader may change it once the roster is of record. Who may resign, appoint
@@ -302,5 +303,25 @@ describe("somebody else's resignation", () => {
 
     await screen.findByRole('button', { name: 'Edit details' });
     expect(screen.queryByRole('button', { name: /resignation/ })).toBeNull();
+  });
+});
+
+describe('a refusal said after a newer reading answered', () => {
+  it('leaves what the newer reading answered', async () => {
+    const api = holding(may({ details: true }));
+    api.body.mockResolvedValueOnce(new Response('503 Service Unavailable: first', { status: 503 }));
+    show(api);
+    await screen.findByText(/Could not read what you may change on Arbustum: first/);
+
+    const slow = slowAnswer(503);
+    api.body.mockResolvedValueOnce(slow.response);
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(screen.queryByText(/Could not read/)).toBeNull());
+
+    slow.say('503 Service Unavailable: stale');
+    await settled();
+    expect(screen.queryByText(/Could not read/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Edit details' })).toBeTruthy();
   });
 });

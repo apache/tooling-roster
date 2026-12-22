@@ -65,6 +65,7 @@ def pinned(monkeypatch: pytest.MonkeyPatch) -> Any:
         pytest.fail(f"PYTHONHASHSEED must be {world.HASH_SEED} from the start: record with scripts/ci/behaviour.py")
     with world.pin_the_clock():
         world.pin_the_assets(monkeypatch)
+        world.pin_the_build(monkeypatch)
         world.seed_the_shuffle()
         # Startup is noted from before the app is built: what create_app runs - the blueprints it
         # registers, the context processor every page and API call goes through - is what every part

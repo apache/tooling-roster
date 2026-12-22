@@ -73,7 +73,11 @@
       // nothing is offered without both answers; the page says who holds the body without this
       if (!bodyResponse.ok || !mayResponse.ok) {
         const failed = bodyResponse.ok ? mayResponse : bodyResponse;
-        loadError = `Could not read what you may change on ${bodyName}: ${await refusal(failed)}`;
+        // read before the guard is asked again: a newer read may have answered while it was read
+        const refused = await refusal(failed);
+        if (read === reads) {
+          loadError = `Could not read what you may change on ${bodyName}: ${refused}`;
+        }
         return;
       }
       const nextBody = (await bodyResponse.json()) as RosterBody;

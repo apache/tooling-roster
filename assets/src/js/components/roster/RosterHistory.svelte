@@ -47,7 +47,11 @@
         return;
       }
       if (!response.ok) {
-        loadError = `Could not read the history of ${bodyName}: ${await refusal(response)}`;
+        // read before the guard is asked again: a newer read may have answered while it was read
+        const refused = await refusal(response);
+        if (read === reads) {
+          loadError = `Could not read the history of ${bodyName}: ${refused}`;
+        }
         return;
       }
       const next = (await response.json()) as RosterEvent[];

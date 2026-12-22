@@ -30,7 +30,7 @@ from asfauthz.quart.session import UserSession, require_authorized
 from asfquart import session as asf_session
 
 from app import access, config
-from app.models.role import DOCUMENTATION_ROLES, Role
+from app.models.role import DOCUMENTATION_ROLES, READBACK_ROLES, Role
 
 from . import CLIENT, bodies, orgchart
 
@@ -153,6 +153,16 @@ async def org_chart() -> tuple[str, int, dict[str, str]]:
     page = await quart.render_template("orgchart.html", drawn=drawn, listed_home=listed_home)
     cache = "private, max-age=300" if signed_in else "public, max-age=300"
     return page, 200, {"Cache-Control": cache, "Vary": "Cookie"}
+
+
+@CLIENT.route("/readbacks")
+@require_role(*READBACK_ROLES, to="read what the roster read back from committee-info")
+async def readbacks() -> str:
+    """What the roster read back from committee-info that only the board decides, and the decision it found for each
+    (`app.roster.readback`), which the page's island asks `GET /api/roster/readbacks` for. The page BAT's directory
+    page links to."""
+    agenda_at = config.get().agenda.public_url or ""
+    return await quart.render_template("readbacks.html", svelte_page="readbacks", agenda_at=agenda_at)
 
 
 @dataclasses.dataclass(frozen=True)

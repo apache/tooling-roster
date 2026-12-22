@@ -1,0 +1,14 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}
+  Committee-info edits
+{% endblock title %}
+
+{% block page_title %}
+  Committee-info edits
+{% endblock page_title %}
+
+{% block content %}
+  {# the rows are the island's to ask for (assets/src/js/pages/readbacks.ts) #}
+  <div id="readbacks-page" data-agenda-at="{{ agenda_at }}"></div>
+{% endblock content %}

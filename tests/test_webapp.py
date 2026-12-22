@@ -286,20 +286,21 @@ async def test_the_sidebar_offers_each_reader_the_pages_they_may_open(running_ap
     assert "Sign in</a>" in _sidebar(signed_out) and "Administration" not in signed_out
 
     secretary = await (await (await authenticated_client("ada", "secretary")).get("/")).get_data(as_text=True)
-    assert _sidebar_links(secretary) == ["Home", "Org chart", "Documentation"]
+    assert _sidebar_links(secretary) == ["Home", "Org chart", "Committee-info edits", "Documentation"]
     assert "<code>ada</code>" in _sidebar(secretary) and "Administration" not in secretary
     # the reader by uid alone: the test login's name for ada is "Named ada"
     assert "Named ada" not in secretary
 
     nobody = await (await (await authenticated_client("zed")).get("/")).get_data(as_text=True)
     assert _sidebar_links(nobody) == ["Home", "Org chart"], (
-        "a signed-in reader with no role is offered no Documentation link"
+        "a signed-in reader with no role is offered no Committee-info edits and no Documentation link"
     )
 
     admin = await (await (await authenticated_client("zed", "admin")).get("/admin/data")).get_data(as_text=True)
     assert _sidebar_links(admin) == [
         "Home",
         "Org chart",
+        "Committee-info edits",
         "Documentation",
         "Data browser",
         "Server status",

@@ -1111,6 +1111,12 @@ a.bat-person:focus-visible .bat-person-name {
   white-space: nowrap;
 }
 
+/* A name in a table cell: broken only where it overflows, so the table's layout never narrows its column to
+   less than a word, as `table td`'s `anywhere` lets it. */
+.bat-roster-name {
+  overflow-wrap: break-word;
+}
+
 .bat-roster-done {
   min-height: 1.45em;
   margin: var(--bat-space-2) 0 0;
