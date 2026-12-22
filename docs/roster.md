@@ -805,10 +805,17 @@ of two ways (`app/read_only.py`, taken from the directory's, apache/tooling-dire
 
 - An admin sets it on `/admin/banner`, Banner and read-only among the admin pages, with a reason, which the roster
   keeps in its database (`systembanner`). Earlier messages can be used again. The same page sets a banner that is
-  only a notice.
+  only a notice. Saving it read-only waits until the writes under way are done - each holds its lock to its end: the
+  record's (`store.LOCK`), the notices' and the invitations' - so that the switch cuts none off half way.
 - An operator creates the file `read-only` in the state directory; its text is the reason. This works where the page
-  cannot be reached, or while the database itself is copied. While the file is there the banner cannot be changed
-  (409): a row written then could land in the copy that is left behind.
+  cannot be reached, or while the database itself is copied. The file wins, and while it is there the roster does
+  not read the banner from its database at all, so a database that cannot be read then changes nothing. While the
+  file is there the banner cannot be changed (409): a row written then could land in the copy that is left behind.
+
+To copy the database: create the file, wait until the server status page (or the banner page) says no write is
+under way, then copy. A file cannot wait for a lock the way the page does, so a write that began before it finishes
+first. Do not deploy or restart the roster while the file is there: at its start the roster makes and migrates its
+database, which is a write the switch does not stop.
 
 While either is set, every page says so and why, and the server status page says by which. A request that would
 change something - any method but GET, HEAD and OPTIONS - is refused with 503 and the reason, but for the switch
@@ -820,14 +827,18 @@ and `RoleChanges.covered_until` tells BAT which reading an answer reaches.
 What the roster does without a request is held: the catch-up on the board records feed (hourly, and on its topic),
 the notices' catch-up on the roster's changes (hourly, on its topic, and after the roster's own change), the reading
 back of committee-info after a commit heard and at the start, and the daily reading of the files. Each
-catch-up waits at its place. svn's working copy is still taken to each commit, and the roles are still read. Under
-every gate, saving the record (`store.save`, `store.log_changes`), recording what the roster made of a publication
-(`service.record_feed_consumption`), looking again for the board's decisions (`readback.check_again`) and committing
-committee-info (`files.commit`) raise `ReadOnlyError`. A catch-up the switch meets half way stops there: the
-publication it stopped at is not recorded, not even as failed, nothing is committed, and the log says it is
-read-only rather than that it failed. A notice sent before the switch keeps its place; the next waits. A request
-let through that would write all the same - the first read of a record never seeded, which seeds it - answers 503
-with the reason.
+catch-up waits at its place. svn's working copy is still taken to each commit, and the roles are still read.
+
+Under every gate, saving the record (`store.save`, `store.log_changes`), recording what the roster made of a
+publication (`service.record_feed_consumption`), looking again for the board's decisions (`readback.check_again`),
+committing committee-info (`files.commit`), and sending or moving an invitation raise `ReadOnlyError`. The switch
+is asked once for a change of the record, before its commit: a commit that has landed is saved in the record
+whatever the switch says by then, so that svn never says what the record does not. A catch-up the switch meets half
+way stops there: the publication it stopped at is not recorded, not even as failed, no commit is begun, and the log
+says it is read-only rather than that it failed. A publication whose commit landed just before the switch is saved
+and, unrecorded, applied again after it, which changes nothing. A notice sent before the switch keeps its place; the
+next waits. A request let through that would write all the same - the first read of a record never seeded, which
+seeds it - and a write of the API the switch stops before its commit answer 503 with the reason.
 
 Made writable on the page, the roster runs the two catch-ups and the reading back at once; with the file removed, at
 the next hour, announcement or commit.

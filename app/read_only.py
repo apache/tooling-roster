@@ -121,18 +121,16 @@ def _read_flag_file() -> str | None:
 
 
 async def state() -> State:
-    """Both switches, read now. Raises where the banner cannot be read: a gate that cannot tell whether the roster is
-    read-only refuses, rather than letting a write through."""
+    """Both switches, read now. The file wins, and while it is there the database is not read: it is there while the
+    database is copied, when a read of it may fail. Without the file, raises where the banner cannot be read: a gate
+    that cannot tell whether the roster is read-only refuses, rather than letting a write through."""
     from_file = _read_flag_file()
+    if from_file is not None:
+        return State(read_only=True, message=from_file or DEFAULT_REASON, by_file=True, by_banner=False)
     banner = await _SOURCE[0]() if _SOURCE else Banner()
-    by_file = from_file is not None
-    read_only = by_file or banner.read_only
-    if not read_only:
+    if not banner.read_only:
         return State(read_only=False, message=banner.message, by_file=False, by_banner=False)
-
-    # a notice says nothing about why the roster cannot be changed, so it is never the reason
-    reason = (banner.message if banner.read_only else "") or from_file or DEFAULT_REASON
-    return State(read_only=True, message=reason, by_file=by_file, by_banner=banner.read_only)
+    return State(read_only=True, message=banner.message or DEFAULT_REASON, by_file=False, by_banner=True)
 
 
 async def refusal() -> str | None:

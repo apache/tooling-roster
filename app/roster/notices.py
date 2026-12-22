@@ -62,7 +62,8 @@ ROOT_ADDRESS: Final[str] = "root@apache.org"
 SERVICE_NAME: Final[str] = "Roster Service"
 """Who a notice nobody made through BAT comes from: the service it is the side effect of."""
 
-_LOCK: Final = LoopLock()
+LOCK: Final = LoopLock()
+"""Held while a catch-up sends notices: the read-only switch waits for it (`app.admin.banner_page`)."""
 
 
 @dataclasses.dataclass(frozen=True)
@@ -80,7 +81,7 @@ async def catch_up() -> None:
     """Send the notice for every change the roster made since this consumer's place, in order. Not while the roster
     is read-only, and one the switch meets half way stops before the next notice, its place saved after the last
     one sent: a notice sent and not saved would be sent again."""
-    async with _LOCK:
+    async with LOCK:
         cursor = await service.get_change_cursor(CONSUMER)
         changes = await service.get_roster_changes(after=cursor.applied_through)
         if not changes:

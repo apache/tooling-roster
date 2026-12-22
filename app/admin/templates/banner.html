@@ -26,14 +26,7 @@
           <div class="card-body">
             <p data-testid="banner-state">
               {% if state.read_only %}
-                The roster is <strong>read-only</strong>,
-                {% if state.by_banner and state.by_file %}
-                  set here and by the file.
-                {% elif state.by_file %}
-                  by the file.
-                {% else %}
-                  set here.
-                {% endif %}
+                The roster is <strong>read-only</strong>, {{ "by the file" if state.by_file else "set here" }}.
               {% else %}
                 The roster is writable.
               {% endif %}
@@ -46,6 +39,7 @@
               {% endif %}
               {% if current %}Last set by {{ current.set_by }} on {{ current.set_at.strftime("%Y-%m-%d %H:%M") }} UTC.{% endif %}
             </p>
+            <p data-testid="writes-under-way">Writes under way: {{ under_way }}.</p>
             <p class="mb-0">
               <span class="font-monospace">{{ flag_file }}</span>
               {% if state.by_file %}
@@ -53,7 +47,7 @@
                 file on the server to make the roster writable.
               {% else %}
                 does not exist. An operator can create it to make the roster read-only without this page, while the
-                database is copied; its text is the reason.
+                database is copied; its text is the reason. Copy the database once no write is under way.
               {% endif %}
             </p>
           </div>
@@ -69,8 +63,9 @@
             <p>
               The banner is shown at the top of every page. Make the roster read-only to refuse every change while you
               work on it: the write API, the operations, the catch-ups on the board records feed and on the roster's
-              changes, and the reading of committee-info. The banner then gives the reason, and so does each refused
-              change. Reading goes on as usual. Made writable here, the roster catches up at once.
+              changes, and the reading of committee-info. Saving waits until the writes under way are done. The
+              banner then gives the reason, and so does each refused change. Reading goes on as usual. Made writable
+              here, the roster catches up at once.
             </p>
             <form method="post" action="{{ url_for('.set_banner') }}" id="banner-form">
               <div class="mb-3">

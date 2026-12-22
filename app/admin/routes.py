@@ -71,6 +71,7 @@ async def server_status() -> str:
             ("Board records", app_config.board_records.url),
             ("Secretary", f"{roles.secretaries_read()} read from the roster"),
             ("Read-only", banner_page.read_only_row(await read_only.state())),
+            ("Writes under way", banner_page.writes_under_way()),
         ],
     )
 

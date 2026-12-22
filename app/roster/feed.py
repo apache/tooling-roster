@@ -330,6 +330,8 @@ async def catch_up() -> None:
         except board_record_client.UnavailableError, board_record_client.RefusedError:
             try:
                 await _committed()
+            except read_only.ReadOnlyError:
+                raise  # the switch, not a failure: the catch-up stops quietly (`read_only.held`)
             except Exception:
                 _LOGGER.exception("roster: committee-info was not committed after the feed failed")
             raise
@@ -391,6 +393,8 @@ async def read_back() -> None:
         return
     try:
         await reread()
+    except read_only.ReadOnlyError:
+        raise  # the switch, not a failure: the reading stops quietly (`read_only.held`)
     except Exception:
         _LOGGER.exception("roster: committee-info could not be read back")
 

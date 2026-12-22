@@ -256,10 +256,14 @@ async def save(
     commit that fails saves nothing: the files are where an edit made round the roster is read
     back from (`for_update`), so a record ahead of them would be taken back by the next write.
     Raises where the commit fails.
+
+    The read-only switch is asked before the commit (`commit`), and not again once it has landed: the record is
+    saved whatever the switch says by then, so that svn never says a change the record does not.
     """
     summary = "; ".join(change.summary for change in changes)
-    await sync(roster, f"Updating committee-info from the roster ({provenance.source}): {summary}")
-    await store.save(roster, changes, provenance, removed=removed)
+    committed = await sync(roster, f"Updating committee-info from the roster ({provenance.source}): {summary}")
+    saved = store.save_committed if committed else store.save
+    await saved(roster, changes, provenance, removed=removed)
 
 
 @contextlib.asynccontextmanager

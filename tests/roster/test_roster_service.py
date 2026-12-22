@@ -1105,7 +1105,7 @@ async def test_a_save_that_fails_after_the_commit_says_so(authenticated_client, 
     async def broken(*_args, **_kwargs) -> None:
         raise ConnectionError("the database went away")
 
-    monkeypatch.setattr(store, "save", broken)
+    monkeypatch.setattr(store, "save_committed", broken)
     response = await client.post("/api/roster/record/arbustum/pmc", json={"uid": "jorn"})
 
     assert response.status_code == 500
@@ -1978,7 +1978,7 @@ async def test_of_record_a_save_that_fails_after_the_commit_says_the_committers_
     async def broken(*_args, **_kwargs) -> None:
         raise ConnectionError("the database went away")
 
-    monkeypatch.setattr(store, "save", broken)
+    monkeypatch.setattr(store, "save_committed", broken)
     failed = await member.delete("/api/roster/record/arbustum/committers/kurt?also=pmc")
     monkeypatch.setattr(store, "save", save)
 
