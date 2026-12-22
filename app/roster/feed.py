@@ -332,7 +332,7 @@ async def catch_up() -> None:
             raise
         await _committed()
         # a decision recorded since an edit was read back is found now, not only when the edit is read
-        await readback.check_again((await store.load()).bodies)
+        await readback.check_again()
 
 
 async def _committed() -> None:

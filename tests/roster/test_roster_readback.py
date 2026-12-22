@@ -669,6 +669,86 @@ async def test_a_row_kept_before_the_kind_was_is_matched_as_before(roster, board
     assert await readback.check_again(roster.bodies, today=NOW) == 1
 
 
+def _chair_decision(decided_on: datetime.date, **payload: Any) -> dict[str, Any]:
+    return _decision("arbustum", _change("ChangeCommitteeChair", project="arbustum", **payload), decided_on=decided_on)
+
+
+async def test_a_decision_taken_after_the_edit_does_not_answer_for_it(roster, board_records_fake) -> None:
+    """The board changing the chair again, in a resolution whose action names nobody, is not this edit's authority."""
+    _decided(board_records_fake, _chair_decision(RECENTLY, chair="jorn"))
+    [row] = await readback.check(_chair_to_jorn(roster), today=NOW)
+    assert (row.decision_id is not None, row.decision_says_who) == (True, True)
+    _decided(board_records_fake, _chair_decision(NOW + datetime.timedelta(days=30)))
+
+    assert await readback.check_again(roster.bodies, today=NOW + datetime.timedelta(days=31)) == 0
+
+
+async def test_a_decision_more_than_a_year_before_the_edit_does_not_answer_for_it(roster, board_records_fake) -> None:
+    """Though an older row has the catch-up read the decisions of the year before it."""
+    older = readback._row(readback.findings(roster.bodies, {**_read(roster), "kununu": _kununu()})[0], None)
+    older.at = datetime.datetime.now(datetime.UTC) - datetime.timedelta(days=300)
+    await roster_service.save_roster_readbacks([older])
+    _decided(board_records_fake, _chair_decision(NOW - datetime.timedelta(days=400), chair="jorn"))
+    await readback.check(_chair_to_jorn(roster), today=NOW)
+
+    assert await readback.check_again(roster.bodies, today=NOW) == 0
+
+
+def _kununu() -> Body:
+    return Body(id="kununu", kind=Kind.PMC, name="Kununu", chair="jorn")
+
+
+async def test_a_row_of_a_kind_no_longer_known_does_not_stop_the_others(roster, board_records_fake) -> None:
+    await readback.check(_chair_to_jorn(roster), today=NOW)
+    stranger = readback._row(readback.findings(roster.bodies, {**_read(roster), "kununu": _kununu()})[0], None)
+    stranger.body_kind = "starship"
+    await roster_service.save_roster_readbacks([stranger])
+    _decided(board_records_fake, _chair_decision(RECENTLY, chair="jorn"))
+
+    assert await readback.check_again(roster.bodies, today=NOW) == 1
+
+
+async def test_a_body_found_by_its_name_is_answered_for_under_the_id_it_had(roster, board_records_fake) -> None:
+    """A decision filed under the id the record knew, before the id changed by hand, is still its own."""
+    read = _read(roster)
+    body = read.pop("arbustum")
+    body.id, body.chair = "arb", "jorn"
+    read["arb"] = body
+    _decided(board_records_fake, _chair_decision(RECENTLY, chair="jorn"))
+
+    [row] = await readback.check(readback.findings(roster.bodies, read), today=NOW)
+
+    assert (row.body_id, row.decision_id is not None) == ("arb", True)
+    assert await readback.check_again({"arb": body}, today=NOW) == 0, "and keeps it when looked at again"
+
+
+@pytest.mark.parametrize(
+    "case", ["two current bodies of that name", "the body of that name still listed", "the body of that name ended"]
+)
+async def test_a_body_is_found_by_its_name_only_where_one_current_body_has_it_and_is_no_longer_listed(
+    roster, case: str
+) -> None:
+    def under(body: Body, body_id: str) -> Body:
+        copied = copy.deepcopy(body)
+        copied.id = body_id
+        return copied
+
+    kept = copy.deepcopy(roster.bodies)
+    read = _read(roster)
+    read["arb"] = under(read["arbustum"], "arb")
+    if case == "two current bodies of that name":
+        kept["twin"] = under(kept["arbustum"], "twin")
+        del read["arbustum"]
+    elif case == "the body of that name ended":
+        kept["arbustum"].retired = "2025-05"
+        del read["arbustum"]
+
+    found = {(f.body_id, f.change, f.summary) for f in readback.findings(kept, read)}
+
+    # a new body: not the one of that name that is listed again
+    assert ("arb", "established", "Arbustum listed") in found
+
+
 async def test_a_catch_up_checks_the_rows_again(roster, board_records_fake) -> None:
     """The catch-up looks back from today, as it runs."""
     await readback.check(_chair_to_jorn(roster), today=NOW)

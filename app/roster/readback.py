@@ -74,9 +74,12 @@ _CARRIED_BY: Final[dict[str, frozenset[str]]] = {
 _OF_KIND: Final[dict[Kind, frozenset[str]]] = {
     Kind.PMC: frozenset({"EstablishCommittee", "TerminateCommittee", "ChangeCommitteeChair", "RenameCommittee"}),
     # its chair is an officer where the board appoints one to lead it: Legal Affairs' is its Vice President
-    Kind.BOARD_COMMITTEE: frozenset({"ChangeBoardCommittee", "ChangeCommitteeChair", "ChangeOfficer"}),
-    Kind.EXECUTIVE_OFFICE: frozenset({"EstablishOffice", "TerminateOffice", "ChangeOfficer"}),
-    Kind.ADDITIONAL_OFFICE: frozenset({"EstablishOffice", "TerminateOffice", "ChangeOfficer"}),
+    Kind.BOARD_COMMITTEE: frozenset(
+        {"ChangeBoardCommittee", "ChangeCommitteeChair", "ChangeOfficer", "RenameCommittee"}
+    ),
+    # BAT reads every renaming clause as a RenameCommittee, whatever the body is
+    Kind.EXECUTIVE_OFFICE: frozenset({"EstablishOffice", "TerminateOffice", "ChangeOfficer", "RenameCommittee"}),
+    Kind.ADDITIONAL_OFFICE: frozenset({"EstablishOffice", "TerminateOffice", "ChangeOfficer", "RenameCommittee"}),
 }
 """The changes a decision records about each kind of body. A decision that ends a PMC and establishes an office in
 its place carries the PMC's end and the office's establishment, and neither is about a board committee of that name."""
@@ -137,14 +140,19 @@ _NOT_THE_BOARDS: Final[frozenset[Kind]] = frozenset({Kind.BOARD, Kind.PRESIDENTS
 committees, the President's to set up."""
 
 
-def _changed(before: Body | None, body: Body, *, same_id: bool = True) -> list[Finding]:
+def _changed(
+    before: Body | None, body: Body, *, same_id: bool = True, ids: tuple[str, ...] | None = None
+) -> list[Finding]:
     """What changed on one body the files list, against the record of it - None for one it lacked.
-    `same_id` is false for a body renamed by hand to a new id, whose rename is said already."""
+    `same_id` is false for a body renamed by hand to a new id, whose rename is said already. `ids` are every id
+    a decision may name it by, where they are more than `_ids` says."""
+
+    known = ids or _ids(body)
 
     def said(
-        change: str, summary: str, was: str | None = None, now: str | None = None, kind: Kind | None = None
+        change: str, summary: str, was: str | None = None, now: str | None = None, kind: Kind = body.kind
     ) -> Finding:
-        return Finding(body.id, body.name, change, summary, _ids(body), was, now, kind or body.kind)
+        return Finding(body.id, body.name, change, summary, known, was, now, kind)
 
     if before is None:
         return [said("established", f"{body.name} listed")] if body.current else []
@@ -179,6 +187,13 @@ def _renamed(kept: Mapping[str, Body], read: Mapping[str, Body], body: Body) -> 
     return named[0] if len(named) == 1 else None
 
 
+def _known_ids(body: Body, was: Body | None) -> tuple[str, ...]:
+    """Every id a decision may name `body` by: a body found by its name lists no former id, and the one the record
+    knew it by, `was`, is one too."""
+    ids = _ids(body)
+    return ids if was is None or was.id in ids else (*ids, was.id)
+
+
 def findings(kept: Mapping[str, Body], read: Mapping[str, Body]) -> list[Finding]:
     """What the board alone decides that changed between the record as it was and the files as read -
     read as the files have it, before what only the record holds is carried over, so that a body ended
@@ -193,10 +208,11 @@ def findings(kept: Mapping[str, Body], read: Mapping[str, Body]) -> list[Finding
             renamed_away.add(was.id)
         if body.kind in _NOT_THE_BOARDS and (before is None or before.kind in _NOT_THE_BOARDS):
             continue
+        ids = _known_ids(body, was)
         if was is not None and was.name != body.name:
             summary = f"renamed from {was.name} to {body.name}"
-            found.append(Finding(body.id, body.name, "renamed", summary, _ids(body), kind=body.kind))
-        found += _changed(before, body, same_id=was is None)
+            found.append(Finding(body.id, body.name, "renamed", summary, ids, kind=body.kind))
+        found += _changed(before, body, same_id=was is None, ids=ids)
     found += [
         Finding(body.id, body.name, "ended", f"{body.name} no longer listed", _ids(body), kind=body.kind)
         for body in kept.values()
@@ -294,13 +310,14 @@ def _row(
     )
 
 
-async def check_again(bodies: Mapping[str, Body], today: datetime.date | None = None) -> int:
+async def check_again(bodies: Mapping[str, Body] | None = None, today: datetime.date | None = None) -> int:
     """Look again for the board's decision behind each row of the last year, as `check` would find it now: a
     decision is recorded after the edit is read, where the apply parked a resolution for the Secretary and its record
     arrives with the minutes; a row not checked was read while the decisions could not be; and a row kept by an
     older matcher may hold a decision that does not carry it. Each row is matched against the year before it was
     read, as `check` matched it, and changed only where the answer differs. `bodies` is the record, whose former ids
-    a decision may name a body by. The number of rows changed; never raises."""
+    a decision may name a body by, read here where not given. The number of rows changed; never raises: a row that
+    cannot be matched is logged, and the others are."""
     now = datetime.datetime.now(datetime.UTC)
     if today is not None:
         now = datetime.datetime.combine(today, datetime.time(), datetime.UTC)
@@ -308,10 +325,22 @@ async def check_again(bodies: Mapping[str, Body], today: datetime.date | None = 
         rows = await roster_service.get_roster_readbacks_since(now - WITHIN)
         if not rows:
             return 0
+        if bodies is None:
+            from app.roster import store  # the store reads back through this module
+
+            bodies = (await store.load()).bodies
         earliest = min(row.at for row in rows).date() - WITHIN
         decisions = await board_record_client.decisions_since(earliest)
         appointed = _appointed(await board_record_client.appointments_since(earliest))
-        changed = [row for row in (_again(row, bodies, decisions, appointed) for row in rows) if row is not None]
+        changed = []
+        for row in rows:
+            try:
+                again = _again(row, bodies, decisions, appointed)
+            except Exception:
+                _LOGGER.exception("roster: could not look again at readback %s: %s", row.id, row.summary)
+                continue
+            if again is not None:
+                changed.append(again)
         await roster_service.update_roster_readbacks(changed)
     except Exception:
         _LOGGER.exception("roster: could not look again for the board's decisions behind what was read back")
@@ -327,20 +356,21 @@ def _again(
     decisions: list[board_record_client.Decision],
     appointed: Appointed,
 ) -> RosterReadback | None:
-    """The row as `check` would keep it now, or None where that is what it holds."""
+    """The row as `check` would keep it now, or None where that is what it holds. It is matched against the
+    decisions of the year up to the day it was read, as `check` matched it: a decision taken after an edit is not
+    what the edit carried out, and the newest one that names nobody would otherwise answer for every older edit."""
     body = bodies.get(row.body_id)
+    ids = _ids(body) if body else (row.body_id,)
+    # the id the decision it holds is filed under: a body found by its name has lost the id it had in the record
+    held = next((d.entity_id for d in decisions if d.id == row.decision_id and d.entity_id), None)
+    if held is not None and held not in ids:
+        ids = (*ids, held)
+    kind = row.body_kind if row.body_kind in set(Kind) else None
     finding = Finding(
-        row.body_id,
-        row.body_name,
-        row.change,
-        row.summary,
-        _ids(body) if body else (row.body_id,),
-        row.was,
-        row.now,
-        Kind(row.body_kind) if row.body_kind else None,
+        row.body_id, row.body_name, row.change, row.summary, ids, row.was, row.now, Kind(kind) if kind else None
     )
-    since = row.at.date() - WITHIN
-    again = _row(finding, _matching(finding, [d for d in decisions if d.decided_on >= since], appointed))
+    since, until = row.at.date() - WITHIN, row.at.date()
+    again = _row(finding, _matching(finding, [d for d in decisions if since <= d.decided_on <= until], appointed))
     said = (row.decision_id, row.decision_says_who, row.checked)
     if (again.decision_id, again.decision_says_who, again.checked) == said:
         return None
