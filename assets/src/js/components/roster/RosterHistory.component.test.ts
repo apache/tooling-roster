@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 
 import RosterHistory from '@/js/components/roster/RosterHistory.svelte';
+import { settled, slowAnswer } from '@/js/components/roster/slow-answer';
 import { rosterChanged, type HistoryApi, type RosterEvent } from '@/js/libs/roster-record';
 
 // A body's history as the roster keeps it. What the roster logs for each change is the server's
@@ -153,5 +154,24 @@ describe('reads that overlap', () => {
     const row = (await screen.findByText(/chair changed to bt/)).closest('tr')!;
     expect(within(row).getByText(/2025-06-18/)).toBeTruthy();
     expect(row.querySelector('a')).toBeNull();
+  });
+});
+
+describe('a refusal said after a newer reading answered', () => {
+  it('leaves the history the newer reading answered', async () => {
+    const { api } = holding([event('read from committee-info.txt and committee-info.yaml', 'seed')]);
+    api.events.mockResolvedValueOnce(new Response('503 Service Unavailable: first', { status: 503 }));
+    show(api);
+    await screen.findByText(/Could not read the history of Arbustum: first/);
+
+    const slow = slowAnswer(503);
+    api.events.mockResolvedValueOnce(slow.response);
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('read from committee-info.txt and committee-info.yaml')).toBeTruthy();
+
+    slow.say('503 Service Unavailable: stale');
+    await settled();
+    expect(screen.queryByText(/Could not read/)).toBeNull();
   });
 });

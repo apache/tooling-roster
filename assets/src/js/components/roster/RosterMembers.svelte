@@ -101,7 +101,11 @@
         return;
       }
       if (!bodyResponse.ok) {
-        loadError = `Could not read the roster of ${bodyName}: ${await refusal(bodyResponse)}`;
+        // read before the guard is asked again: a newer read may have answered while it was read
+        const refused = await refusal(bodyResponse);
+        if (read === reads) {
+          loadError = `Could not read the roster of ${bodyName}: ${refused}`;
+        }
         return;
       }
       const nextBody = (await bodyResponse.json()) as RosterBody;

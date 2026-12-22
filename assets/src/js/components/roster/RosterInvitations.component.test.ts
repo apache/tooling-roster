@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/svelte';
+import { render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 
 import RosterInvitations from '@/js/components/roster/RosterInvitations.svelte';
+import { settled, slowAnswer } from '@/js/components/roster/slow-answer';
 import type { RosterMay } from '@/js/libs/roster-record';
 import type { Draft, Invitation, InvitationApi } from '@/js/libs/roster-invitations';
 
@@ -121,7 +122,7 @@ describe("a PMC's invitations", () => {
     expect(screen.queryByRole('link', { name: /VOTE threads/ })).toBeNull();
   });
 
-  it('names who invited somebody, by uid, linked to the roster\'s page of them', async () => {
+  it("names who invited somebody, by uid, linked to the roster's page of them", async () => {
     show(holding(true, [invitation()]));
 
     const row = (await screen.findByText('Jane Doe')).closest('tr')!;
@@ -214,5 +215,46 @@ describe("a PMC's invitations", () => {
     const withdrawn = screen.getByText('Name erased').closest('tr')!;
     expect(within(withdrawn).getByText('Withdrawn')).toBeTruthy();
     expect(within(withdrawn).getByText('erased once accepted or withdrawn')).toBeTruthy();
+  });
+});
+
+describe('a refusal said after a newer reading answered', () => {
+  for (const asked of ['may', 'list'] as const) {
+    it(`leaves what the newer reading answered, where the ${asked} reading was refused`, async () => {
+      const api = holding(true);
+      api[asked].mockResolvedValueOnce(new Response('503 Service Unavailable: first', { status: 503 }));
+      show(api);
+      await screen.findByText(/first/);
+
+      const slow = slowAnswer(503);
+      api[asked].mockResolvedValueOnce(slow.response);
+      await userEvent.click(screen.getAllByRole('button', { name: 'Retry' })[0]);
+      await userEvent.click(screen.getAllByRole('button', { name: 'Retry' })[0]);
+      await waitFor(() => expect(screen.queryByText(/Could not/)).toBeNull());
+
+      slow.say('503 Service Unavailable: stale');
+      await settled();
+      expect(screen.queryByText(/Could not/)).toBeNull();
+      expect(screen.getByText('No invitations')).toBeTruthy();
+    });
+  }
+
+  it('keeps the refusal of a newer reading when an older list arrives last', async () => {
+    const api = holding(true, [invitation({ mailed: true })]);
+    api.list.mockResolvedValueOnce(new Response('503 Service Unavailable: first', { status: 503 }));
+    show(api);
+    await screen.findByText(/first/);
+
+    // the second reading is answered, and its list arrives only after a third reading was refused
+    const slow = slowAnswer(200);
+    api.list.mockResolvedValueOnce(slow.response);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Retry' })[0]);
+    api.list.mockResolvedValueOnce(new Response('503 Service Unavailable: newer', { status: 503 }));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Retry' })[0]);
+    await screen.findByText(/Could not read the invitations to Arbustum: newer/);
+
+    slow.say('[]');
+    await settled();
+    expect(screen.getByText(/Could not read the invitations to Arbustum: newer/)).toBeTruthy();
   });
 });
