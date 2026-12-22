@@ -386,19 +386,18 @@ async def test_each_body_is_in_the_list_of_the_body_it_reports_to(seeded, runnin
     assert parent["president"] == "board"
     assert parent["brand"] == "president", "a President's committee, by its kind"
     assert parent["recordsstewardship"] == "board", "7D, at the direction of the board"
-    assert parent["w3crelations"] is None, "no line on record"
+    assert parent["w3crelations"] == "board", "no line on record: under the board by default"
     assert parent["assistantvicepresidentw3crelations"] == "w3crelations", "7E, reporting to W3C Relations"
-    assert "Assistant Vice President, W3C Relations" in _section(page, "not-on-record")
     assert "President&#39;s Committees" in _section(page, "orgchart")
 
 
-async def test_an_office_with_no_line_on_record_is_in_its_own_section(seeded, running_app) -> None:
+async def test_an_office_with_no_line_on_record_is_drawn_under_the_board(seeded, running_app) -> None:
+    """By default (`app.roster.orgchart`), and unmarked, as a line by kind is: the API says the basis."""
     page = await (await running_app.test_client().get("/orgchart")).get_data(as_text=True)
 
-    apart = _section(page, "not-on-record")
-    assert '<a href="/bodies/w3crelations">W3C Relations</a>' in apart
-    assert org_chart.NO_LINE in apart
-    assert "W3C Relations" not in _section(page, "orgchart")
+    assert _Rows(page).parent["w3crelations"] == "board"
+    assert '<a href="/bodies/w3crelations">W3C Relations</a>' in _section(page, "orgchart")
+    assert org_chart.NO_LINE not in page
 
 
 async def test_before_the_record_is_read_the_page_says_so_with_a_503(running_app) -> None:

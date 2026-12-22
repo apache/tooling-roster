@@ -147,10 +147,10 @@ async def test_a_line_a_resolution_set_wins_over_the_line_by_kind(seeded, runnin
         ("executive-vice-president", "executive-office", (BOARD, "kind")),
         ("legal", "board-committee", (BOARD, "kind")),
         ("brand", "presidents-committee", ("president", "kind")),
-        ("assistant-treasurer", "executive-office", (None, "unknown")),
-        ("assistant-secretary", "executive-office", (None, "unknown")),
-        ("w3crelations", "additional-office", (None, "unknown")),
-        ("assistant-legal", "additional-office", (None, "unknown")),
+        ("assistant-treasurer", "executive-office", ("treasurer", "default")),
+        ("assistant-secretary", "executive-office", ("secretary", "default")),
+        ("w3crelations", "additional-office", (BOARD, "default")),
+        ("assistant-legal", "additional-office", ("legal", "default")),
     ],
     ids=[
         "president",
@@ -164,7 +164,10 @@ async def test_a_line_a_resolution_set_wins_over_the_line_by_kind(seeded, runnin
         "assistant-legal",
     ],
 )
-async def test_with_no_line_on_record_a_body_s_kind_gives_one_or_none(seeded, running_app, body, kind, line) -> None:
+async def test_with_no_line_on_record_a_body_has_one_by_kind_or_by_default(
+    seeded, running_app, body, kind, line
+) -> None:
+    """By default an assistant reports to the body it is the assistant of, and every other office to the board."""
     chart = await _chart(running_app)
 
     assert chart[body]["kind"] == kind, "the fixture's kind, which this is about"
@@ -358,8 +361,8 @@ def test_name_order_is_whatever_the_case_and_then_by_id() -> None:
 @pytest.mark.parametrize(
     ("name", "line"),
     [
-        ("assistant secretary", (None, "unknown")),
-        ("ASSISTANT TREASURER", (None, "unknown")),
+        ("assistant secretary", (BOARD, "default")),
+        ("ASSISTANT TREASURER", (BOARD, "default")),
         ("Assistantship Officer", (BOARD, "kind")),
         ("Vice President, Assistant Affairs", (BOARD, "kind")),
     ],
@@ -368,3 +371,39 @@ def test_an_assistant_is_an_executive_office_whose_name_begins_with_the_word(nam
     [_board, entry] = orgchart.chart([Body(id="office", kind=Kind.EXECUTIVE_OFFICE, name=name)])
 
     assert _line(entry) == line
+
+
+@pytest.mark.parametrize(
+    ("name", "principal"),
+    [
+        ("Assistant Secretary", "secretary"),
+        ("Assistant V.P. Legal Affairs", "legal"),
+        ("Assistant Vice President, Security", "security"),
+        ("assistant vice president security", "security"),
+        ("Assistant Treasurer", BOARD),
+    ],
+    ids=["executive", "V.P.", "Vice President,", "in other case", "a principal not on the chart"],
+)
+def test_an_assistant_with_no_line_reports_by_default_to_the_body_it_assists(name: str, principal: str) -> None:
+    bodies = [
+        _office("secretary"),
+        Body(id="legal", kind=Kind.ADDITIONAL_OFFICE, name="Legal Affairs"),
+        Body(id="security", kind=Kind.ADDITIONAL_OFFICE, name="Security"),
+        Body(id="assistant", kind=Kind.ADDITIONAL_OFFICE, name=name),
+    ]
+
+    entry = next(entry for entry in orgchart.chart(bodies) if entry["id"] == "assistant")
+
+    assert _line(entry) == (principal, "default")
+
+
+def test_an_office_with_no_line_reports_by_default_to_the_board_and_a_resolution_s_line_wins() -> None:
+    bodies = [
+        Body(id="rai", kind=Kind.ADDITIONAL_OFFICE, name="Responsible AI"),
+        Body(id="ospo", kind=Kind.ADDITIONAL_OFFICE, name="OSPO", reports_to="president"),
+        _office("president"),
+    ]
+
+    chart = {entry["id"]: entry for entry in orgchart.chart(bodies)}
+
+    assert (_line(chart["rai"]), _line(chart["ospo"])) == ((BOARD, "default"), ("president", "resolution"))

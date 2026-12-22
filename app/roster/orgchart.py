@@ -21,8 +21,10 @@ board at the top. See "The org chart" in docs/roster.md.
 A line is the record's where a decision set one (`Body.reports_to`). Where none did, a line by kind, worked
 out here on every read and never stored: an executive office reports to the board, a board committee to the
 board, a President's committee to the President. An assistant and an additional office have no line by
-kind - whom they report to is a resolution's to say - and nothing is read from a name but whether it is an
-assistant's.
+kind - whom they report to is a resolution's to say. Where no resolution has said, a line by default: an
+assistant reports to the body its name is the assistant of - the Assistant Secretary to the Secretary - where the
+chart has it, and every other office to the board. A President's committee with no President on the chart has no
+line: what is missing there is the President's office, not the line.
 """
 
 from __future__ import annotations
@@ -45,9 +47,12 @@ CHARTED: Final[frozenset[Kind]] = frozenset(
 )
 """What the chart has an entry for. A PMC is not one: the page shows the PMCs as one line under the board."""
 
-_RE_ASSISTANT: Final[re.Pattern[str]] = re.compile(r"^Assistant\b", re.IGNORECASE)
+_RE_ASSISTANT: Final[re.Pattern[str]] = re.compile(
+    r"^Assistant\b\s*(?:V\.\s*P\.|Vice\s+President,?)?\s*(?P<of>.*)$", re.IGNORECASE
+)
 """committee-info.txt lists the Assistant Treasurer and the Assistant Secretary among the executive officers,
-and neither reports to the board by its kind."""
+and neither reports to the board by its kind. `of` is the name of the body it is the assistant of: "Assistant
+V.P. Legal Affairs" is Legal Affairs', "Assistant Vice President, Security" Security's."""
 
 
 class Basis(enum.StrEnum):
@@ -59,8 +64,11 @@ class Basis(enum.StrEnum):
     """No decision set one; the line its kind gives it."""
     ROOT = "root"
     """The board, which reports to nobody."""
+    DEFAULT = "default"
+    """No decision set one, and its kind gives none: an assistant's principal, where the chart has it, or the
+    board."""
     UNKNOWN = "unknown"
-    """No decision set one, and its kind gives none: `reports_to` is null."""
+    """No line at all: a President's committee with no President on the chart. `reports_to` is null."""
 
 
 def _by_kind(body: Body, current: set[str]) -> str | None:
@@ -76,14 +84,25 @@ def _by_kind(body: Body, current: set[str]) -> str | None:
             return None
 
 
-def _entry(body: Body, current: set[str]) -> dict[str, Any]:
+def _by_default(body: Body, named: dict[str, str]) -> str:
+    """The line an office no decision gave one, and its kind gives none, has by default: an assistant's to the body
+    it is the assistant of, by name, and every other's to the board."""
+    assistant = _RE_ASSISTANT.match(body.name)
+    principal = named.get(assistant["of"].casefold()) if assistant is not None else None
+    return principal if principal is not None and principal != body.id else BOARD
+
+
+def _entry(body: Body, current: set[str], named: dict[str, str]) -> dict[str, Any]:
     if body.kind == Kind.BOARD:
         reports_to, basis = None, Basis.ROOT
     elif body.reports_to is not None:
         reports_to, basis = body.reports_to, Basis.RESOLUTION
+    elif (reports_to := _by_kind(body, current)) is not None:
+        basis = Basis.KIND
+    elif body.kind.is_office:
+        reports_to, basis = _by_default(body, named), Basis.DEFAULT
     else:
-        reports_to = _by_kind(body, current)
-        basis = Basis.UNKNOWN if reports_to is None else Basis.KIND
+        basis = Basis.UNKNOWN
     holder = body.holder if body.kind.is_office else body.chair
     return {
         "id": body.id,
@@ -104,10 +123,13 @@ def chart(bodies: Iterable[Body]) -> list[dict[str, Any]]:
         (body for body in bodies if body.current and body.kind in CHARTED), key=lambda b: (b.name.casefold(), b.id)
     )
     current = {body.id for body in charted}
+    named = {body.name.casefold(): body.id for body in charted}
     board = next((body for body in charted if body.kind == Kind.BOARD), None) or Body(
         id=BOARD, kind=Kind.BOARD, name=BOARD_NAME
     )
-    return [_entry(board, current)] + [_entry(body, current) for body in charted if body.kind != Kind.BOARD]
+    return [_entry(board, current, named)] + [
+        _entry(body, current, named) for body in charted if body.kind != Kind.BOARD
+    ]
 
 
 async def answer() -> list[dict[str, Any]] | None:
