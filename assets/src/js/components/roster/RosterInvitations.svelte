@@ -52,7 +52,13 @@
         return;
       }
       const may = (await mayResponse.json()) as RosterMay;
-      if (read !== reads || !may.invite) {
+      if (read !== reads) {
+        return;
+      }
+      if (!may.invite) {
+        // the newest reading says so: nothing an older one showed stays, the card with it
+        allowed = false;
+        loadError = undefined;
         return;
       }
       allowed = true;
