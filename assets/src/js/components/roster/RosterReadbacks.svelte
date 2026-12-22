@@ -28,7 +28,11 @@
         return;
       }
       if (!response.ok) {
-        loadError = `Could not read what the roster read back: ${await refusal(response)}`;
+        const refused = await refusal(response);
+        // a newer reading may have answered while this one's refusal was read
+        if (read === reads) {
+          loadError = `Could not read what the roster read back: ${refused}`;
+        }
         return;
       }
       const next = (await response.json()) as Readback[];

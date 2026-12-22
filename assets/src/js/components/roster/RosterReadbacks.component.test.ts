@@ -123,5 +123,53 @@ describe('what the roster read back', () => {
     api.readbacks.mockResolvedValueOnce(json([row('Boyau')]));
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('Boyau')).toBeTruthy();
+    expect(screen.queryByText(/Could not read/)).toBeNull();
+  });
+
+  it('keeps the rows of the newest reading when an older refusal is said last', async () => {
+    const api = answering(new Response('503 Service Unavailable: first', { status: 503 }));
+    show(api);
+    await screen.findByText(/Could not read what the roster read back: first/);
+
+    // the second reading is refused, and what the server says arrives only after a third reading answered
+    let body: ReadableStreamDefaultController<Uint8Array> | undefined;
+    const slow = new Response(new ReadableStream<Uint8Array>({ start: (controller) => void (body = controller) }), {
+      status: 503
+    });
+    const say = (text: string) => {
+      body?.enqueue(new TextEncoder().encode(text));
+      body?.close();
+    };
+    api.readbacks.mockResolvedValueOnce(slow);
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    api.readbacks.mockResolvedValueOnce(json([row('Boyau')]));
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Boyau')).toBeTruthy();
+
+    say('503 Service Unavailable: stale');
+    await new Promise((done) => setTimeout(done, 0));
+    expect(screen.queryByText(/Could not read/)).toBeNull();
+    expect(screen.getByText('Boyau')).toBeTruthy();
+  });
+
+  it('says a seat nobody held, or held vacant, in words and links neither', async () => {
+    show(
+      answering([
+        row('Arbustum', { change: 'chair', was: 'notinavail', now: 'bt', summary: 'chair notinavail to bt' }),
+        row('Boyau', { change: 'chair', was: null, now: 'bt', summary: 'chair none to bt' })
+      ])
+    );
+
+    const vacant = (await screen.findByText('Arbustum')).closest('tr')!;
+    expect(within(vacant).getByText(/changed from vacant to/)).toBeTruthy();
+    const nobody = screen.getByText('Boyau').closest('tr')!;
+    expect(within(nobody).getByText(/changed from nobody to/)).toBeTruthy();
+    for (const changed of [vacant, nobody]) {
+      expect(
+        within(changed)
+          .getAllByRole('link')
+          .map((link) => link.getAttribute('href'))
+      ).toEqual(['/people/bt']);
+    }
   });
 });
