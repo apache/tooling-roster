@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 
 import RosterReadbacks from '@/js/components/roster/RosterReadbacks.svelte';
+import { settled, slowAnswer } from '@/js/components/roster/slow-answer';
 import type { Readback, ReadbacksApi } from '@/js/libs/roster-readbacks';
 
 // The edits the roster read back from committee-info, as its route answers them. What the roster finds and which
@@ -132,22 +133,15 @@ describe('what the roster read back', () => {
     await screen.findByText(/Could not read what the roster read back: first/);
 
     // the second reading is refused, and what the server says arrives only after a third reading answered
-    let body: ReadableStreamDefaultController<Uint8Array> | undefined;
-    const slow = new Response(new ReadableStream<Uint8Array>({ start: (controller) => void (body = controller) }), {
-      status: 503
-    });
-    const say = (text: string) => {
-      body?.enqueue(new TextEncoder().encode(text));
-      body?.close();
-    };
-    api.readbacks.mockResolvedValueOnce(slow);
+    const slow = slowAnswer(503);
+    api.readbacks.mockResolvedValueOnce(slow.response);
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
     api.readbacks.mockResolvedValueOnce(json([row('Boyau')]));
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('Boyau')).toBeTruthy();
 
-    say('503 Service Unavailable: stale');
-    await new Promise((done) => setTimeout(done, 0));
+    slow.say('503 Service Unavailable: stale');
+    await settled();
     expect(screen.queryByText(/Could not read/)).toBeNull();
     expect(screen.getByText('Boyau')).toBeTruthy();
   });

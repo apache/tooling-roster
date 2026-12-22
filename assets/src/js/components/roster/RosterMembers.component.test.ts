@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 
 import RosterMembers from '@/js/components/roster/RosterMembers.svelte';
+import { settled, slowAnswer } from '@/js/components/roster/slow-answer';
 import {
   ROSTER_CHANGED,
   rosterChanged,
@@ -81,7 +82,11 @@ describe("a body's list, as the roster records it", () => {
     expect(within(row).getByText('jorn')).toBeTruthy();
     expect(within(row).getByText('2024-02-01')).toBeTruthy();
     // the person block names them, and links to the roster's page of them
-    expect(within(row).getByRole('link', { name: /Jessica Orn/ }).getAttribute('href')).toBe('/people/jorn');
+    expect(
+      within(row)
+        .getByRole('link', { name: /Jessica Orn/ })
+        .getAttribute('href')
+    ).toBe('/people/jorn');
     // a uid with no name BAT knows is shown as the uid, which still says who it is
     expect(screen.getAllByText('nobody').length).toBeGreaterThan(0);
   });
@@ -732,5 +737,24 @@ describe('a change made elsewhere on the page', () => {
       'tr'
     )!;
     expect(within(row).queryByText('Chair')).toBeNull();
+  });
+});
+
+describe('a refusal said after a newer reading answered', () => {
+  it('leaves the list the newer reading answered', async () => {
+    const api = holding({ committers: [{ uid: 'jorn', joined: '2025-06-20' }] });
+    api.body.mockResolvedValueOnce(new Response('503 Service Unavailable: first', { status: 503 }));
+    show(api);
+    await screen.findByText(/Could not read the roster of Arbustum: first/);
+
+    const slow = slowAnswer(503);
+    api.body.mockResolvedValueOnce(slow.response);
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(screen.queryByText(/Could not read/)).toBeNull());
+
+    slow.say('503 Service Unavailable: stale');
+    await settled();
+    expect(screen.queryByText(/Could not read/)).toBeNull();
   });
 });

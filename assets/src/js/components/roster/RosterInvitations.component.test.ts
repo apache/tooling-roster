@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/svelte';
+import { render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 
 import RosterInvitations from '@/js/components/roster/RosterInvitations.svelte';
+import { settled, slowAnswer } from '@/js/components/roster/slow-answer';
 import type { RosterMay } from '@/js/libs/roster-record';
 import type { Draft, Invitation, InvitationApi } from '@/js/libs/roster-invitations';
 
@@ -121,7 +122,7 @@ describe("a PMC's invitations", () => {
     expect(screen.queryByRole('link', { name: /VOTE threads/ })).toBeNull();
   });
 
-  it('names who invited somebody, by uid, linked to the roster\'s page of them', async () => {
+  it("names who invited somebody, by uid, linked to the roster's page of them", async () => {
     show(holding(true, [invitation()]));
 
     const row = (await screen.findByText('Jane Doe')).closest('tr')!;
@@ -215,4 +216,25 @@ describe("a PMC's invitations", () => {
     expect(within(withdrawn).getByText('Withdrawn')).toBeTruthy();
     expect(within(withdrawn).getByText('erased once accepted or withdrawn')).toBeTruthy();
   });
+});
+
+describe('a refusal said after a newer reading answered', () => {
+  for (const asked of ['may', 'list'] as const) {
+    it(`leaves what the newer reading answered, where the ${asked} reading was refused`, async () => {
+      const api = holding(true);
+      api[asked].mockResolvedValueOnce(new Response('503 Service Unavailable: first', { status: 503 }));
+      show(api);
+      await screen.findByText(/first/);
+
+      const slow = slowAnswer(503);
+      api[asked].mockResolvedValueOnce(slow.response);
+      await userEvent.click(screen.getAllByRole('button', { name: 'Retry' })[0]);
+      await userEvent.click(screen.getAllByRole('button', { name: 'Retry' })[0]);
+      await waitFor(() => expect(screen.queryByText(/Could not/)).toBeNull());
+
+      slow.say('503 Service Unavailable: stale');
+      await settled();
+      expect(screen.queryByText(/Could not/)).toBeNull();
+    });
+  }
 });
