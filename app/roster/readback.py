@@ -45,6 +45,7 @@ from __future__ import annotations
 import dataclasses
 import datetime
 import logging
+import re
 from typing import TYPE_CHECKING, Any, Final
 
 from app.actions import board_record_client
@@ -83,6 +84,17 @@ _OF_KIND: Final[dict[Kind, frozenset[str]]] = {
 }
 """The changes a decision records about each kind of body. A decision that ends a PMC and establishes an office in
 its place carries the PMC's end and the office's establishment, and neither is about a board committee of that name."""
+
+_A_PROJECT: Final = re.compile(r"\bproject\b|\bPMC\b", re.IGNORECASE)
+"""A decision's title that names a project or its PMC. BAT reads a decision derived from the minutes by its title alone
+(`minutes_index.change_type_of_title` in BAT): "Dissolve Legal Affairs as a Board Committee", and "Terminate the X
+Committee" as BAT's own form titles one, are a `TerminateCommittee`, as a PMC's end is. A PMC's end names the project
+or the PMC - "Terminate the Apache Community Development Project Management Committee" - and a board committee's does
+not: the title is what tells the two apart."""
+
+_COMMITTEE_BY_TITLE: Final[frozenset[str]] = frozenset({"EstablishCommittee", "TerminateCommittee"})
+"""The changes that establish or end a board committee where the decision's title names no project, and a PMC
+otherwise."""
 
 _A: Final[dict[Kind, str]] = {
     Kind.PMC: "a PMC",
@@ -228,10 +240,17 @@ def _entries(decision: board_record_client.Decision, finding: Finding) -> list[d
     changes, which are not this body's whether or not their actions say whose they are: a decision whose
     actions are withheld, or one never carried, names nobody in any of them."""
     filed_under = decision.entity_id in finding.ids
+    carried = finding.carried_by()
+    if (
+        finding.kind == Kind.BOARD_COMMITTEE
+        and finding.change in ("established", "ended")
+        and not _A_PROJECT.search(decision.title)
+    ):
+        carried |= _CARRIED_BY[finding.change] & _COMMITTEE_BY_TITLE
     return [
         e
         for index, e in enumerate(decision.changes or ())
-        if e.get("change_type") in finding.carried_by()
+        if e.get("change_type") in carried
         and (
             (project := (e.get("payload") or {}).get("project")) in finding.ids
             or (project is None and filed_under and index == 0)

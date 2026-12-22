@@ -186,7 +186,8 @@ async def deliver(email: EmailMessage) -> frozenset[str] | None:
         email["Message-Id"] = make_msgid()
 
     if config.get().base.dev_mode:
-        _LOGGER.info("[dev] sending email to %s:\n%s", email["To"], email)
+        # by its Message-Id: the subject and the addresses can name a person, and the log is read on /admin/server-log
+        _LOGGER.info("[dev] not sending email %s", email["Message-Id"])
         return frozenset()
 
     if smtp_config is None:
@@ -195,7 +196,7 @@ async def deliver(email: EmailMessage) -> frozenset[str] | None:
         # told otherwise - a fresh checkout, the end-to-end harness, a preview - addressed real
         # mail to the real people a resolution names, and the only thing that stopped it was that
         # relay refusing a host it did not know.
-        _LOGGER.warning("no SMTP is configured: not sending '%s' to %s", email["Subject"], email["To"])
+        _LOGGER.warning("no SMTP is configured: not sending email %s", email["Message-Id"])
         return None
 
     errors, response = await aiosmtplib.send(
@@ -203,8 +204,8 @@ async def deliver(email: EmailMessage) -> frozenset[str] | None:
     )
 
     if len(errors) == 0:
-        _LOGGER.info("successfully sent email with subject '%s', response = %s", email["Subject"], response)
+        _LOGGER.info("sent email %s, response = %s", email["Message-Id"], response)
     else:
         # by count: a refused address may be somebody's who is not a committer yet
-        _LOGGER.warning("sent email with subject '%s'; %d recipients refused it", email["Subject"], len(errors))
+        _LOGGER.warning("sent email %s; %d recipients refused it", email["Message-Id"], len(errors))
     return frozenset(address.lower() for address in errors)

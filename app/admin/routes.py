@@ -19,6 +19,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import datetime
 import platform
 import time
@@ -34,6 +35,7 @@ from app.db.models import DBBase
 from app.roster import roles
 
 from . import ADMIN
+from . import server_log as logs
 
 _STARTED: Final = time.monotonic()
 _STARTED_AT: Final = datetime.datetime.now(datetime.UTC)
@@ -130,3 +132,34 @@ async def data(query_args: DataFilter, table_name: str | None = None) -> str:
         columns=columns,
         records=records,
     )
+
+
+class LogFilter(pydantic.BaseModel):
+    """What `/admin/server-log` shows: the entries of `level` or above whose message holds `q`, in pages of `size`,
+    the newest first. Each is bounded, so no address asks for more than a page of 500."""
+
+    level: logs.Level = "all"
+    q: str = pydantic.Field("", max_length=200)
+    page: int = pydantic.Field(1, ge=1, le=100_000)
+    size: int = 100
+    seen: int | None = pydantic.Field(None, ge=0, le=100_000_000)
+    """How many entries matched when the reader began paging, which the Newer and Older links carry."""
+
+    @pydantic.field_validator("size")
+    @classmethod
+    def _a_size_offered(cls, size: int) -> int:
+        if size not in (50, 100, 500):
+            raise ValueError("a page holds 50, 100 or 500 entries")
+        return size
+
+
+@ADMIN.route("/server-log")
+@quart_schema.validate_querystring(LogFilter)
+async def server_log(query_args: LogFilter) -> str:
+    """The log and its rotated backups, filtered, then cut into pages (`app.admin.server_log`)."""
+    logging_file = config.get().logging.file_path
+    if logging_file is None:
+        quart.abort(404)
+    asked = logs.Query(query_args.level, query_args.q, query_args.page, query_args.size, query_args.seen)
+    shown = await asyncio.to_thread(logs.page, logging_file, asked)
+    return await quart.render_template("server_log.html", shown=shown, query=query_args)
