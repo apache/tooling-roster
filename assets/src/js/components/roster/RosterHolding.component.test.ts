@@ -308,7 +308,7 @@ describe("somebody else's resignation", () => {
 
 describe('a refusal said after a newer reading answered', () => {
   it('leaves what the newer reading answered', async () => {
-    const api = holding(may());
+    const api = holding(may({ details: true }));
     api.body.mockResolvedValueOnce(new Response('503 Service Unavailable: first', { status: 503 }));
     show(api);
     await screen.findByText(/Could not read what you may change on Arbustum: first/);
@@ -322,5 +322,6 @@ describe('a refusal said after a newer reading answered', () => {
     slow.say('503 Service Unavailable: stale');
     await settled();
     expect(screen.queryByText(/Could not read/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Edit details' })).toBeTruthy();
   });
 });

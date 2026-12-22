@@ -756,5 +756,6 @@ describe('a refusal said after a newer reading answered', () => {
     slow.say('503 Service Unavailable: stale');
     await settled();
     expect(screen.queryByText(/Could not read/)).toBeNull();
+    expect(screen.getByText('Jessica Orn')).toBeTruthy();
   });
 });

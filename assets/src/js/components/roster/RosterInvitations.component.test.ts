@@ -235,6 +235,26 @@ describe('a refusal said after a newer reading answered', () => {
       slow.say('503 Service Unavailable: stale');
       await settled();
       expect(screen.queryByText(/Could not/)).toBeNull();
+      expect(screen.getByText('No invitations')).toBeTruthy();
     });
   }
+
+  it('keeps the refusal of a newer reading when an older list arrives last', async () => {
+    const api = holding(true, [invitation({ mailed: true })]);
+    api.list.mockResolvedValueOnce(new Response('503 Service Unavailable: first', { status: 503 }));
+    show(api);
+    await screen.findByText(/first/);
+
+    // the second reading is answered, and its list arrives only after a third reading was refused
+    const slow = slowAnswer(200);
+    api.list.mockResolvedValueOnce(slow.response);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Retry' })[0]);
+    api.list.mockResolvedValueOnce(new Response('503 Service Unavailable: newer', { status: 503 }));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Retry' })[0]);
+    await screen.findByText(/Could not read the invitations to Arbustum: newer/);
+
+    slow.say('[]');
+    await settled();
+    expect(screen.getByText(/Could not read the invitations to Arbustum: newer/)).toBeTruthy();
+  });
 });
