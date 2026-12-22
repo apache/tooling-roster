@@ -1,0 +1,26 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}
+  Not an address this page takes
+{% endblock title %}
+
+{% block page_title %}
+  Not an address this page takes
+{% endblock page_title %}
+
+{# A query the page refused: the reader's to change, not a failure of the service's, so nothing was logged and trying it
+   again gives the same answer. #}
+
+{% block content %}
+  <div class="container-fluid">
+    <p>The page refused a part of its address. Change it and load the page again.</p>
+    {% if detail %}
+      <pre class="bg-light p-3 font-monospace border rounded small text-break"
+           data-testid="bad-request-detail">{{ detail }}</pre>
+    {% endif %}
+    <div class="d-flex flex-wrap gap-2 mt-4">
+      <a href="{{ request.path }}" class="btn btn-primary">The page without a query</a>
+      <a href="{{ url_for('client.home') }}" class="btn btn-outline-secondary">Home</a>
+    </div>
+  </div>
+{% endblock content %}

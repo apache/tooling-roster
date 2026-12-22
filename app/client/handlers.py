@@ -29,6 +29,17 @@ if TYPE_CHECKING:
     from werkzeug.exceptions import HTTPException
 
 
+# a query a page refuses - out of its bounds, or of the wrong kind - is the reader's to change: answered here with
+# what its validation said, rather than with a bare "Bad Request"
+@CLIENT.errorhandler(400)
+async def handle_bad_request(error: Exception) -> Any:
+    detail = getattr(error, "validation_error", None)
+    if detail is None:
+        # a 400 a route raised itself, about a form rather than an address: answered as before
+        return error
+    return await quart.render_template("bad_request.html", detail=str(detail)), 400
+
+
 @CLIENT.errorhandler(403)
 async def handle_forbidden(error: HTTPException) -> Any:
     return await quart.render_template("error.html", status_code=403, message=error.description), 403
