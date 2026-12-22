@@ -38,6 +38,9 @@
     <div class="nav d-flex flex-column">
       {{ sidebar_link('client.home', 'bi-house-door', 'Home') }}
       {{ sidebar_link('client.org_chart', 'bi-diagram-3', 'Org chart') }}
+      {% if current_user and current_user.has_any_role(readback_roles) %}
+        {{ sidebar_link('client.readbacks', 'bi-file-earmark-diff', 'Committee-info edits') }}
+      {% endif %}
       {% if current_user and current_user.has_any_role(documentation_roles) %}
         {{ sidebar_link('client.documentation', 'bi-question-circle', 'Documentation') }}
       {% endif %}

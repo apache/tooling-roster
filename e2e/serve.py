@@ -103,6 +103,53 @@ class _Services(http.server.BaseHTTPRequestHandler):
         del format, args
 
 
+def _keep_some_readbacks(application: object) -> None:
+    """Three edits read back from committee-info, kept as the roster keeps them, for the page that lists them
+    (e2e/tests/readbacks.spec.ts): the feed's stub publishes nothing, and the fixture's files are read once, so the
+    roster finds none of its own. A chair changed with the decision found, a body ended with none, and an edit read
+    while the decisions could not be read."""
+    import datetime
+
+    from app.roster import service
+    from app.roster.tables import RosterReadback
+
+    at = datetime.datetime(2026, 11, 20, 9, 30, tzinfo=datetime.UTC)
+    rows = [
+        RosterReadback(
+            body_id="boyau",
+            body_name="Boyau",
+            change="ended",
+            summary="no longer listed as a PMC",
+            at=at,
+        ),
+        RosterReadback(
+            body_id="cheverel",
+            body_name="Cheverel",
+            change="established",
+            summary="listed as a PMC",
+            checked=False,
+            at=at + datetime.timedelta(days=1),
+        ),
+        RosterReadback(
+            body_id="arbustum",
+            body_name="Arbustum",
+            change="chair",
+            summary="chair zulalila to bt",
+            was="zulalila",
+            now="bt",
+            decision_id=1,
+            decision_title="Change the Apache Arbustum Project Chair",
+            decision_agenda="2026-11-18",
+            decision_says_who=True,
+            at=at + datetime.timedelta(days=2),
+        ),
+    ]
+
+    @application.before_serving  # type: ignore[attr-defined]
+    async def keep() -> None:
+        await service.save_roster_readbacks(rows)
+
+
 def _serve_the_services(url: str) -> None:
     where = urllib.parse.urlsplit(url)
     server = http.server.ThreadingHTTPServer((where.hostname or "127.0.0.1", where.port or 80), _Services)
@@ -129,6 +176,7 @@ def main(config_path: str = "e2e/e2e-config.yaml") -> None:
     # `__Host-` prefix asfquart gives its name, which a browser refuses without Secure.
     application.config["SESSION_COOKIE_SECURE"] = False
     application.config["SESSION_COOKIE_NAME"] = "session"
+    _keep_some_readbacks(application)
 
     server_config = app.config.get().server
     application.run(
