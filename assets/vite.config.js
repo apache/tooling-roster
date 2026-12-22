@@ -66,6 +66,7 @@ export default defineConfig(({ mode }) => {
                     "src/js/pages/home.ts",
                     "src/js/pages/body.ts",
                     "src/js/pages/person.ts",
+                    "src/js/pages/readbacks.ts",
                     "src/css/app.css",
                 ],
                 output: {

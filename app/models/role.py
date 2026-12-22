@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from asfauthz.roles import Role
 
-__all__ = ["DOCUMENTATION_ROLES", "EDITOR_ROLES", "Role"]
+__all__ = ["DOCUMENTATION_ROLES", "EDITOR_ROLES", "READBACK_ROLES", "Role"]
 
 
 EDITOR_ROLES: tuple[Role, ...] = (Role.SECRETARY,)
@@ -31,3 +31,7 @@ A stand-in until the roster's access rules are decided (apache/tooling-migration
 
 DOCUMENTATION_ROLES: tuple[Role, ...] = (*EDITOR_ROLES, Role.ADMIN)
 """Who may read the documentation page: the route asks it, and the sidebar asks it before offering the link."""
+
+READBACK_ROLES: tuple[Role, ...] = (Role.SECRETARY, Role.ADMIN)
+"""Who may read what the roster read back from committee-info (`app.roster.readback`): its route, its page, and the
+sidebar before offering the link."""

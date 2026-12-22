@@ -43,7 +43,7 @@ from asfauthz.quart import (
 )
 
 from app import access, db, tasks, version
-from app.models.role import DOCUMENTATION_ROLES
+from app.models.role import DOCUMENTATION_ROLES, READBACK_ROLES
 
 if TYPE_CHECKING:
     from app.config import AppConfig
@@ -87,6 +87,7 @@ def _setup_context(quart_app: base.QuartApp, app_config: AppConfig) -> None:
             "current_user": await access.current_user(),
             "dev_mode": app_config.base.dev_mode,
             "documentation_roles": DOCUMENTATION_ROLES,
+            "readback_roles": READBACK_ROLES,
         }
 
 

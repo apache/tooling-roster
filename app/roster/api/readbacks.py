@@ -25,15 +25,15 @@ from typing import Any, Final
 
 from asfauthz.quart.access import require_role
 from asfauthz.quart.api import API
-from asfauthz.roles import Role
 
+from app.models.role import READBACK_ROLES
 from app.roster import service
 
 _ROWS: Final[int] = 200
 
 
 @API.route("/roster/readbacks", methods=["GET"])
-@require_role(Role.SECRETARY, Role.ADMIN, to="read what the roster read back from committee-info")
+@require_role(*READBACK_ROLES, to="read what the roster read back from committee-info")
 async def roster_readbacks() -> tuple[list[dict[str, Any]], int]:
     """The newest 200, newest first: the body, what changed, and the board decision found that carries
     it - its title and meeting - or none; `checked` false where the decisions could not be read
