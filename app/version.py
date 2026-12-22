@@ -15,8 +15,11 @@
 # specific language governing permissions and limitations
 # under the License.
 
-"""What this build is, read from the git checkout it runs from: the version and the commit the footer states,
-and where that commit can be read. Taken from the Board Agenda Tool's `app/version.py` (apache/tooling-agenda)."""
+"""What this build is, read from the git checkout this file is in: the version and the commit the footer states,
+and where that commit can be read. Read once, as the app is built (`app.webapp` imports this). Taken from the Board
+Agenda Tool's `app/version.py` (apache/tooling-agenda)."""
+
+import pathlib
 
 REPOSITORY_URL = "https://github.com/apache/tooling-roster"
 """The repository this is built from."""
@@ -34,8 +37,9 @@ def _from_git() -> tuple[str, str] | None:
     except ImportError:
         return None
     try:
-        version = Version.from_git()
-    except RuntimeError:
+        # the checkout this file is in, not the process's working directory, which may be another checkout
+        version = Version.from_git(path=pathlib.Path(__file__).resolve().parent.parent)
+    except RuntimeError, OSError:
         return None
     commit = version.serialize(format="{commit}")
     if version.distance == 0:

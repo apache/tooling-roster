@@ -42,7 +42,7 @@ from asfauthz.quart import (
     session_cookie,
 )
 
-from app import access, db, tasks
+from app import access, db, tasks, version
 from app.models.role import DOCUMENTATION_ROLES
 
 if TYPE_CHECKING:
@@ -80,12 +80,10 @@ def _register_routes(quart_app: base.QuartApp) -> None:
 def _setup_context(quart_app: base.QuartApp, app_config: AppConfig) -> None:
     @quart_app.context_processor
     async def app_context() -> dict[str, Any]:
-        # read as each page renders, not at import: the behaviour record pins them (tests/behaviour/world.py)
-        from app.version import COMMIT, VERSION, get_commit_url
-
+        # read from the module as each page renders: the behaviour record pins its attributes (tests/behaviour/world.py)
         return {
-            "commit_url": get_commit_url(COMMIT),
-            "version": VERSION,
+            "commit_url": version.get_commit_url(version.COMMIT),
+            "version": version.VERSION,
             "current_user": await access.current_user(),
             "dev_mode": app_config.base.dev_mode,
             "documentation_roles": DOCUMENTATION_ROLES,
