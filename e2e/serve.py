@@ -25,12 +25,13 @@ Playwright sign in as any uid with any role without going through ASF OAuth.
 
 The roster reads the fixture's files (tests/data/wc), which this checks out into the state directory as
 its working copy, and asks two services, which this answers on loopback itself (`_Services`): the board records
-feed, with nothing published, and the directory, with an account for each person committee-info names, and no name
-of its own for any of them - the roster names them as the files write them.
+feed, with nothing published and one decision, and the directory, with an account for each person committee-info
+names, and no name of its own for any of them - the roster names them as the files write them.
 
 Run from the repository root:  python e2e/serve.py
 """
 
+import datetime
 import http.server
 import json
 import os
@@ -58,6 +59,8 @@ import app.config  # noqa: E402
 import app.webapp  # noqa: E402  (must follow the ROSTER_E2E env var and sys.path setup)
 
 FILES = REPO_ROOT / "tests" / "data" / "wc"
+DECIDED = (datetime.datetime.now(datetime.UTC) - datetime.timedelta(days=34)).date().isoformat()
+"""The meeting that decided the chair change the e2e server keeps (`_keep_some_readbacks`): before it was read back."""
 
 
 def _check_out_the_files(working_copy: pathlib.Path) -> None:
@@ -78,13 +81,26 @@ def _accounts() -> list[dict[str, object]]:
 
 
 class _Services(http.server.BaseHTTPRequestHandler):
-    """The board records feed and the directory, as the roster asks them: nothing published, no decision, no
+    """The board records feed and the directory, as the roster asks them: nothing published, one decision, no
     appointment, the accounts of the people committee-info names, and nobody in a group. Anything else is 404, as a
     route neither has."""
 
     ANSWERS: ClassVar[dict[str, object]] = {
         "/api/board-records/publications": [],
-        "/api/board-records/decisions": [],
+        # the decision behind the chair change `_keep_some_readbacks` keeps: looked for again, it is found again
+        "/api/board-records/decisions": [
+            {
+                "id": 1,
+                "origin": "derived",
+                "agenda_id": DECIDED,
+                "decided_on": DECIDED,
+                "entity_id": "arbustum",
+                "title": "Change the Apache Arbustum Project Chair",
+                "outcome": "approved",
+                "changes": [{"change_type": "ChangeCommitteeChair", "payload": {"project": "arbustum", "chair": "bt"}}],
+                "reports_to": None,
+            }
+        ],
         "/api/board-records/appointments": [],
         "/api/directory/people": _accounts(),
     }
@@ -106,29 +122,30 @@ class _Services(http.server.BaseHTTPRequestHandler):
 def _keep_some_readbacks(application: object) -> None:
     """Three edits read back from committee-info, kept as the roster keeps them, for the page that lists them
     (e2e/tests/readbacks.spec.ts): the feed's stub publishes nothing, and the fixture's files are read once, so the
-    roster finds none of its own. A chair changed with the decision found, a body ended with none, and an edit read
-    while the decisions could not be read."""
-    import datetime
-
+    roster finds none of its own. A chair changed with the decision found, which the feed's stub answers when the
+    roster looks again (e2e/tests/operations.spec.ts); a body ended with none; and an edit read while the decisions
+    could not be read, over a year ago, which looking again does not reach, whichever spec runs first."""
     from app.roster import service
     from app.roster.tables import RosterReadback
 
-    at = datetime.datetime(2026, 11, 20, 9, 30, tzinfo=datetime.UTC)
+    # a month ago, and the one not checked over a year ago: relative to today, so that what looking again finds is the
+    # same on any day (e2e/tests/operations.spec.ts)
+    at = (datetime.datetime.now(datetime.UTC) - datetime.timedelta(days=32)).replace(hour=9, minute=30, second=0)
     rows = [
-        RosterReadback(
-            body_id="boyau",
-            body_name="Boyau",
-            change="ended",
-            summary="no longer listed as a PMC",
-            at=at,
-        ),
         RosterReadback(
             body_id="cheverel",
             body_name="Cheverel",
             change="established",
             summary="listed as a PMC",
             checked=False,
-            at=at + datetime.timedelta(days=1),
+            at=at - datetime.timedelta(days=400),
+        ),
+        RosterReadback(
+            body_id="boyau",
+            body_name="Boyau",
+            change="ended",
+            summary="no longer listed as a PMC",
+            at=at,
         ),
         RosterReadback(
             body_id="arbustum",
@@ -139,7 +156,7 @@ def _keep_some_readbacks(application: object) -> None:
             now="bt",
             decision_id=1,
             decision_title="Change the Apache Arbustum Project Chair",
-            decision_agenda="2026-11-18",
+            decision_agenda=DECIDED,
             decision_says_who=True,
             at=at + datetime.timedelta(days=2),
         ),

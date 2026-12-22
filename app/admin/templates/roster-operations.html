@@ -73,6 +73,24 @@
       </div>
 
       <div class="col-12 col-xl-8">
+        <section class="card" id="look-again" aria-labelledby="look-again-title">
+          <div class="card-header">
+            <h2 class="card-title fs-4 mb-0" id="look-again-title">Decisions behind committee-info edits</h2>
+          </div>
+          <div class="card-body">
+            <form method="post" action="{{ url_for('.look_again_for_decisions') }}">
+              <p>
+                Each catch-up of the board records feed looks again for the decision behind each edit of the last
+                year on <a href="{{ url_for('client.readbacks') }}">Committee-info edits</a>. Looking again now finds a
+                decision recorded since, without waiting for the next catch-up.
+              </p>
+              <button type="submit" class="btn btn-outline-primary">Look again for decisions</button>
+            </form>
+          </div>
+        </section>
+      </div>
+
+      <div class="col-12 col-xl-8">
         <section class="card" id="reporter" aria-labelledby="reporter-title">
           <div class="card-header">
             <h2 class="card-title fs-4 mb-0" id="reporter-title">Reporter's history</h2>
