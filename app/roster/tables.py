@@ -227,6 +227,9 @@ class RosterReadback(RosterBase, table=True):
     body_name: str
     change: str
     """`established`, `ended`, `renamed`, `chair` or `holder`."""
+    body_kind: str | None = sqlmodel.Field(default=None)
+    """The kind of body the change is about (`Kind`), which the decision must be about too. None on a row kept
+    before it was."""
     summary: str
     """What changed, in a sentence."""
     was: str | None = sqlmodel.Field(default=None)

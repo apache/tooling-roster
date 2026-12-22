@@ -23,8 +23,9 @@ renamed or listed again after it ended, a PMC's or a board committee's chair cha
 holder changed, is the board's to decide, so for each the roster looks for the board's decision: an
 approved one in the last year about that body, or naming it in any of its changes - a merge is filed
 under the PMC it creates - that carries a change of that kind, and, for a chair or a holder, names
-that person where it names anybody. The finding is kept either way, with the decision or without one,
-for the Secretary to read on the Directory page.
+that person where it names anybody, and is about a body of that kind: a PMC's end is no board committee's. The
+finding is kept either way, with the decision or without one, for the Secretary to read on the roster's page of
+committee-info edits (`/readbacks`).
 
 What the board does not decide is not checked. A PMC adds its own members, without a resolution -
 Whimsy sends board@ a NOTICE of each - and the directors change after the members' meeting by hand.
@@ -33,7 +34,10 @@ which leaves a chair or an office vacant.
 
 A decision is not always recorded when the edit is read: a resolution the apply parked for the
 Secretary to carry out by hand has no authored record, and the derived one arrives when the minutes
-are published, a month on. So a finding without a decision says that none was found, and no more.
+are published, a month on. So a finding without a decision says that none was found, and no more, and each
+catch-up of the feed looks again for the decision behind each row of the last year (`check_again`).
+
+A body whose id changed by hand and whose name did not is the same body: no change the board decides.
 """
 
 from __future__ import annotations
@@ -62,10 +66,33 @@ _CARRIED_BY: Final[dict[str, frozenset[str]]] = {
     "established": frozenset({"EstablishCommittee", "EstablishOffice", "ChangeBoardCommittee"}),
     "ended": frozenset({"TerminateCommittee", "TerminateOffice", "ChangeBoardCommittee"}),
     "renamed": frozenset({"RenameCommittee"}),
-    "chair": frozenset({"ChangeCommitteeChair", "EstablishCommittee"}),
+    "chair": frozenset({"ChangeCommitteeChair", "EstablishCommittee", "ChangeOfficer"}),
     "holder": frozenset({"ChangeOfficer", "EstablishOffice"}),
 }
 """Each kind of change, and the changes a decision records that carry it."""
+
+_OF_KIND: Final[dict[Kind, frozenset[str]]] = {
+    Kind.PMC: frozenset({"EstablishCommittee", "TerminateCommittee", "ChangeCommitteeChair", "RenameCommittee"}),
+    # its chair is an officer where the board appoints one to lead it: Legal Affairs' is its Vice President
+    Kind.BOARD_COMMITTEE: frozenset(
+        {"ChangeBoardCommittee", "ChangeCommitteeChair", "ChangeOfficer", "RenameCommittee"}
+    ),
+    # BAT reads every renaming clause as a RenameCommittee, whatever the body is
+    Kind.EXECUTIVE_OFFICE: frozenset({"EstablishOffice", "TerminateOffice", "ChangeOfficer", "RenameCommittee"}),
+    Kind.ADDITIONAL_OFFICE: frozenset({"EstablishOffice", "TerminateOffice", "ChangeOfficer", "RenameCommittee"}),
+}
+"""The changes a decision records about each kind of body. A decision that ends a PMC and establishes an office in
+its place carries the PMC's end and the office's establishment, and neither is about a board committee of that name."""
+
+_A: Final[dict[Kind, str]] = {
+    Kind.PMC: "a PMC",
+    Kind.BOARD_COMMITTEE: "a board committee",
+    Kind.PRESIDENTS_COMMITTEE: "a President's committee",
+    Kind.EXECUTIVE_OFFICE: "an executive office",
+    Kind.ADDITIONAL_OFFICE: "an additional office",
+    Kind.BOARD: "the board",
+}
+"""Each kind of body as a summary names it."""
 
 _WHO: Final[dict[str, str]] = {"chair": "chair", "holder": "holder"}
 """For a change of who holds a body, the key a decision's action names that person under."""
@@ -82,6 +109,14 @@ class Finding:
     was: str | None = None
     now: str | None = None
     """Who held the chair or the office before and after, for a change of who holds it."""
+    kind: Kind | None = None
+    """The kind of body the change is about: what it was, for one that ended as one kind. None for a row kept before
+    the kind was, which any decision of the change's kind may carry."""
+
+    def carried_by(self) -> frozenset[str]:
+        """The changes a decision records that carry this one."""
+        carried = _CARRIED_BY[self.change]
+        return carried if self.kind is None else carried & _OF_KIND.get(self.kind, carried)
 
 
 def _ids(body: Body) -> tuple[str, ...]:
@@ -105,12 +140,19 @@ _NOT_THE_BOARDS: Final[frozenset[Kind]] = frozenset({Kind.BOARD, Kind.PRESIDENTS
 committees, the President's to set up."""
 
 
-def _changed(before: Body | None, body: Body, *, same_id: bool = True) -> list[Finding]:
+def _changed(
+    before: Body | None, body: Body, *, same_id: bool = True, ids: tuple[str, ...] | None = None
+) -> list[Finding]:
     """What changed on one body the files list, against the record of it - None for one it lacked.
-    `same_id` is false for a body renamed by hand to a new id, whose rename is said already."""
+    `same_id` is false for a body renamed by hand to a new id, whose rename is said already. `ids` are every id
+    a decision may name it by, where they are more than `_ids` says."""
 
-    def said(change: str, summary: str, was: str | None = None, now: str | None = None) -> Finding:
-        return Finding(body.id, body.name, change, summary, _ids(body), was, now)
+    known = ids or _ids(body)
+
+    def said(
+        change: str, summary: str, was: str | None = None, now: str | None = None, kind: Kind = body.kind
+    ) -> Finding:
+        return Finding(body.id, body.name, change, summary, known, was, now, kind)
 
     if before is None:
         return [said("established", f"{body.name} listed")] if body.current else []
@@ -120,8 +162,8 @@ def _changed(before: Body | None, body: Body, *, same_id: bool = True) -> list[F
         return [said("ended", f"{body.name} ended")]
     if before.kind != body.kind:
         # a body moved to another table of section 1 - a PMC that became an office - ended as what it was
-        moved = [(before.kind, said("ended", f"{before.name} no longer listed as a {before.kind}"))]
-        moved += [(body.kind, said("established", f"{body.name} listed as a {body.kind}"))]
+        moved = [(before.kind, said("ended", f"{before.name} no longer listed as {_A[before.kind]}", kind=before.kind))]
+        moved += [(body.kind, said("established", f"{body.name} listed as {_A[body.kind]}"))]
         return [finding for kind, finding in moved if kind not in _NOT_THE_BOARDS]
     found = []
     if same_id and before.name != body.name:
@@ -133,9 +175,23 @@ def _changed(before: Body | None, body: Body, *, same_id: bool = True) -> list[F
     return found
 
 
-def _renamed(kept: Mapping[str, Body], body: Body) -> Body | None:
-    """The record's body this one is, renamed by hand: it lists the record's id as its previous one."""
-    return kept.get(body.former[-1].id) if body.id not in kept and body.former else None
+def _renamed(kept: Mapping[str, Body], read: Mapping[str, Body], body: Body) -> Body | None:
+    """The record's body this one is, under an id changed by hand: it lists the record's id as its previous one, or,
+    listing none, it has the name of the one current body the record holds that the files no longer list - an id
+    changed and the name kept, as the OSPO's was when its alias came in."""
+    if body.id in kept:
+        return None
+    if body.former:
+        return kept.get(body.former[-1].id)
+    named = [b for b in kept.values() if b.current and b.name == body.name and b.id not in read]
+    return named[0] if len(named) == 1 else None
+
+
+def _known_ids(body: Body, was: Body | None) -> tuple[str, ...]:
+    """Every id a decision may name `body` by: a body found by its name lists no former id, and the one the record
+    knew it by, `was`, is one too."""
+    ids = _ids(body)
+    return ids if was is None or was.id in ids else (*ids, was.id)
 
 
 def findings(kept: Mapping[str, Body], read: Mapping[str, Body]) -> list[Finding]:
@@ -146,17 +202,19 @@ def findings(kept: Mapping[str, Body], read: Mapping[str, Body]) -> list[Finding
     renamed_away = set()
     for body in read.values():
         before = kept.get(body.id)
-        was = _renamed(kept, body)
+        was = _renamed(kept, read, body)
         if was is not None:
             before = was
             renamed_away.add(was.id)
         if body.kind in _NOT_THE_BOARDS and (before is None or before.kind in _NOT_THE_BOARDS):
             continue
-        if was is not None:
-            found.append(Finding(body.id, body.name, "renamed", f"renamed from {was.name} to {body.name}", _ids(body)))
-        found += _changed(before, body, same_id=was is None)
+        ids = _known_ids(body, was)
+        if was is not None and was.name != body.name:
+            summary = f"renamed from {was.name} to {body.name}"
+            found.append(Finding(body.id, body.name, "renamed", summary, ids, kind=body.kind))
+        found += _changed(before, body, same_id=was is None, ids=ids)
     found += [
-        Finding(body.id, body.name, "ended", f"{body.name} no longer listed", _ids(body))
+        Finding(body.id, body.name, "ended", f"{body.name} no longer listed", _ids(body), kind=body.kind)
         for body in kept.values()
         if body.current and body.kind not in _NOT_THE_BOARDS and body.id not in read and body.id not in renamed_away
     ]
@@ -173,7 +231,7 @@ def _entries(decision: board_record_client.Decision, finding: Finding) -> list[d
     return [
         e
         for index, e in enumerate(decision.changes or ())
-        if e.get("change_type") in _CARRIED_BY[finding.change]
+        if e.get("change_type") in finding.carried_by()
         and (
             (project := (e.get("payload") or {}).get("project")) in finding.ids
             or (project is None and filed_under and index == 0)
@@ -203,7 +261,7 @@ def _named(
     named: list[str | None] = []
     for entry in entries:
         who = (entry.get("payload") or {}).get(key)
-        if who is None and finding.change == "holder":
+        if who is None and (finding.change == "holder" or entry.get("change_type") == "ChangeOfficer"):
             people = [uid for office in finding.ids for uid in appointed.get((decision.agenda_id, office), ())]
             named += people or [None]
         else:
@@ -243,12 +301,81 @@ def _row(
         summary=finding.summary,
         was=finding.was,
         now=finding.now,
+        body_kind=finding.kind,
         decision_id=decision.id if decision is not None else None,
         decision_title=decision.title if decision is not None else None,
         decision_agenda=decision.agenda_id if decision is not None else None,
         decision_says_who=says_who,
         checked=checked,
     )
+
+
+async def check_again(bodies: Mapping[str, Body] | None = None, today: datetime.date | None = None) -> int:
+    """Look again for the board's decision behind each row of the last year, as `check` would find it now: a
+    decision is recorded after the edit is read, where the apply parked a resolution for the Secretary and its record
+    arrives with the minutes; a row not checked was read while the decisions could not be; and a row kept by an
+    older matcher may hold a decision that does not carry it. Each row is matched against the year before it was
+    read, as `check` matched it, and changed only where the answer differs. `bodies` is the record, whose former ids
+    a decision may name a body by, read here where not given. The number of rows changed; never raises: a row that
+    cannot be matched is logged, and the others are."""
+    now = datetime.datetime.now(datetime.UTC)
+    if today is not None:
+        now = datetime.datetime.combine(today, datetime.time(), datetime.UTC)
+    try:
+        rows = await roster_service.get_roster_readbacks_since(now - WITHIN)
+        if not rows:
+            return 0
+        if bodies is None:
+            from app.roster import store  # the store reads back through this module
+
+            bodies = (await store.load()).bodies
+        earliest = min(row.at for row in rows).date() - WITHIN
+        decisions = await board_record_client.decisions_since(earliest)
+        appointed = _appointed(await board_record_client.appointments_since(earliest))
+        changed = []
+        for row in rows:
+            try:
+                again = _again(row, bodies, decisions, appointed)
+            except Exception:
+                _LOGGER.exception("roster: could not look again at readback %s: %s", row.id, row.summary)
+                continue
+            if again is not None:
+                changed.append(again)
+        await roster_service.update_roster_readbacks(changed)
+    except Exception:
+        _LOGGER.exception("roster: could not look again for the board's decisions behind what was read back")
+        return 0
+    for row in changed:
+        _LOGGER.info("roster: committee-info %s: %s, now %s", row.body_id, row.summary, row.decision_title or "none")
+    return len(changed)
+
+
+def _again(
+    row: RosterReadback,
+    bodies: Mapping[str, Body],
+    decisions: list[board_record_client.Decision],
+    appointed: Appointed,
+) -> RosterReadback | None:
+    """The row as `check` would keep it now, or None where that is what it holds. It is matched against the
+    decisions of the year up to the day it was read, as `check` matched it: a decision taken after an edit is not
+    what the edit carried out, and the newest one that names nobody would otherwise answer for every older edit."""
+    body = bodies.get(row.body_id)
+    ids = _ids(body) if body else (row.body_id,)
+    # the id the decision it holds is filed under: a body found by its name has lost the id it had in the record
+    held = next((d.entity_id for d in decisions if d.id == row.decision_id and d.entity_id), None)
+    if held is not None and held not in ids:
+        ids = (*ids, held)
+    kind = row.body_kind if row.body_kind in set(Kind) else None
+    finding = Finding(
+        row.body_id, row.body_name, row.change, row.summary, ids, row.was, row.now, Kind(kind) if kind else None
+    )
+    since, until = row.at.date() - WITHIN, row.at.date()
+    again = _row(finding, _matching(finding, [d for d in decisions if since <= d.decided_on <= until], appointed))
+    said = (row.decision_id, row.decision_says_who, row.checked)
+    if (again.decision_id, again.decision_says_who, again.checked) == said:
+        return None
+    again.id, again.at = row.id, row.at
+    return again
 
 
 async def check(found: list[Finding], today: datetime.date | None = None) -> list[RosterReadback]:
