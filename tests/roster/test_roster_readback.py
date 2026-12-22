@@ -523,6 +523,45 @@ async def test_a_board_committee_listed_as_an_office_is_answered_for_its_dissolu
     assert [(r.change, r.decision_id is not None) for r in rows] == [("ended", True), ("established", False)]
 
 
+@pytest.mark.parametrize(
+    ("title", "found"),
+    [
+        ("Dissolve Legal Affairs as a Board Committee", True),
+        ("Dissolve the Apache Security Team as a Committee of the Board", True),
+        ("Terminate the Apache Legal Affairs Project Management Committee", False),
+    ],
+    ids=["as a board committee", "as a committee of the board", "a PMC's end"],
+)
+async def test_a_board_committee_dissolved_is_answered_by_a_decision_whose_title_says_so(
+    roster, board_records_fake, title: str, found: bool
+) -> None:
+    """As BAT records a dissolution derived from the minutes: a `TerminateCommittee` with no payload, read from the
+    title alone, as a PMC's end is. The title tells the two apart."""
+    read = _read(roster)
+    committee = _board_committee(read)
+    committee.kind = Kind.ADDITIONAL_OFFICE
+    _decided(board_records_fake, _decision(committee.id, _change("TerminateCommittee"), title=title))
+
+    rows = await readback.check(readback.findings(roster.bodies, read), today=TODAY)
+
+    assert [(r.change, r.decision_id is not None) for r in rows] == [("ended", found), ("established", False)]
+
+
+async def test_a_board_committee_established_is_answered_by_a_decision_whose_title_says_so(
+    roster, board_records_fake
+) -> None:
+    read = _read(roster)
+    read["kununu"] = Body(id="kununu", kind=Kind.BOARD_COMMITTEE, name="Kununu", chair="jorn")
+    _decided(
+        board_records_fake,
+        _decision("kununu", _change("EstablishCommittee"), title="Establish the Kununu Committee as a Board Committee"),
+    )
+
+    [row] = await readback.check(readback.findings(roster.bodies, read), today=TODAY)
+
+    assert (row.change, row.decision_id is not None) == ("established", True)
+
+
 async def test_a_board_committee_that_ended_is_not_answered_for_by_a_pmc_ending(roster, board_records_fake) -> None:
     read = _read(roster)
     committee = _board_committee(read)
