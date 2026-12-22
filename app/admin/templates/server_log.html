@@ -8,6 +8,17 @@
   {{ url_for(request.endpoint, level=query.level, q=query.q, size=query.size, page=number, seen=shown.matching) }}
 {%- endmacro %}
 
+{% block stylesheets %}
+  {{ super() }}
+  <style>
+      .log-message {
+          white-space: pre-wrap;
+          word-break: normal;
+          overflow-wrap: anywhere;
+      }
+  </style>
+{% endblock stylesheets %}
+
 {% block content %}
   <h1>Server Logs</h1>
 
@@ -104,8 +115,9 @@
                 <td class="text-nowrap font-monospace">{{ entry.date }}</td>
                 <td class="text-nowrap font-monospace">{{ entry.level }}</td>
                 <td>
-                  {# wrapped at a word where it can be: the global break-all on pre splits words (assets/src/css/app.css) #}
-                  <pre class="mb-0 text-break">{{ entry.message }}</pre>
+                  {# the lines of a traceback kept, and a long line wrapped at a word where it can be, whatever a
+                     service's stylesheet sets for pre (BAT's breaks words: assets/src/css/app.css) #}
+                  <pre class="mb-0 log-message">{{ entry.message }}</pre>
                 </td>
               </tr>
             {% endfor %}

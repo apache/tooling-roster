@@ -172,7 +172,7 @@ async def test_the_page_shows_a_page_and_links_the_older_one_with_the_filter(aut
 
     assert status == 200
     assert "Entries 1 to 2 of 2 matching the filter, the newest first" in page
-    assert "entry 5" not in page and '<pre class="mb-0 text-break">entry 4\nTraceback' in page
+    assert "entry 5" not in page and '<pre class="mb-0 log-message">entry 4\nTraceback' in page
     assert "Clear the filter" in page
 
 
