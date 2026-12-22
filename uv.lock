@@ -537,6 +537,18 @@ wheels = [
 ]
 
 [[package]]
+name = "dunamai"
+version = "1.26.5"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "packaging" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/18/82/51a4e2ed9a7fef19888e5e0ba9a493c8f1878ab89b10b05cc9564b4f5df8/dunamai-1.26.5.tar.gz", hash = "sha256:b1435d8d2b0aceef240cde8e8f6ba910e85b1aa0e22fa9e21454d2d22fb0a89c", size = 47730, upload-time = "2026-11-09T00:29:38.803Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ab/77/d38fa217006289616e0487977a1f72ef88373f05ee01541caa6beb0ad825/dunamai-1.26.5-py3-none-any.whl", hash = "sha256:91099127a6a16dbcb08c941d5a07879d8b24eb2096368dc37750e681573eedc4", size = 27793, upload-time = "2026-11-09T00:29:37.681Z" },
+]
+
+[[package]]
 name = "editorconfig"
 version = "0.17.1"
 source = { registry = "https://pypi.org/simple" }
@@ -1642,6 +1654,7 @@ dependencies = [
     { name = "asfauthz", extra = ["quart", "tokens"] },
     { name = "asfpy" },
     { name = "asfquart" },
+    { name = "dunamai" },
     { name = "jsonschema" },
     { name = "markdown" },
     { name = "pydantic" },
@@ -1682,6 +1695,7 @@ requires-dist = [
     { name = "asfauthz", extras = ["tokens", "quart"], git = "https://github.com/apache/tooling-authz?rev=25ce24546a00162f300f7b9e733ce1b659462c22" },
     { name = "asfpy", git = "https://github.com/apache/infrastructure-asfpy.git?branch=main" },
     { name = "asfquart", specifier = "~=0.2.0" },
+    { name = "dunamai", specifier = "~=1.26" },
     { name = "jsonschema", specifier = ">=4.25" },
     { name = "markdown", specifier = "~=3.10" },
     { name = "pydantic", specifier = "~=2.13" },

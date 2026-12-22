@@ -24,6 +24,7 @@ dependencies = [
     "asfauthz[tokens,quart]",
     "asfpy",
     "asfquart~=0.2.0",
+    "dunamai~=1.26",
     "jsonschema>=4.25",
     "markdown~=3.10",
     "pydantic~=2.13",
