@@ -528,15 +528,17 @@ async def test_a_board_committee_listed_as_an_office_is_answered_for_its_dissolu
     [
         ("Dissolve Legal Affairs as a Board Committee", True),
         ("Dissolve the Apache Security Team as a Committee of the Board", True),
+        ("Terminate the Legal Affairs Committee", True),
         ("Terminate the Apache Legal Affairs Project Management Committee", False),
+        ("Establish the Office of Vice President, Legal Affairs and Terminate the Apache Legal Affairs PMC", False),
     ],
-    ids=["as a board committee", "as a committee of the board", "a PMC's end"],
+    ids=["as a board committee", "as a committee of the board", "as BAT's form titles it", "a PMC's end", "a PMC"],
 )
-async def test_a_board_committee_dissolved_is_answered_by_a_decision_whose_title_says_so(
+async def test_a_board_committee_dissolved_is_answered_by_a_decision_whose_title_names_no_project(
     roster, board_records_fake, title: str, found: bool
 ) -> None:
     """As BAT records a dissolution derived from the minutes: a `TerminateCommittee` with no payload, read from the
-    title alone, as a PMC's end is. The title tells the two apart."""
+    title alone, as a PMC's end is. A PMC's end names the project or the PMC: the title tells the two apart."""
     read = _read(roster)
     committee = _board_committee(read)
     committee.kind = Kind.ADDITIONAL_OFFICE
@@ -560,6 +562,65 @@ async def test_a_board_committee_established_is_answered_by_a_decision_whose_tit
     [row] = await readback.check(readback.findings(roster.bodies, read), today=TODAY)
 
     assert (row.change, row.decision_id is not None) == ("established", True)
+
+
+async def test_an_office_that_ended_is_not_answered_by_a_board_committee_s_dissolution(
+    roster, board_records_fake
+) -> None:
+    read = _read(roster)
+    del read["treasurer"]
+    _decided(
+        board_records_fake,
+        _decision("treasurer", _change("TerminateCommittee"), title="Dissolve it as a Board Committee"),
+    )
+
+    [row] = await readback.check(readback.findings(roster.bodies, read), today=TODAY)
+
+    assert (row.change, row.decision_id) == ("ended", None)
+
+
+async def test_a_board_committee_established_is_not_answered_by_a_dissolution(roster, board_records_fake) -> None:
+    read = _read(roster)
+    read["kununu"] = Body(id="kununu", kind=Kind.BOARD_COMMITTEE, name="Kununu", chair="jorn")
+    _decided(
+        board_records_fake,
+        _decision("kununu", _change("TerminateCommittee"), title="Dissolve the Kununu Committee as a Board Committee"),
+    )
+
+    [row] = await readback.check(readback.findings(roster.bodies, read), today=TODAY)
+
+    assert (row.change, row.decision_id) == ("established", None)
+
+
+async def test_a_board_committee_s_dissolution_filed_under_another_body_does_not_answer_for_it(
+    roster, board_records_fake
+) -> None:
+    """With no payload, the body a derived decision is filed under is all that says whose it is."""
+    read = _read(roster)
+    committee = _board_committee(read)
+    del read[committee.id]
+    _decided(
+        board_records_fake,
+        _decision("arbustum", _change("TerminateCommittee"), title="Dissolve it as a Board Committee"),
+    )
+
+    [row] = await readback.check(readback.findings(roster.bodies, read), today=TODAY)
+
+    assert (row.change, row.decision_id) == ("ended", None)
+
+
+async def test_a_board_committee_s_chair_is_not_answered_by_its_establishment(roster, board_records_fake) -> None:
+    read = _read(roster)
+    committee = _board_committee(read)
+    committee.chair = "jorn"
+    _decided(
+        board_records_fake,
+        _decision(committee.id, _change("EstablishCommittee"), title="Establish the Committee as a Board Committee"),
+    )
+
+    [row] = await readback.check(readback.findings(roster.bodies, read), today=TODAY)
+
+    assert (row.change, row.decision_id) == ("chair", None)
 
 
 async def test_a_board_committee_that_ended_is_not_answered_for_by_a_pmc_ending(roster, board_records_fake) -> None:
