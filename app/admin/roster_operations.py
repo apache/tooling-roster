@@ -116,11 +116,18 @@ async def look_again_for_decisions() -> tuple[str, int]:
     """Look again now for the board's decision behind each edit of the last year read back from committee-info, as
     each catch-up of the feed does at its end. Goes on to its end where the request goes away (`to_the_end`)."""
     looked = await to_the_end(operations.look_again())
+    nothing = "Nothing was looked at again"
+    if isinstance(looked.failed, UnavailableError):
+        return await _page(failed=f"{nothing}: the board records feed does not answer. Try again later.", status=503)
+    if isinstance(looked.failed, RefusedError):
+        return await _page(failed=f"{nothing}: {_FEED_REFUSES}", status=500)
     if looked.failed is not None:
-        return await _page(failed=f"Nothing was looked at again: {looked.failed}.", status=503)
+        return await _page(failed=f"{nothing}: it failed, and the roster's log says why.", status=500)
     rows = "row" if looked.looked == 1 else "rows"
-    changed = "none changed" if looked.changed == 0 else f"{looked.changed} changed"
-    return await _page(done=f"Looked again at {looked.looked} {rows} of the last year: {changed}.")
+    said = "none changed" if looked.changed == 0 else f"{looked.changed} changed"
+    if looked.unmatched:
+        said += f", and {looked.unmatched} could not be matched: the roster's log says why"
+    return await _page(done=f"Looked again at {looked.looked} {rows} of the last year: {said}.")
 
 
 @ADMIN.route("/roster/import-reporter", methods=["POST"])

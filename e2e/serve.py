@@ -31,6 +31,7 @@ names, and no name of its own for any of them - the roster names them as the fil
 Run from the repository root:  python e2e/serve.py
 """
 
+import datetime
 import http.server
 import json
 import os
@@ -58,6 +59,8 @@ import app.config  # noqa: E402
 import app.webapp  # noqa: E402  (must follow the ROSTER_E2E env var and sys.path setup)
 
 FILES = REPO_ROOT / "tests" / "data" / "wc"
+DECIDED = (datetime.datetime.now(datetime.UTC) - datetime.timedelta(days=34)).date().isoformat()
+"""The meeting that decided the chair change the e2e server keeps (`_keep_some_readbacks`): before it was read back."""
 
 
 def _check_out_the_files(working_copy: pathlib.Path) -> None:
@@ -89,8 +92,8 @@ class _Services(http.server.BaseHTTPRequestHandler):
             {
                 "id": 1,
                 "origin": "derived",
-                "agenda_id": "2026-11-18",
-                "decided_on": "2026-11-18",
+                "agenda_id": DECIDED,
+                "decided_on": DECIDED,
                 "entity_id": "arbustum",
                 "title": "Change the Apache Arbustum Project Chair",
                 "outcome": "approved",
@@ -122,12 +125,12 @@ def _keep_some_readbacks(application: object) -> None:
     roster finds none of its own. A chair changed with the decision found, which the feed's stub answers when the
     roster looks again (e2e/tests/operations.spec.ts); a body ended with none; and an edit read while the decisions
     could not be read, over a year ago, which looking again does not reach, whichever spec runs first."""
-    import datetime
-
     from app.roster import service
     from app.roster.tables import RosterReadback
 
-    at = datetime.datetime(2026, 11, 20, 9, 30, tzinfo=datetime.UTC)
+    # a month ago, and the one not checked over a year ago: relative to today, so that what looking again finds is the
+    # same on any day (e2e/tests/operations.spec.ts)
+    at = (datetime.datetime.now(datetime.UTC) - datetime.timedelta(days=32)).replace(hour=9, minute=30, second=0)
     rows = [
         RosterReadback(
             body_id="cheverel",
@@ -135,7 +138,7 @@ def _keep_some_readbacks(application: object) -> None:
             change="established",
             summary="listed as a PMC",
             checked=False,
-            at=datetime.datetime(2025, 6, 2, 9, 30, tzinfo=datetime.UTC),
+            at=at - datetime.timedelta(days=400),
         ),
         RosterReadback(
             body_id="boyau",
@@ -153,7 +156,7 @@ def _keep_some_readbacks(application: object) -> None:
             now="bt",
             decision_id=1,
             decision_title="Change the Apache Arbustum Project Chair",
-            decision_agenda="2026-11-18",
+            decision_agenda=DECIDED,
             decision_says_who=True,
             at=at + datetime.timedelta(days=2),
         ),

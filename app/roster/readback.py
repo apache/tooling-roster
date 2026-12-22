@@ -312,12 +312,13 @@ def _row(
 
 @dataclasses.dataclass(frozen=True)
 class LookedAgain:
-    """What one `check_again` did: the rows of the last year it looked at, how many of them it changed, and why it
-    looked at none, where it could not."""
+    """What one `check_again` did: the rows of the last year it looked at, how many of them it changed, how many it
+    could not match - the log says why - and, where it looked at none, what stopped it."""
 
     looked: int = 0
     changed: int = 0
-    failed: str | None = None
+    unmatched: int = 0
+    failed: Exception | None = None
 
 
 async def check_again(bodies: Mapping[str, Body] | None = None, today: datetime.date | None = None) -> LookedAgain:
@@ -333,19 +334,27 @@ async def check_again(bodies: Mapping[str, Body] | None = None, today: datetime.
         now = datetime.datetime.combine(today, datetime.time(), datetime.UTC)
     try:
         rows = await roster_service.get_roster_readbacks_since(now - WITHIN)
-        changed = await _changed_rows(rows, bodies) if rows else []
+        changed, unmatched = await _changed_rows(rows, bodies) if rows else ([], 0)
         await roster_service.update_roster_readbacks(changed)
     except Exception as ex:
         _LOGGER.exception("roster: could not look again for the board's decisions behind what was read back")
-        return LookedAgain(failed=f"{type(ex).__name__}: {ex}")
+        return LookedAgain(failed=ex)
     for row in changed:
         _LOGGER.info("roster: committee-info %s: %s, now %s", row.body_id, row.summary, row.decision_title or "none")
-    _LOGGER.info("roster: looked again at %d readbacks of the last year, %d changed", len(rows), len(changed))
-    return LookedAgain(looked=len(rows), changed=len(changed))
+    _LOGGER.info(
+        "roster: looked again at %d of the last year's readbacks: %d changed, %d could not be matched",
+        len(rows),
+        len(changed),
+        unmatched,
+    )
+    return LookedAgain(looked=len(rows), changed=len(changed), unmatched=unmatched)
 
 
-async def _changed_rows(rows: Sequence[RosterReadback], bodies: Mapping[str, Body] | None) -> list[RosterReadback]:
-    """Each of `rows` that a decision now answers for otherwise, as it would be kept now."""
+async def _changed_rows(
+    rows: Sequence[RosterReadback], bodies: Mapping[str, Body] | None
+) -> tuple[list[RosterReadback], int]:
+    """Each of `rows` that a decision now answers for otherwise, as it would be kept now, and how many could not be
+    matched."""
     if bodies is None:
         from app.roster import store  # the store reads back through this module
 
@@ -353,16 +362,17 @@ async def _changed_rows(rows: Sequence[RosterReadback], bodies: Mapping[str, Bod
     earliest = min(row.at for row in rows).date() - WITHIN
     decisions = await board_record_client.decisions_since(earliest)
     appointed = _appointed(await board_record_client.appointments_since(earliest))
-    changed = []
+    changed, unmatched = [], 0
     for row in rows:
         try:
             again = _again(row, bodies, decisions, appointed)
         except Exception:
             _LOGGER.exception("roster: could not look again at readback %s: %s", row.id, row.summary)
+            unmatched += 1
             continue
         if again is not None:
             changed.append(again)
-    return changed
+    return changed, unmatched
 
 
 def _again(

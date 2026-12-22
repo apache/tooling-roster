@@ -369,8 +369,12 @@ async def test_where_the_board_records_cannot_be_asked_the_reporting_lines_page_
     [
         (readback.LookedAgain(looked=10, changed=3), "Looked again at 10 rows of the last year: 3 changed."),
         (readback.LookedAgain(looked=1, changed=0), "Looked again at 1 row of the last year: none changed."),
+        (
+            readback.LookedAgain(looked=4, changed=1, unmatched=2),
+            "Looked again at 4 rows of the last year: 1 changed, and 2 could not be matched: the roster&#39;s log says why.",
+        ),
     ],
-    ids=["some changed", "none changed"],
+    ids=["some changed", "none changed", "some not matched"],
 )
 async def test_looking_again_for_decisions_says_what_it_looked_at_and_changed(
     authenticated_client, last_check, monkeypatch, looked, said
@@ -390,16 +394,32 @@ async def test_looking_again_for_decisions_says_what_it_looked_at_and_changed(
     assert said in done
 
 
-async def test_looking_again_where_the_decisions_cannot_be_read_says_so(
-    authenticated_client, last_check, monkeypatch
+@pytest.mark.parametrize(
+    ("failed", "status", "said"),
+    [
+        (
+            UnavailableError("GET http://feed/: refused"),
+            503,
+            "the board records feed does not answer. Try again later.",
+        ),
+        (RefusedError(403, "not for this token"), 500, "the board records feed refuses the roster."),
+        (RuntimeError("database is locked"), 500, "it failed, and the roster&#39;s log says why."),
+    ],
+    ids=["the feed does not answer", "the feed refuses the roster", "anything else"],
+)
+async def test_looking_again_where_it_could_not_says_why_as_the_other_operations_do(
+    authenticated_client, last_check, monkeypatch, failed, status, said
 ) -> None:
+    """In the page's words, never the error's: that is the log's to say."""
+
     async def look_again() -> readback.LookedAgain:
-        return readback.LookedAgain(failed="UnavailableError: the feed is down")
+        return readback.LookedAgain(failed=failed)
 
     monkeypatch.setattr(operations, "look_again", look_again)
 
-    status, page = await _page(await _admin(authenticated_client), "/admin/roster/look-again", "POST")
+    answered, page = await _page(await _admin(authenticated_client), "/admin/roster/look-again", "POST")
 
-    assert status == 503
+    assert answered == status
     assert 'id="operation-failed"' in page
-    assert "Nothing was looked at again: UnavailableError: the feed is down." in page
+    assert f"Nothing was looked at again: {said}" in page
+    assert str(failed) not in page

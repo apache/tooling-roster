@@ -21,6 +21,7 @@ PMC or the members decide is not."""
 
 from __future__ import annotations
 
+import asyncio
 import copy
 import dataclasses
 import datetime
@@ -781,7 +782,24 @@ async def test_an_admin_looks_again_by_hand_and_each_run_is_logged(roster, board
         await store.LOCK.acquire()
 
     assert (first, second) == (readback.LookedAgain(1, 1), readback.LookedAgain(1, 0))
-    assert caplog.text.count("looked again at 1 readbacks of the last year") == 2
+    assert caplog.text.count("looked again at 1 of the last year's readbacks: ") == 2
+
+
+async def test_an_admin_looking_again_waits_for_the_catch_up_that_holds_the_lock(roster) -> None:
+    """The look-again writes whole rows it read before matching them: beside a catch-up or a read-back, it would put
+    back what they had just written."""
+    await readback.check(_chair_to_jorn(roster), today=NOW)
+
+    # the `roster` fixture holds the lock, as a catch-up would: unheld, the look-again ends well within the second
+    looking = asyncio.ensure_future(operations.look_again())
+    done, _ = await asyncio.wait({looking}, timeout=1.0)
+    assert not done
+
+    store.LOCK.release()
+    try:
+        assert (await looking).looked == 1
+    finally:
+        await store.LOCK.acquire()
 
 
 async def test_looking_again_where_the_decisions_cannot_be_read_changes_nothing_and_says_why(
@@ -796,4 +814,27 @@ async def test_looking_again_where_the_decisions_cannot_be_read_changes_nothing_
 
     looked = await readback.check_again(roster.bodies, today=NOW)
 
-    assert (looked.changed, looked.failed) == (0, "UnavailableError: the feed is down")
+    assert (looked.changed, type(looked.failed)) == (0, board_record_client.UnavailableError)
+    [kept] = await roster_service.get_roster_readbacks(10)
+    assert (kept.decision_id, kept.checked) == (None, True), "as check left it"
+
+
+async def test_a_row_that_cannot_be_matched_is_counted_and_the_others_are_matched(
+    roster, board_records_fake, monkeypatch
+) -> None:
+    await readback.check(_chair_to_jorn(roster), today=NOW)
+    stranger = readback._row(readback.findings(roster.bodies, {**_read(roster), "kununu": _kununu()})[0], None)
+    await roster_service.save_roster_readbacks([stranger])
+    _decided(board_records_fake, _chair_decision(RECENTLY, chair="jorn"))
+    matched = readback._again
+
+    def again(row: RosterReadback, *args: Any) -> RosterReadback | None:
+        if row.body_id == "kununu":
+            raise ValueError("a row no matcher can read")
+        return matched(row, *args)
+
+    monkeypatch.setattr(readback, "_again", again)
+
+    looked = await readback.check_again(roster.bodies, today=NOW)
+
+    assert (looked.looked, looked.changed, looked.unmatched) == (2, 1, 1)

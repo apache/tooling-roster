@@ -17,10 +17,11 @@
 
 """What an admin does to the roster by hand: read the whole diff of the last round trip, read the files again,
 look again for the decisions behind committee-info's edits, import reporter.apache.org's history, and see and run
-the import of the reporting lines. Each answers the document
-its route writes (`app/roster/api/operations.py`), and the client asks these in process (`client`), so that BAT's
-admin pages ask the roster the same way wherever it runs. A refusal is `RefusedError` with the route's status, and
-a feed that cannot be asked is `UnavailableError`, raised alike in process and over HTTP.
+the import of the reporting lines. Each but looking again answers the document its route writes
+(`app/roster/api/operations.py`), and the client asks these in process (`client`), so that BAT's admin pages ask the
+roster the same way wherever it runs; looking again came after BAT's pages, and only the roster's own page runs it.
+A refusal is `RefusedError` with the route's status, and a feed that cannot be asked is `UnavailableError`, raised
+alike in process and over HTTP.
 """
 
 from __future__ import annotations
