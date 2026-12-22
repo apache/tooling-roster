@@ -53,7 +53,7 @@ from app.roster.record import VACANT, Kind
 from app.roster.tables import RosterReadback
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
     from app.roster.record import Body
 
@@ -310,44 +310,69 @@ def _row(
     )
 
 
-async def check_again(bodies: Mapping[str, Body] | None = None, today: datetime.date | None = None) -> int:
+@dataclasses.dataclass(frozen=True)
+class LookedAgain:
+    """What one `check_again` did: the rows of the last year it looked at, how many of them it changed, how many it
+    could not match - the log says why - and, where it looked at none, what stopped it."""
+
+    looked: int = 0
+    changed: int = 0
+    unmatched: int = 0
+    failed: Exception | None = None
+
+
+async def check_again(bodies: Mapping[str, Body] | None = None, today: datetime.date | None = None) -> LookedAgain:
     """Look again for the board's decision behind each row of the last year, as `check` would find it now: a
     decision is recorded after the edit is read, where the apply parked a resolution for the Secretary and its record
     arrives with the minutes; a row not checked was read while the decisions could not be; and a row kept by an
     older matcher may hold a decision that does not carry it. Each row is matched against the year before it was
     read, as `check` matched it, and changed only where the answer differs. `bodies` is the record, whose former ids
-    a decision may name a body by, read here where not given. The number of rows changed; never raises: a row that
-    cannot be matched is logged, and the others are."""
+    a decision may name a body by, read here where not given. Never raises: a row that cannot be matched is logged,
+    and the others are. Each run is logged, whatever it changed, so that a quiet log says it ran."""
     now = datetime.datetime.now(datetime.UTC)
     if today is not None:
         now = datetime.datetime.combine(today, datetime.time(), datetime.UTC)
     try:
         rows = await roster_service.get_roster_readbacks_since(now - WITHIN)
-        if not rows:
-            return 0
-        if bodies is None:
-            from app.roster import store  # the store reads back through this module
-
-            bodies = (await store.load()).bodies
-        earliest = min(row.at for row in rows).date() - WITHIN
-        decisions = await board_record_client.decisions_since(earliest)
-        appointed = _appointed(await board_record_client.appointments_since(earliest))
-        changed = []
-        for row in rows:
-            try:
-                again = _again(row, bodies, decisions, appointed)
-            except Exception:
-                _LOGGER.exception("roster: could not look again at readback %s: %s", row.id, row.summary)
-                continue
-            if again is not None:
-                changed.append(again)
+        changed, unmatched = await _changed_rows(rows, bodies) if rows else ([], 0)
         await roster_service.update_roster_readbacks(changed)
-    except Exception:
+    except Exception as ex:
         _LOGGER.exception("roster: could not look again for the board's decisions behind what was read back")
-        return 0
+        return LookedAgain(failed=ex)
     for row in changed:
         _LOGGER.info("roster: committee-info %s: %s, now %s", row.body_id, row.summary, row.decision_title or "none")
-    return len(changed)
+    _LOGGER.info(
+        "roster: looked again at %d of the last year's readbacks: %d changed, %d could not be matched",
+        len(rows),
+        len(changed),
+        unmatched,
+    )
+    return LookedAgain(looked=len(rows), changed=len(changed), unmatched=unmatched)
+
+
+async def _changed_rows(
+    rows: Sequence[RosterReadback], bodies: Mapping[str, Body] | None
+) -> tuple[list[RosterReadback], int]:
+    """Each of `rows` that a decision now answers for otherwise, as it would be kept now, and how many could not be
+    matched."""
+    if bodies is None:
+        from app.roster import store  # the store reads back through this module
+
+        bodies = (await store.load()).bodies
+    earliest = min(row.at for row in rows).date() - WITHIN
+    decisions = await board_record_client.decisions_since(earliest)
+    appointed = _appointed(await board_record_client.appointments_since(earliest))
+    changed, unmatched = [], 0
+    for row in rows:
+        try:
+            again = _again(row, bodies, decisions, appointed)
+        except Exception:
+            _LOGGER.exception("roster: could not look again at readback %s: %s", row.id, row.summary)
+            unmatched += 1
+            continue
+        if again is not None:
+            changed.append(again)
+    return changed, unmatched
 
 
 def _again(

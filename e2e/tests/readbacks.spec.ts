@@ -21,8 +21,9 @@ test("a secretary follows the link and reads each edit beside its decision", asy
   await expect(
     rows.nth(0).getByRole("link", { name: "Brian Torphic" }),
   ).toHaveAttribute("href", "/people/bt");
-  await expect(rows.nth(1)).toContainText("Not checked");
-  await expect(rows.nth(2)).toContainText("No resolution found");
+  await expect(rows.nth(1)).toContainText("No resolution found");
+  // read over a year ago while the decisions could not be read: looking again does not reach it
+  await expect(rows.nth(2)).toContainText("Not checked");
 
   await page.screenshot({
     path: "screenshots/roster-readbacks.png",
