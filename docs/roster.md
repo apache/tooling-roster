@@ -509,9 +509,10 @@ against itself - still reads the files, and moves next.
 
 ### The alias table
 
-aliases.yaml maps the names the record writes a body by to the body's id: "VP of Brand Management" and
-"Brand Management" to `brand`, both names of Responsible AI to `rai`, whose name slugifies to an id nobody
-types. The roster owns the bodies and their ids, so it owns the table (apache/tooling-migration#82): its
+aliases.yaml maps the names the record writes a body by to the body's id: "Brand Management" to `brand`,
+both names of Responsible AI to `rai`, whose name slugifies to an id nobody types. A reader matches a name
+the way `app.aliases` does: with "VP of" and "PMC:" taken off and the case folded (`_lookup_key`), neither of
+which is in the table. The roster owns the bodies and their ids, so it owns the table (apache/tooling-migration#82): its
 copy is the one people edit, and `GET /api/roster/aliases` (`app/roster/api/aliases.py`) answers it to
 anybody, in the file's own shape and sections, for BAT and the directory to read in place of a copy of
 their own. The answer is the file alone: what committee-info.yaml and podlings.xml fold in (above) is not

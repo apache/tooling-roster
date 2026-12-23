@@ -22,9 +22,20 @@ from __future__ import annotations
 
 import pathlib
 
+import pytest
 import yaml
 
+from app import aliases
+
 _FILE = pathlib.Path(__file__).parents[2] / "app" / "models" / "data" / "aliases.yaml"
+
+
+@pytest.fixture(autouse=True)
+def _unfolded():
+    """Name lookup is the whole process's: what a test folds is unsaid after it."""
+    yield
+    aliases.fold_previous_names([])
+    aliases.fold_podling_names([])
 
 
 async def test_the_table_is_read_without_signing_in_and_is_aliases_yaml(running_app) -> None:
@@ -42,3 +53,15 @@ async def test_an_id_that_is_not_the_slug_of_its_name_is_in_the_table(running_ap
 
     assert table["offices"]["rai"] == ["Responsible AI", "Responsible AI Advisory Committee"]
     assert table["committees"]["publicaffairs"] == ["Public Affairs", "Public Policy"]
+
+
+async def test_what_the_roster_folds_in_from_the_files_is_not_in_the_table(running_app) -> None:
+    """A rename committee-info.yaml or podlings.xml records is the roster's own reading of its files, and the
+    readers fold it from the roster's own answers for it: the table stays aliases.yaml, whatever was folded."""
+    aliases.fold_previous_names([("sourcelume", "Sourcelume", "Boyau")])
+    aliases.fold_podling_names([("Lumen Old", "Lumen")])
+
+    table = await (await running_app.test_client().get("/api/roster/aliases")).get_json()
+
+    assert aliases.canonical_id_for_committee_or_office("Boyau") == "Sourcelume", "the fold took"
+    assert table == yaml.safe_load(_FILE.read_text())
