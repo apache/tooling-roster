@@ -268,7 +268,7 @@ President's committee, the board first and the rest in name order:
 
 ```json
 [{"id": "board", "name": "Board of Directors", "kind": "board", "holder": null, "reports_to": null, "basis": "root"},
- {"id": "assistant-treasurer", "name": "Assistant Treasurer", "kind": "executive-office", "holder": "predovic", "reports_to": null, "basis": "unknown"},
+ {"id": "assistant-treasurer", "name": "Assistant Treasurer", "kind": "executive-office", "holder": "predovic", "reports_to": "treasurer", "basis": "default"},
  {"id": "brand", "name": "Brand Management", "kind": "presidents-committee", "holder": "pog", "reports_to": "president", "basis": "kind"},
  {"id": "recordsstewardship", "name": "Vice President, Records Stewardship", "kind": "additional-office", "holder": "thomasfisher", "reports_to": "board", "basis": "resolution"}]
 ```
@@ -276,14 +276,18 @@ President's committee, the board first and the rest in name order:
 - **`basis` says where the line comes from.** `resolution` is the record's `reports_to`, which a board
   decision set. Where the record has none, the line the body's kind gives it is `kind`, worked out on
   every read and never stored: an executive office reports to the board, a board committee to the board,
-  and a President's committee to the President. An assistant - an executive office whose name begins
-  with the word `Assistant`, in any case: the Assistant Treasurer and the Assistant Secretary - and an
-  additional office get no line by kind: `unknown`, with `reports_to` null. A name decides only whether an
-  executive office is an assistant; whom an office reports to is never guessed from one. The board is
-  `root`, and is there whether or not the record holds it, since every line may end at it.
+  and a President's committee to the President. An assistant - an office whose name begins with the word
+  `Assistant`, in any case: the Assistant Treasurer, the Assistant Secretary, Assistant V.P. Legal Affairs -
+  and an additional office get no line by kind. Where no decision set one either, they have a line by
+  `default`: an assistant to the body its name is the assistant of, after `Assistant`, `Assistant V.P.` or
+  `Assistant Vice President,` - the Assistant Treasurer to the Treasurer - where the chart has a body of that
+  name, and every other office to the board. The page draws a `default` line as it draws the others; the
+  basis is how a reader of the data tells it from one a decision set. The board is `root`, and is there
+  whether or not the record holds it, since every line may end at it.
 - **Two lines end at no entry, and the page shows both as not on record.** A line the record keeps to an
   office that has since ended is `resolution`, its `reports_to` an id no entry has. A President's committee
-  with no current President's office is `unknown`.
+  with no current President's office is `unknown`, with `reports_to` null: what is missing is the President's
+  office, not the line.
 - **A PMC is no entry**, nor is a body that has ended. The page shows the PMCs as one line under the board.
 - **People by uid, as the record keeps them.** `holder` is an office's holder or a committee's chair,
   null for a vacancy and for nobody named. The Foundation's
@@ -301,8 +305,8 @@ President's committee, the board first and the rest in name order:
 
 The roster draws it at `/orgchart` (`app/client/orgchart.py`, `orgchart.html`), public too, as BAT drew it at
 `/roster/orgchart` before the roster moved out: each entry under
-the one it reports to, by kind and then by name, with the board at the top. A `kind` line is drawn as a
-`resolution` line is. What cannot be placed under the board is in a section of its own, "Reporting line not
+the one it reports to, by kind and then by name, with the board at the top. A `kind` or a `default` line is
+drawn as a `resolution` line is. What cannot be placed under the board is in a section of its own, "Reporting line not
 on record", each with its reason: `unknown` (a President's committee says there is no President), a
 `reports_to` no entry has, or a line that leads back to itself; what reports to one is under it there.
 Indenting stops at three levels, and an entry below that is listed beside its parent's reports, saying whom

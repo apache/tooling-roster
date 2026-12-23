@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from './support/fixtures';
 
 // The org chart at /orgchart: whom each office and committee reports to, for anybody, signed in or not. How the
 // tree is built is the server's (tests/roster/test_orgchart_page.py); this is what a reader sees. W3C Relations has
-// no line on record in the fixture, so it is in the section of its own. Before the record is first read the page is
+// no line on record in the fixture, so it is under the board by default. Before the record is first read the page is
 // a 503, which pytest asks: here another spec may have read it first.
 
 const PHONE = { width: 390, height: 844 };
@@ -55,11 +55,9 @@ test('a reader who is not signed in sees each office under the one it reports to
   await expect(projects).toHaveAttribute('href', 'https://projects.apache.org/committees.html');
   await expect(projects).toHaveAttribute('rel', 'noopener');
 
-  // W3C Relations has no line on record: apart, with the reason
-  await expect(row(apart(page), 'w3crelations')).toContainText(
-    'No board resolution on record says whom it reports to.'
-  );
-  await expect(tree(page).getByText('W3C Relations', { exact: true })).toHaveCount(0);
+  // W3C Relations has no line on record: under the board by default, and nothing is apart
+  await expect(row(tree(page), 'w3crelations')).toBeVisible();
+  await expect(apart(page)).toHaveCount(0);
 
   await page.screenshot({ path: 'screenshots/orgchart-desktop.png', fullPage: true });
 });
