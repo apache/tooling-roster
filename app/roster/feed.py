@@ -42,7 +42,7 @@ from typing import TYPE_CHECKING, Any, Final, Protocol
 
 from asfauthz.service_identity import ROSTER, acting_as
 
-from app import config, pubsub
+from app import config, pubsub, read_only
 from app.actions import board_record_client
 from app.actions.board_record_client import (
     CHAIR,
@@ -298,6 +298,8 @@ async def _apply(
     from their new head (`files.again_if_out_of_date`)."""
     try:
         refused, noted = await files.again_if_out_of_date(lambda: _laid_over(publication, document))
+    except read_only.ReadOnlyError:
+        raise  # not this publication's failure, and recorded nowhere: the catch-up stops (`read_only.held`)
     except Exception as ex:
         _LOGGER.exception("roster: %s/%s was not applied", publication.agenda_id, publication.sequence)
         return ConsumptionState.FAILED, f"{type(ex).__name__}: {ex}"
@@ -309,6 +311,7 @@ async def _apply(
     return ConsumptionState.APPLIED, "; ".join(said) or None
 
 
+@read_only.held
 @acting_as(ROSTER)
 async def catch_up() -> None:
     """Apply every publication the roster has not applied yet, seeding it first if it has to be - and,
@@ -327,6 +330,8 @@ async def catch_up() -> None:
         except board_record_client.UnavailableError, board_record_client.RefusedError:
             try:
                 await _committed()
+            except read_only.ReadOnlyError:
+                raise  # the switch, not a failure: the catch-up stops quietly (`read_only.held`)
             except Exception:
                 _LOGGER.exception("roster: committee-info was not committed after the feed failed")
             raise
@@ -375,6 +380,7 @@ async def rekey(old_agenda_id: str, new_agenda_id: str) -> None:
         await roster_service.rekey_feed_consumptions(old_agenda_id, new_agenda_id)
 
 
+@read_only.held
 @acting_as(ROSTER)
 async def read_back() -> None:
     """Of record, an edit made round the roster - by Whimsy, by hand - read into it, for BAT to load its
@@ -387,6 +393,8 @@ async def read_back() -> None:
         return
     try:
         await reread()
+    except read_only.ReadOnlyError:
+        raise  # the switch, not a failure: the reading stops quietly (`read_only.held`)
     except Exception:
         _LOGGER.exception("roster: committee-info could not be read back")
 

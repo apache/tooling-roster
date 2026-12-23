@@ -27,6 +27,7 @@ from __future__ import annotations
 import dataclasses
 from typing import TYPE_CHECKING, Final
 
+from app import read_only
 from app.loop_lock import LoopLock
 from app.roster import change_feed, committee_info, readback, service
 from app.roster.changes import drop_unheld_lines, follow_rename
@@ -102,7 +103,30 @@ async def save(
 ) -> None:
     """Save the bodies these changes touched, log each change, and log what changed in them for the
     roster's consumers (`change_feed`) - except on the first reading of the files, with nothing stored
-    yet, which is where the roster starts rather than something that changed in it."""
+    yet, which is where the roster starts rather than something that changed in it. Raises `ReadOnlyError` while
+    the roster is read-only, and saves nothing: the backstop under every writer of the record, but for
+    `save_committed`."""
+    await read_only.refuse_to_write()
+    await _saved(roster, changes, provenance, removed=removed, with_layout=with_layout)
+
+
+async def save_committed(
+    roster: Roster, changes: Iterable[Change], provenance: Provenance, *, removed: Iterable[str] = ()
+) -> None:
+    """`save`, for the save that follows a commit of committee-info that landed (`files.save`): not refused, since
+    the read-only switch was asked before the commit, and a save refused now would leave svn saying a change the
+    record does not."""
+    await _saved(roster, changes, provenance, removed=removed)
+
+
+async def _saved(
+    roster: Roster,
+    changes: Iterable[Change],
+    provenance: Provenance,
+    *,
+    removed: Iterable[str] = (),
+    with_layout: bool = False,
+) -> None:
     changes = list(changes)
     removed = list(removed)
     touched = {change.body_id for change in changes if change.body_id in roster.bodies}
@@ -263,7 +287,8 @@ async def is_seeded() -> bool:
 
 async def log_changes(rows: list[RosterChange]) -> None:
     """Changes the roster says without a body to hold them - a seat on a board the record does not
-    have - logged and announced like any other."""
+    have - logged and announced like any other. Not while the roster is read-only, as `save`."""
+    await read_only.refuse_to_write()
     if rows:
         await service.save_roster([], [], changes=rows)
         await change_feed.announce()

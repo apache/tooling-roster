@@ -52,7 +52,7 @@ from asfauthz.quart.api import API, callable_by
 from asfauthz.roles import Role
 from asfauthz.service_identity import AGENDA, DIRECTORY
 
-from app import config
+from app import config, read_only
 from app.roster import bodies as roster_bodies
 from app.roster import changes, files, invitations, names, podlings, service, store
 from app.roster.committee_info import ReadingError
@@ -219,8 +219,8 @@ async def _save(
         return _as_written(body.document())
     try:
         await files.save(roster, [Change(body.id, each) for each in said], made)
-    except files.OutOfDateError:
-        raise  # made again from the start (`_again_if_out_of_date`)
+    except files.OutOfDateError, read_only.ReadOnlyError:
+        raise  # made again from the start (`_again_if_out_of_date`), or refused before any commit: 503 (`app.api`)
     except files.UncarriedError as ex:
         _LOGGER.warning("roster: %s, so %s was not changed", ex, body.id)
         quart.abort(409, description=f"{ex}. Nothing was changed: the file has to be put right in svn first")

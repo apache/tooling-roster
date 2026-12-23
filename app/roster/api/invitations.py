@@ -35,6 +35,7 @@ from asfauthz.quart import access
 from asfauthz.quart.api import API
 from asfauthz.quart.service_http import RefusedError
 
+from app import read_only
 from app.directory import client as directory
 from app.roster import invitations, store
 from app.roster.feed import seed_if_needed
@@ -140,6 +141,7 @@ async def _drafted(body_id: str, data: Inviting) -> tuple[Body, Reader, Invitati
 
 
 @API.route("/roster/record/<body_id>/invitations/draft", methods=["POST"])
+@read_only.let_through  # a preview, which keeps nothing
 @quart_schema.validate_request(Inviting)
 async def draft_invitation(body_id: str, data: Inviting) -> tuple[dict[str, Any], int]:
     """The mail as it would go, for the member to read before sending it. Nothing is kept."""

@@ -71,5 +71,5 @@ def test_a_new_database_and_one_copied_whole_reach_head(tmp_path, record: bool, 
 
     engine = sqlalchemy.create_engine(f"sqlite:///{path}")
     with engine.connect() as connection:
-        assert connection.execute(sqlalchemy.text("SELECT version_num FROM alembic_version")).scalar() == "0008"
+        assert connection.execute(sqlalchemy.text("SELECT version_num FROM alembic_version")).scalar() == "0009"
     engine.dispose()
