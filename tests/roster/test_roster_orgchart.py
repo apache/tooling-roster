@@ -397,6 +397,38 @@ def test_an_assistant_with_no_line_reports_by_default_to_the_body_it_assists(nam
     assert _line(entry) == (principal, "default")
 
 
+@pytest.mark.parametrize(
+    ("principal", "assistant"),
+    [
+        ("Vice President, W3C Relations", "Assistant Vice President, W3C Relations"),
+        ("V.P. W3C Relations", "Assistant V.P. W3C Relations"),
+        ("W3C Relations ", "Assistant V.P. W3C Relations"),
+    ],
+    ids=["Vice President, on both", "V.P. on both", "a trailing space"],
+)
+def test_an_assistant_finds_its_principal_whatever_title_either_name_leads_with(principal: str, assistant: str) -> None:
+    bodies = [
+        Body(id="w3c", kind=Kind.ADDITIONAL_OFFICE, name=principal),
+        Body(id="assistant", kind=Kind.ADDITIONAL_OFFICE, name=assistant),
+    ]
+
+    entry = next(entry for entry in orgchart.chart(bodies) if entry["id"] == "assistant")
+
+    assert _line(entry) == ("w3c", "default")
+
+
+def test_an_assistant_of_a_name_two_bodies_have_reports_to_the_office() -> None:
+    bodies = [
+        Body(id="aa-legal", kind=Kind.BOARD_COMMITTEE, name="Legal Affairs"),
+        Body(id="zz-legal", kind=Kind.ADDITIONAL_OFFICE, name="Legal Affairs"),
+        Body(id="assistant", kind=Kind.ADDITIONAL_OFFICE, name="Assistant V.P. Legal Affairs"),
+    ]
+
+    entry = next(entry for entry in orgchart.chart(bodies) if entry["id"] == "assistant")
+
+    assert _line(entry) == ("zz-legal", "default")
+
+
 def test_an_office_with_no_line_reports_by_default_to_the_board_and_a_resolution_s_line_wins() -> None:
     bodies = [
         Body(id="rai", kind=Kind.ADDITIONAL_OFFICE, name="Responsible AI"),

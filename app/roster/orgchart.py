@@ -88,8 +88,25 @@ def _by_default(body: Body, named: dict[str, str]) -> str:
     """The line an office no decision gave one, and its kind gives none, has by default: an assistant's to the body
     it is the assistant of, by name, and every other's to the board."""
     assistant = _RE_ASSISTANT.match(body.name)
-    principal = named.get(assistant["of"].casefold()) if assistant is not None else None
-    return principal if principal is not None and principal != body.id else BOARD
+    principal = named.get(_bare(assistant["of"])) if assistant is not None else None
+    return principal or BOARD
+
+
+_RE_TITLE: Final[re.Pattern[str]] = re.compile(r"^(?:V\.\s*P\.|Vice\s+President,?)\s*", re.IGNORECASE)
+"""A title an office's name may lead with: "Vice President, W3C Relations" is the body "W3C Relations" names."""
+
+
+def _bare(name: str) -> str:
+    """A body's name as an assistant's name says it: without a leading "V.P." or "Vice President,", in any case."""
+    return _RE_TITLE.sub("", name.strip()).casefold()
+
+
+def _named(charted: list[Body]) -> dict[str, str]:
+    """Each body by its bare name, an office before a committee of the same name: an assistant assists an officer."""
+    named: dict[str, str] = {}
+    for body in sorted(charted, key=lambda b: not b.kind.is_office):
+        named.setdefault(_bare(body.name), body.id)
+    return named
 
 
 def _entry(body: Body, current: set[str], named: dict[str, str]) -> dict[str, Any]:
@@ -123,7 +140,7 @@ def chart(bodies: Iterable[Body]) -> list[dict[str, Any]]:
         (body for body in bodies if body.current and body.kind in CHARTED), key=lambda b: (b.name.casefold(), b.id)
     )
     current = {body.id for body in charted}
-    named = {body.name.casefold(): body.id for body in charted}
+    named = _named(charted)
     board = next((body for body in charted if body.kind == Kind.BOARD), None) or Body(
         id=BOARD, kind=Kind.BOARD, name=BOARD_NAME
     )
