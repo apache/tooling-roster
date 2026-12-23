@@ -55,7 +55,7 @@ from app.actions.board_record_client import (
     TERMINATE,
     TERMINATE_OFFICE,
 )
-from app.roster import change_feed, changes, files, readback, reporting_lines, store, working_copy
+from app.roster import change_feed, changes, files, former_ids, readback, reporting_lines, store, working_copy
 from app.roster import service as roster_service
 from app.roster.record import BOARD
 from app.roster.store import Change
@@ -216,7 +216,7 @@ def apply_document(
 
     A line not kept is not a refusal. The apply sets aside a resolution its trial of the record refuses
     any of (`trial`), and a missing line is never a reason the resolution was not carried out."""
-    on = document["meeting"]
+    on, document = document["meeting"], former_ids.followed(document, roster.bodies)
     made: list[Change] = []
     vacated: list[str] = []
     refused: list[str] = []
