@@ -30,11 +30,11 @@ import quart
 import quart_schema
 import sqlalchemy
 
-from app import config, db
+from app import config, db, read_only
 from app.db.models import DBBase
 from app.roster import roles
 
-from . import ADMIN
+from . import ADMIN, banner_page
 from . import server_log as logs
 
 _STARTED: Final = time.monotonic()
@@ -70,6 +70,8 @@ async def server_status() -> str:
             ("Directory", app_config.directory.url),
             ("Board records", app_config.board_records.url),
             ("Secretary", f"{roles.secretaries_read()} read from the roster"),
+            ("Read-only", banner_page.read_only_row(await read_only.state())),
+            ("Writes under way", banner_page.writes_under_way()),
         ],
     )
 
@@ -84,6 +86,7 @@ BROWSABLE: Final[dict[str, tuple[str, ...]]] = {
     # not `document` nor `layout`, which hold every person on the body and in the files
     "rosterbody": ("id", "kind", "current", "updated_at"),
     "rosterlayout": ("name", "read_at"),
+    "systembanner": ("id", "message", "read_only", "set_by", "set_at"),
 }
 """Each table an admin may browse, with the columns shown. Name no column holding personal data: a
 name, an address, anything from a document."""

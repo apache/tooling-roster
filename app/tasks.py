@@ -29,7 +29,7 @@ from typing import TYPE_CHECKING, Any, Final
 import quart_tasks
 from asfauthz.quart.service_http import RefusedError, UnavailableError
 
-from app import optional, pubsub, roster_working_copy, serving
+from app import optional, pubsub, read_only, roster_working_copy, serving
 from app.roster import change_feed, feed, files, notices, roles, working_copy
 
 if TYPE_CHECKING:
@@ -100,8 +100,10 @@ async def catch_up_and_read_the_roles_again() -> None:
 
 
 @TASKS.cron("15 3 * * *")
+@read_only.held
 async def check_roster_against_the_files() -> None:
-    """Once a day, as BAT's task of the same name: read the roster again from its files and round-trip them."""
+    """Once a day, as BAT's task of the same name: read the roster again from its files and round-trip them. Not
+    while the roster is read-only: the reading writes the record, and the next day's reads what changed since."""
     await feed.reread()
     await files.round_trip()
 

@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING, Final
 import sqlmodel
 from sqlmodel import col
 
+from app import read_only
 from app.roster import database
 from app.roster.record import What
 from app.roster.tables import (
@@ -41,6 +42,7 @@ from app.roster.tables import (
     RosterLayout,
     RosterReadback,
     RosterReading,
+    SystemBanner,
 )
 
 if TYPE_CHECKING:
@@ -426,7 +428,9 @@ async def get_feed_consumptions(consumer: str | None = None) -> Sequence[FeedCon
 async def record_feed_consumption(
     consumer: str, agenda_id: str, sequence: int, state: ConsumptionState, detail: str | None = None
 ) -> None:
-    """Record what a consumer made of one publication, replacing an earlier attempt."""
+    """Record what a consumer made of one publication, replacing an earlier attempt. Not while the roster is
+    read-only: a catch-up the switch meets half way stops there, its place as it was (`read_only.held`)."""
+    await read_only.refuse_to_write()
     async with database.session() as session:
         statement = sqlmodel.select(FeedConsumption).where(
             FeedConsumption.consumer == consumer,
@@ -454,4 +458,41 @@ async def rekey_feed_consumptions(old_agenda_id: str, new_agenda_id: str) -> Non
             .where(col(FeedConsumption.agenda_id) == old_agenda_id)
             .values(agenda_id=new_agenda_id)
         )
+        await session.commit()
+
+
+# --- the banner, and the read-only switch (`app.read_only`) ---------------------------------
+
+
+async def get_system_banner() -> SystemBanner | None:
+    """The banner in force: the newest row, or None where no admin has set one."""
+    async with database.session() as session:
+        statement = sqlmodel.select(SystemBanner).order_by(col(SystemBanner.id).desc()).limit(1)
+        return (await session.execute(statement)).scalars().one_or_none()
+
+
+async def get_system_banner_history(limit: int = 20) -> list[SystemBanner]:
+    """The messages set before, newest first, each once - the newest row that said it - for an admin to use again.
+    An empty message is a clear, and nothing to use again."""
+    async with database.session() as session:
+        newest = (
+            sqlmodel.select(sqlmodel.func.max(SystemBanner.id))
+            .where(SystemBanner.message != "")
+            .group_by(col(SystemBanner.message))
+        )
+        statement = (
+            sqlmodel.select(SystemBanner).where(col(SystemBanner.id).in_(newest)).order_by(col(SystemBanner.id).desc())
+        )
+        return list((await session.execute(statement.limit(limit))).scalars().all())
+
+
+async def get_system_banner_by_id(banner_id: int) -> SystemBanner | None:
+    async with database.session() as session:
+        return await session.get(SystemBanner, banner_id)
+
+
+async def set_system_banner(message: str, read_only: bool, set_by: str) -> None:
+    """Put a banner in force, as a new row. An empty message with `read_only` off clears it."""
+    async with database.session() as session:
+        session.add(SystemBanner(message=message, read_only=read_only, set_by=set_by))
         await session.commit()

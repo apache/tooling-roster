@@ -327,3 +327,21 @@ async def test_an_offices_advisory_committee_round_trips(files) -> None:
 
     assert bodies["treasurer"].members() == ["jorn"]
     assert rendering.render_txt(bodies, layout) == files.path.read_text(encoding="utf-8")
+
+
+async def test_an_office_known_by_an_alias_is_one_body_with_the_yaml_entry_of_that_id(files) -> None:
+    """As Responsible AI is: committee-info.yaml keeps it as `rai`, which its name does not slugify to. Read under
+    its name's slug, the office was one body, and the yaml entry of `rai` another, a board committee nobody holds."""
+    txt = files.path.read_text(encoding="utf-8")
+    files.path.write_text(txt.replace("W3C Relations", "Responsible AI"), encoding="utf-8")
+    yaml_text = files.yaml_path.read_text(encoding="utf-8")
+    files.yaml_path.write_text(
+        yaml_text.replace("  w3crelations:\n    :name: W3C Relations", "  rai:\n    :name: Responsible AI"),
+        encoding="utf-8",
+    )
+
+    bodies, _ = await _read(files)
+
+    named = sorted((body.id, body.kind) for body in bodies.values() if body.name == "Responsible AI")
+    assert named == [("rai", Kind.ADDITIONAL_OFFICE)]
+    assert bodies["rai"].holder == "eberzins"

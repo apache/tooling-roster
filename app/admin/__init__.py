@@ -15,7 +15,8 @@
 # specific language governing permissions and limitations
 # under the License.
 
-"""The admin pages: server status and the data browser, for the Admin role alone."""
+"""The admin pages: server status, the data browser, the server log, the roster's operations, and the banner and
+read-only switch, for the Admin role alone."""
 
 import quart
 from asfauthz.quart.access import reader_or_abort, role_refusal
@@ -33,4 +34,4 @@ async def check_authorization() -> None:
         quart.abort(403, description=role_refusal([Role.ADMIN], "see the admin pages"))
 
 
-from . import roster_operations, routes
+from . import banner_page, roster_operations, routes
