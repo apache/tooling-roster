@@ -14,7 +14,7 @@
 # KIND, either express or implied.  See the License for the
 # specific language governing permissions and limitations
 # under the License.
-"""Migration 0009: the office Responsible AI, kept under the slug of its name, moves to `rai`, the id committee-info.yaml
+"""Migration 0010: the office Responsible AI, kept under the slug of its name, moves to `rai`, the id committee-info.yaml
 and the alias table give it, remembering the old one; the board committee the yaml's entry was read as goes, with
 its events. A record without the office is not changed, and one with anything else under `rai` stops the migration."""
 
@@ -59,8 +59,8 @@ ASSISTANT: dict[str, Any] = {
 }
 
 
-def _at_0008(path: pathlib.Path, *documents: dict[str, Any]) -> sqlalchemy.Engine:
-    alembic.command.upgrade(db.alembic_config(path), "0008")
+def _at_0009(path: pathlib.Path, *documents: dict[str, Any]) -> sqlalchemy.Engine:
+    alembic.command.upgrade(db.alembic_config(path), "0009")
     engine = sqlalchemy.create_engine(f"sqlite:///{path}")
     with engine.begin() as connection:
         for document in documents:
@@ -93,9 +93,9 @@ def _events(engine: sqlalchemy.Engine) -> list[str]:
 
 
 def test_the_office_moves_to_rai_and_the_board_committee_of_that_id_goes(tmp_path) -> None:
-    engine = _at_0008(tmp_path / "roster.db", OFFICE, PHANTOM, ASSISTANT)
+    engine = _at_0009(tmp_path / "roster.db", OFFICE, PHANTOM, ASSISTANT)
 
-    alembic.command.upgrade(db.alembic_config(tmp_path / "roster.db"), "0009")
+    alembic.command.upgrade(db.alembic_config(tmp_path / "roster.db"), "0010")
 
     bodies = _bodies(engine)
     events = _events(engine)
@@ -114,9 +114,9 @@ def test_the_office_moves_to_rai_and_the_board_committee_of_that_id_goes(tmp_pat
 
 
 def test_the_office_moves_where_the_record_holds_nothing_under_rai(tmp_path) -> None:
-    engine = _at_0008(tmp_path / "roster.db", OFFICE)
+    engine = _at_0009(tmp_path / "roster.db", OFFICE)
 
-    alembic.command.upgrade(db.alembic_config(tmp_path / "roster.db"), "0009")
+    alembic.command.upgrade(db.alembic_config(tmp_path / "roster.db"), "0010")
 
     bodies = _bodies(engine)
     engine.dispose()
@@ -135,10 +135,10 @@ def test_the_office_moves_where_the_record_holds_nothing_under_rai(tmp_path) -> 
     ids=["no bodies", "no office", "office ended", "another name"],
 )
 def test_a_record_without_the_office_is_not_changed(tmp_path, documents: tuple[dict[str, Any], ...]) -> None:
-    engine = _at_0008(tmp_path / "roster.db", *documents)
+    engine = _at_0009(tmp_path / "roster.db", *documents)
     before = (_bodies(engine), _events(engine))
 
-    alembic.command.upgrade(db.alembic_config(tmp_path / "roster.db"), "0009")
+    alembic.command.upgrade(db.alembic_config(tmp_path / "roster.db"), "0010")
 
     after = (_bodies(engine), _events(engine))
     engine.dispose()
@@ -155,10 +155,10 @@ def test_a_record_without_the_office_is_not_changed(tmp_path, documents: tuple[d
     ids=["chaired", "with members", "a PMC"],
 )
 def test_anything_else_under_rai_stops_the_migration(tmp_path, rai: dict[str, Any]) -> None:
-    engine = _at_0008(tmp_path / "roster.db", OFFICE, rai)
+    engine = _at_0009(tmp_path / "roster.db", OFFICE, rai)
 
     with pytest.raises(RuntimeError, match="move one of them by hand"):
-        alembic.command.upgrade(db.alembic_config(tmp_path / "roster.db"), "0009")
+        alembic.command.upgrade(db.alembic_config(tmp_path / "roster.db"), "0010")
 
     bodies = _bodies(engine)
     engine.dispose()

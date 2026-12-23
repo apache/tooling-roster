@@ -16,8 +16,8 @@
 # under the License.
 """Responsible AI kept under the id committee-info.yaml gives it
 
-Revision ID: 0009
-Revises: 0008
+Revision ID: 0010
+Revises: 0009
 
 The record kept the office Responsible AI under the slug of its name, `responsibleai`, and read committee-info.yaml's
 entry `rai` as a board committee of its own, which nobody holds. The alias table now reads both as one office `rai`,
@@ -43,8 +43,8 @@ import sqlalchemy as sa
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = "0009"
-down_revision: str | None = "0008"
+revision: str = "0010"
+down_revision: str | None = "0009"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

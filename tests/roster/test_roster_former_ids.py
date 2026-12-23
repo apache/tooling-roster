@@ -15,7 +15,7 @@
 # specific language governing permissions and limitations
 # under the License.
 
-"""A body the record moved to another id, as migration 0009 moved Responsible AI from `responsibleai` to `rai`: read
+"""A body the record moved to another id, as migration 0010 moved Responsible AI from `responsibleai` to `rai`: read
 again from the files under its new id, it keeps what only the record holds and is no change the board decides; its
 history is found under the id it had; and a document of the board records feed that names the old id is laid over
 the body (`feed.apply_document`)."""
