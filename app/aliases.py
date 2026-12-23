@@ -250,6 +250,13 @@ def _get() -> CommitteeAliases:
     return _ALIASES
 
 
+def table() -> dict[str, dict[str, str | list[str]]]:
+    """aliases.yaml as it is read, `{committees, offices, tlps}`, each id with its name or names - what
+    `GET /api/roster/aliases` answers, so that BAT and the directory read the names this file gives without a
+    copy of their own. The file alone: what committee-info.yaml and podlings.xml fold in is not in it."""
+    return _get().model_dump(include={"committees", "offices", "tlps"})
+
+
 def fold_previous_names(renamed: Iterable[tuple[str, str, str]]) -> None:
     """Take `(id, the name now, the name then)` from committee-info.yaml as further spellings.
 
