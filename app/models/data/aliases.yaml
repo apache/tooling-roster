@@ -64,6 +64,10 @@ offices:
   w3crelations:
     - 'W3C Relations'
     - 'W3C'
+  # its whole name slugifies to an id nobody types: committee-info.yaml and Whimsy know it as rai
+  rai:
+    - 'Responsible AI'
+    - 'Responsible AI Advisory Committee'
   # established 2026-11-18 (special order 7C): its whole name slugifies to an id nobody types,
   # and the acronym is what it is known by
   ospo:
