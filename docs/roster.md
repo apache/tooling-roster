@@ -66,6 +66,7 @@ The write API is open to read for anyone signed in. Who may write depends on the
 | `GET` | `/api/roster/podlings` | every podling in the Incubator's register, incubating or not - see "What the rest of BAT reads", below; 503 where the register cannot be read | anyone signed in |
 | `GET` | `/api/roster/projects` | `[{id, name, kind}]`, `kind` `pmc` or `podling`: every PMC under its id in the record, and every incubating podling, in name order - what a person may name on an ICLA; 503 where either cannot be read | anybody, without a session |
 | `GET` | `/api/roster/orgchart` | `[{id, name, kind, holder, reports_to, basis}]`: the board, and every current office, board committee and President's committee, with whom each reports to and where that comes from - see "The org chart", below; 503 before the record is first read | anybody, without a session |
+| `GET` | `/api/roster/aliases` | `{committees, offices, tlps}`, each `{id: name or [names]}`: aliases.yaml as the roster reads it - see "The alias table", below | anybody, without a session |
 | `GET` | `/api/roster/bodies` | every body section 1 lists today, with its people by uid - see "What BAT core loads", below; 503 where committee-info cannot be read; `?recorded=true` for the record as last read | anyone signed in |
 | `GET` | `/api/roster/changes?after=<id>&limit=<n>` | the change log after a cursor, `[{id, body_id, body_kind, body_name, change, uid, detail, source, by, publication, vote, at}]` in the order the roster made the changes, at most 1000 at a time - what the directory service reads, through `app/roster/client.py` | the Secretary, an admin |
 | `POST` | `/api/roster/record/<id>/pmc` | `{uid, joined?}` - today where `joined` is left out | the Secretary, an admin, a PMC's chair |
@@ -505,6 +506,18 @@ does `scripts/check-minutes-index.py`, for who each snapshot of committee-info.t
 chair or holder (`bodies.holders_in`), read leniently: an old snapshot the record would refuse is still
 read whole. The rest of BAT - the apply's committee changes, and the script that checks committee-info
 against itself - still reads the files, and moves next.
+
+### The alias table
+
+aliases.yaml maps the names the record writes a body by to the body's id: "Brand Management" to `brand`,
+both names of Responsible AI to `rai`, whose name slugifies to an id nobody types. A reader matches a name
+the way `app.aliases` does: with "VP of" and "PMC:" taken off and the case folded (`_lookup_key`), neither of
+which is in the table. The roster owns the bodies and their ids, so it owns the table (apache/tooling-migration#82): its
+copy is the one people edit, and `GET /api/roster/aliases` (`app/roster/api/aliases.py`) answers it to
+anybody, in the file's own shape and sections, for BAT and the directory to read in place of a copy of
+their own. The answer is the file alone: what committee-info.yaml and podlings.xml fold in (above) is not
+in it, and neither is a body's former id. It changes only when the roster is deployed with another file, so
+a reader may keep it for an hour.
 
 ### What BAT core loads
 
