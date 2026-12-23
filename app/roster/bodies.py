@@ -33,7 +33,7 @@ import pydantic
 import yaml
 from asfauthz.quart.service_http import UnavailableError
 
-from app import config, slugs
+from app import config, read_only, slugs
 from app.committee_info_file.parser import CommitteeInfoParser
 from app.roster import committee_info, names, record, rendering, store, working_copy
 
@@ -258,9 +258,13 @@ async def current(*, recorded: bool = False) -> Current:
 async def read_again() -> None:
     """`feed.reread`, for a caller that wants a newer reading and not the roster: files that cannot be read into
     a record are logged, not raised, and leave the last reading in place (`client.refresh`, and the route that
-    answers it)."""
+    answers it). Nothing while the roster is read-only, since a reading writes the record: the last reading stays in
+    place, as where the files cannot be read."""
     from app.roster import feed
 
+    if (reason := await read_only.refusal()) is not None:
+        _LOGGER.info("roster: read-only, not reading the files again (%s)", reason)
+        return
     try:
         await feed.reread()
     except READING_ERRORS as error:

@@ -412,6 +412,38 @@ summary {
   border-radius: 4px;
 }
 
+/* The banner an admin sets on /admin/banner (app/read_only.py): a standing notice (design
+   book chapter 14), above the page head on every page and never dismissed. A notice is
+   information, on the navy tint with a hairline; read-only is waiting - nothing is wrong,
+   and nothing can be changed until an admin says so - on the amber tint with the 2px edge
+   of a standing notice, quieter than the dev banner's red, which says the data is not real. */
+.site-banner {
+  display: flex;
+  align-items: baseline;
+  gap: var(--bat-space-2);
+  max-width: 46rem;
+  border: 1px solid var(--bat-navy);
+  background: var(--bat-tint-action);
+  color: var(--bat-ink);
+  padding: var(--bat-space-3) var(--bat-space-4);
+  margin: var(--bat-space-2) 0;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+
+.site-banner-read-only {
+  border: 2px solid var(--bat-awaiting);
+  background: var(--bat-tint-awaiting);
+}
+
+.site-banner .bi {
+  color: var(--bat-navy);
+}
+
+.site-banner-read-only .bi {
+  color: var(--bat-amber-text);
+}
+
 footer {
   padding: 1rem;
   background-color: var(--bat-plate);
@@ -1005,6 +1037,7 @@ body.bat-drawer-open .bat-backdrop {
   .bat-drawer-brand,
   footer,
   .warning-banner,
+  .site-banner,
   .btn,
   button,
   .modal {

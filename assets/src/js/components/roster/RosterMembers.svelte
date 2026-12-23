@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Alert, Button, Input, Label, Modal, ModalBody, ModalFooter, ModalHeader } from '@sveltestrap/sveltestrap';
   import PersonSearch from '@/js/components/roster/PersonSearch.svelte';
+  import RosterPmcSeat from '@/js/components/roster/RosterPmcSeat.svelte';
   import type { User } from '@/js/libs/accounts';
   import {
     currentMembers,
@@ -441,38 +442,7 @@
         {#if list === 'committers' && isSelf(leaving.uid) && !onThePmc}Your access to {bodyName} ends.{/if}
       </p>
       {#if isSelf(leaving.uid) && onThePmc}
-        <fieldset class="mb-3">
-          <legend class="fs-6 mb-1">Your seat on the PMC</legend>
-          <div class="form-check">
-            <input
-              class="form-check-input"
-              type="radio"
-              name="roster-pmc-too"
-              id="roster-pmc-stay"
-              value={false}
-              bind:group={pmcToo}
-              aria-describedby="roster-pmc-stay-access" />
-            <label class="form-check-label" for="roster-pmc-stay">Stay on the PMC</label>
-            <div class="bat-roster-hint mt-0" id="roster-pmc-stay-access">
-              You keep your access to {bodyName}, as a member of its PMC.
-            </div>
-          </div>
-          <div class="form-check">
-            <input
-              class="form-check-input"
-              type="radio"
-              name="roster-pmc-too"
-              id="roster-pmc-leave"
-              value={true}
-              bind:group={pmcToo}
-              disabled={pmcTooWhyNot !== undefined}
-              aria-describedby="roster-pmc-leave-why" />
-            <label class="form-check-label" for="roster-pmc-leave">Leave the PMC too</label>
-            <div class="bat-roster-hint mt-0" id="roster-pmc-leave-why">
-              {pmcTooWhyNot ?? `Your access to ${bodyName} ends.`}
-            </div>
-          </div>
-        </fieldset>
+        <RosterPmcSeat {bodyName} whyNot={pmcTooWhyNot} bind:pmcToo />
       {/if}
       <Label for="roster-{list}-left">Left</Label>
       <Input

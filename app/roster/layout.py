@@ -69,7 +69,7 @@ _YAML_VALUES: Final[dict[str, Callable[[Body], Any]]] = {
     ":retired": lambda body: _month(body.office_since if body.kind.is_office else body.retired),
     ":retired_date": lambda body: _day(body.office_since if body.kind.is_office else body.retired),
     ":merged_into": lambda body: body.merged_into,
-    ":previous_name": lambda body: body.former[-1].name if body.former else None,
+    ":previous_name": lambda body: next((f.name for f in reversed(body.former) if f.name != body.name), None),
     ":comment": lambda body: body.comment,
 }
 """The yaml keys the record accounts for, in the order `CommitteeInfoYaml.add_pmc` and `retire_pmc`
@@ -78,7 +78,10 @@ is carried verbatim, and named by `gaps` unless it is one of `CARRIED_KEYS`.
 
 An office ending renders no `:retired`: `TerminateOffice` writes the text file only, and the yaml entry
 an office shares its id with - the committee of the same name - says nothing about it. An office a committee
-became renders that committee's retirement, the day it became the office (`Body.office_since`)."""
+became renders that committee's retirement, the day it became the office (`Body.office_since`).
+
+`:previous_name` is the newest name the body went by that is not its name now: a former entry under its own name
+is an id it moved from, as Responsible AI moved from `responsibleai` (migration 0010), and no name it had."""
 
 YAML_KEYS: Final[tuple[str, ...]] = tuple(_YAML_VALUES)
 

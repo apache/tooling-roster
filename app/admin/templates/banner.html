@@ -1,0 +1,145 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}
+  Banner and read-only
+{% endblock title %}
+
+{% block page_title %}
+  Banner and read-only
+{% endblock page_title %}
+
+{#
+  The banner on every page and the read-only switch (app/admin/banner_page.py, app/read_only.py), as the operations
+  page lays itself out: one card for what is in force, one for the form that changes it, and one for the messages
+  set before. The form is one column at the prose measure, each control with its label (design book §13); the
+  history is a data table in its wrapper (§15).
+#}
+
+{% block content %}
+  <div class="container-fluid">
+    <div class="row gy-3 py-2">
+      <div class="col-12 col-xl-8">
+        <section class="card" id="banner-now" aria-labelledby="banner-now-title">
+          <div class="card-header">
+            <h2 class="card-title fs-4 mb-0" id="banner-now-title">Now</h2>
+          </div>
+          <div class="card-body">
+            <p data-testid="banner-state">
+              {% if state.read_only %}
+                The roster is <strong>read-only</strong>, {{ "by the file" if state.by_file else "set here" }}.
+              {% else %}
+                The roster is writable.
+              {% endif %}
+            </p>
+            <p>
+              {% if state.message %}
+                The banner says: {{ state.message }}
+              {% else %}
+                No banner is shown.
+              {% endif %}
+              {% if current %}Last set by {{ current.set_by }} on {{ current.set_at.strftime("%Y-%m-%d %H:%M") }} UTC.{% endif %}
+            </p>
+            <p data-testid="writes-under-way">Writes under way: {{ under_way }}.</p>
+            <p class="mb-0">
+              <span class="font-monospace">{{ flag_file }}</span>
+              {% if state.by_file %}
+                exists, so the roster is read-only whatever is set here, and the banner cannot be changed. Remove the
+                file on the server to make the roster writable.
+              {% else %}
+                does not exist. An operator can create it to make the roster read-only without this page, while the
+                database is copied; its text is the reason. Copy the database once no write is under way.
+              {% endif %}
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <div class="col-12 col-xl-8">
+        <section class="card" id="banner-change" aria-labelledby="banner-change-title">
+          <div class="card-header">
+            <h2 class="card-title fs-4 mb-0" id="banner-change-title">Change it</h2>
+          </div>
+          <div class="card-body">
+            <p>
+              The banner is shown at the top of every page. Make the roster read-only to refuse every change while you
+              work on it: the write API, the operations, the catch-ups on the board records feed and on the roster's
+              changes, and the reading of committee-info. Saving waits until the writes under way are done. The
+              banner then gives the reason, and so does each refused change. Reading goes on as usual. Made writable
+              here, the roster catches up at once.
+            </p>
+            <form method="post" action="{{ url_for('.set_banner') }}" id="banner-form">
+              <div class="mb-3">
+                <label for="banner-message" class="form-label">Message</label>
+                <textarea class="form-control"
+                          id="banner-message"
+                          name="message"
+                          rows="3"
+                          maxlength="{{ max_message }}"
+                          aria-describedby="banner-message-help">{{ draft_message }}</textarea>
+                <div id="banner-message-help" class="form-text">
+                  Plain text, on one line. While the roster is read-only it is the reason given; leave it empty for a
+                  general one.
+                </div>
+              </div>
+              <div class="form-check mb-3">
+                <input class="form-check-input"
+                       type="checkbox"
+                       id="banner-read-only"
+                       name="readonly"
+                       {% if draft_read_only %}checked{% endif %} />
+                <label class="form-check-label" for="banner-read-only">Make the roster read-only</label>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-primary" name="action" value="save">Save the banner</button>
+                <button type="submit"
+                        class="btn btn-outline-secondary"
+                        name="action"
+                        value="clear">Clear the banner</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </div>
+
+      <div class="col-12 col-xl-8">
+        <section class="card" id="banner-history" aria-labelledby="banner-history-title">
+          <div class="card-header">
+            <h2 class="card-title fs-4 mb-0" id="banner-history-title">Set before</h2>
+          </div>
+          <div class="card-body">
+            {% if history %}
+              <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                  <thead>
+                    <tr>
+                      <th scope="col">Message</th>
+                      <th scope="col" class="text-nowrap">Read-only</th>
+                      <th scope="col">Set</th>
+                      <th scope="col">
+                        <span class="visually-hidden">Use</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for row in history %}
+                      <tr>
+                        <td class="text-break">{{ row.message }}</td>
+                        <td>{{ "yes" if row.read_only else "no" }}</td>
+                        <td class="text-nowrap">{{ row.set_by }}, {{ row.set_at.strftime("%Y-%m-%d") }}</td>
+                        <td class="text-nowrap">
+                          <a href="{{ url_for('.banner', reuse=row.id) }}">Use again</a>
+                        </td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% else %}
+              <p class="mb-0">No banner has been set yet. Each one you save is listed here, to use again.</p>
+            {% endif %}
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+{% endblock content %}

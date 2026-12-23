@@ -42,7 +42,7 @@ from asfauthz.quart.service_http import UnavailableError
 from asfauthz.roles import Role
 from sqlmodel import col
 
-from app import config, mail
+from app import config, mail, read_only
 from app.loop_lock import LoopLock
 from app.roster import database
 from app.roster.record import Kind, private_list
@@ -209,8 +209,9 @@ def _can_send() -> bool:
     return config.get().smtp is not None or config.get().base.dev_mode
 
 
-# one invitation at a time: two members inviting one candidate at once would otherwise both send
-_INVITING: Final = LoopLock()
+INVITING: Final = LoopLock()
+"""One invitation at a time: two members inviting one candidate at once would otherwise both send. The read-only
+switch waits for it too (`app.admin.banner_page`)."""
 
 
 async def _send(invitation: Invitation, body: Body, inviter: str) -> None:
@@ -233,7 +234,9 @@ async def _send(invitation: Invitation, body: Body, inviter: str) -> None:
 async def invite(invitation: Invitation, body: Body, inviter: str) -> Invitation:
     """Send the invitation from the member who made it, the private list copied, and keep it. With no mail
     server it is kept and not sent, for the member to send; a mail server that refuses it keeps nothing."""
-    async with _INVITING:
+    async with INVITING:
+        # once, before the mail and the row: a mail that went is kept, whatever the switch says since
+        await read_only.refuse_to_write()
         await _refuse_a_second(body, invitation.email or "")
         if _can_send():
             await _send(invitation, body, inviter)
@@ -259,6 +262,7 @@ there is nothing left to send them."""
 
 
 async def _moved(invitation_id: str, state: str, *, uid: str | None = None) -> Invitation:
+    await read_only.refuse_to_write()
     async with database.session() as session:
         invitation = await session.get(Invitation, invitation_id)
         if invitation is None:

@@ -10,9 +10,9 @@
 
 {#
   Whom each office and committee reports to, as nested lists drawn as a tree: each body under the one it
-  reports to, by kind and then by name (app/client/orgchart.py). A line a resolution set and a line the
-  body's kind gives it read the same, since both are the line. What cannot be placed under the board is
-  in a section of its own, with the reason.
+  reports to, by kind and then by name (app/client/orgchart.py). A line a resolution set, a line the
+  body's kind gives it and a line by default (app/roster/orgchart.py) read the same; the lead says what a
+  default is. What cannot be placed under the board is in a section of its own, with the reason.
 #}
 
 {% macro holder(node) -%}
@@ -102,7 +102,8 @@
             <div class="card-body">
               <p class="bat-orgchart-lead">
                 Each office and committee is under the one it reports to: as a board resolution set it, or
-                where none did, as its kind of office or committee does.
+                where none did, as its kind of office or committee does. Where neither says, an assistant is
+                under the office it assists, and any other office under the board.
               </p>
               <ul class="bat-orgchart bat-orgchart-root">
                 <li data-orgchart-body="{{ drawn.chart.board.id }}">{{ node(drawn.chart.board) }}</li>
