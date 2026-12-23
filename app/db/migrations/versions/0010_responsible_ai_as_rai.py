@@ -26,11 +26,15 @@ first reading: it remembers `responsibleai` as its former id, and every office w
 ends at `rai`. The office's events, changes and readbacks stay under `responsibleai`, by which its former id finds
 them.
 
-The board committee `rai` is removed, and the events logged under it go with it: the events of a body are found
-under each id it has had, and those under `responsibleai` would end where the first event under `rai` begins
-(`service.get_body_events`). Its changes and readbacks stay, as the roster's feed and the Secretary read them. A record
-without the office - every instance but the one that read it, and the test fixture - is not changed; one with
-anything under `rai` but that board committee stops here, rather than have it overwritten.
+The board committee `rai` is removed, and what the record logged of it goes with it, so that it is not read as the
+office's under the office's new id (`_phantom_rows_removed`). A record without the office - every instance but the
+one that read it, and the test fixture - is not changed; one with anything under `rai` but that board committee
+stops here, rather than have it overwritten.
+
+The downgrade changes nothing: the office stays `rai`, and the board committee and its rows are not put back. So a
+rollback after this has run - the downgrade to 0009, then the code before the alias - brings the duplicate back: without
+the alias, the files read as the office `responsibleai` and a board committee `rai` again. Moving it again then takes
+a migration of its own, since this one has run.
 
 Plain SQL and JSON on the tables as they are at this revision, not the app's models, which change later.
 """
@@ -93,6 +97,34 @@ def _lines_followed(connection: sa.Connection) -> None:
             )
 
 
+def _phantom_rows_removed(connection: sa.Connection) -> None:
+    """What the record logged of the board committee `rai`, all of it before the office moved there.
+
+    Its events: the events of a body are found under each id it has had, and those under `responsibleai` would end
+    where the first event under `rai` begins (`service.get_body_events`). Its changes, of kind `board-committee`,
+    which `service.get_body_changes` reads as the office's - except the first change of the log, which says where
+    the log began (`membership_log._log_began`). A consumer's place is an id it reads after
+    (`service.get_roster_changes`), which a change taken out leaves where it was. Its readbacks
+    about the board committee - kept with its kind, or kept before the kind was (`0008`) with a summary that names
+    it - which the Secretary would read as edits of the office."""
+    ids = {"id": TO}
+    connection.execute(sa.text("DELETE FROM rosterevent WHERE body_id = :id"), ids)
+    connection.execute(
+        sa.text(
+            "DELETE FROM rosterchange WHERE body_id = :id AND body_kind = 'board-committee'"
+            " AND id > (SELECT MIN(id) FROM rosterchange)"
+        ),
+        ids,
+    )
+    connection.execute(
+        sa.text(
+            "DELETE FROM rosterreadback WHERE body_id = :id AND (body_kind = 'board-committee'"
+            " OR (body_kind IS NULL AND summary LIKE '%listed as a board committee'))"
+        ),
+        ids,
+    )
+
+
 def upgrade() -> None:
     """Upgrade schema."""
     connection = op.get_bind()
@@ -106,7 +138,7 @@ def upgrade() -> None:
             f" committee committee-info.yaml's entry {TO} was read as: move one of them by hand before starting"
         )
     if phantom is not None:
-        connection.execute(sa.text("DELETE FROM rosterevent WHERE body_id = :id"), {"id": TO})
+        _phantom_rows_removed(connection)
         connection.execute(sa.text("DELETE FROM rosterbody WHERE id = :id"), {"id": TO})
     office["id"] = TO
     office["former"] = [*office.get("former", []), {"id": FROM, "name": NAME}]
@@ -118,5 +150,5 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Nothing: the office is not moved back. Under `responsibleai` again, the record would hold it under an id the
-    files no longer read it by, and the board committee it replaced was never one the board made."""
+    """Nothing: the office is not moved back, and the board committee and its rows are not put back. A rollback
+    after this has run brings the duplicate back (see the module's docstring)."""

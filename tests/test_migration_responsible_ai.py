@@ -131,8 +131,9 @@ def test_the_office_moves_where_the_record_holds_nothing_under_rai(tmp_path) -> 
         (PHANTOM,),
         ({**OFFICE, "retired": "2026-01-21"}, PHANTOM),
         ({**OFFICE, "name": "Responsible Artificial Intelligence"}, PHANTOM),
+        ({**PHANTOM, "id": "responsibleai"}, PHANTOM),
     ],
-    ids=["no bodies", "no office", "office ended", "another name"],
+    ids=["no bodies", "no office", "office ended", "another name", "not an office"],
 )
 def test_a_record_without_the_office_is_not_changed(tmp_path, documents: tuple[dict[str, Any], ...]) -> None:
     engine = _at_0009(tmp_path / "roster.db", *documents)
@@ -151,8 +152,10 @@ def test_a_record_without_the_office_is_not_changed(tmp_path, documents: tuple[d
         {**PHANTOM, "chair": "jgenender"},
         {**PHANTOM, "pmc": [{"uid": "rubys", "joined": "2025-04-16"}]},
         {**PHANTOM, "kind": "pmc", "name": "Rai"},
+        {**PHANTOM, "holder": "jgenender"},
+        {**PHANTOM, "committers": [{"uid": "rubys", "joined": "2025-04-16"}]},
     ],
-    ids=["chaired", "with members", "a PMC"],
+    ids=["chaired", "with members", "a PMC", "held", "with committers"],
 )
 def test_anything_else_under_rai_stops_the_migration(tmp_path, rai: dict[str, Any]) -> None:
     engine = _at_0009(tmp_path / "roster.db", OFFICE, rai)
@@ -163,3 +166,59 @@ def test_anything_else_under_rai_stops_the_migration(tmp_path, rai: dict[str, An
     bodies = _bodies(engine)
     engine.dispose()
     assert sorted(bodies) == ["rai", "responsibleai"]
+
+
+def _logged(
+    engine: sqlalchemy.Engine, changes: list[tuple[str, str]], readbacks: list[tuple[str, str | None, str]]
+) -> None:
+    """`changes` as `(body_id, body_kind)`, and `readbacks` as `(body_id, body_kind, summary)`, in that order."""
+    with engine.begin() as connection:
+        for body_id, kind in changes:
+            connection.execute(
+                sqlalchemy.text(
+                    "INSERT INTO rosterchange (body_id, body_kind, body_name, change, at)"
+                    " VALUES (:id, :kind, 'Responsible AI', 'established', '2026-12-02 04:15:00')"
+                ),
+                {"id": body_id, "kind": kind},
+            )
+        for body_id, kind, summary in readbacks:
+            connection.execute(
+                sqlalchemy.text(
+                    "INSERT INTO rosterreadback (body_id, body_name, change, body_kind, summary, decision_says_who,"
+                    " checked, at) VALUES (:id, 'Responsible AI', 'established', :kind, :summary, 0, 1,"
+                    " '2026-12-02 04:15:00')"
+                ),
+                {"id": body_id, "kind": kind, "summary": summary},
+            )
+
+
+def _rows(engine: sqlalchemy.Engine, query: str) -> list[tuple[Any, ...]]:
+    with engine.connect() as connection:
+        return [tuple(row) for row in connection.execute(sqlalchemy.text(query))]
+
+
+def test_the_board_committee_s_changes_and_readbacks_go_with_it(tmp_path) -> None:
+    """All but the first change of the log, which says where the log began; and a readback about the board committee
+    alone, by its kind or, kept before the kind was, by a summary that names it."""
+    engine = _at_0009(tmp_path / "roster.db", OFFICE, PHANTOM)
+    _logged(
+        engine,
+        [("rai", "board-committee"), ("responsibleai", "additional-office"), ("rai", "board-committee")],
+        [
+            ("rai", "board-committee", "Responsible AI listed"),
+            ("rai", None, "Responsible AI no longer listed as a board committee"),
+            ("rai", None, "chair none to jgenender"),
+            ("responsibleai", "additional-office", "Responsible AI listed as an additional office"),
+        ],
+    )
+
+    alembic.command.upgrade(db.alembic_config(tmp_path / "roster.db"), "0010")
+
+    changes = _rows(engine, "SELECT id, body_id FROM rosterchange ORDER BY id")
+    readbacks = _rows(engine, "SELECT body_id, summary FROM rosterreadback ORDER BY id")
+    engine.dispose()
+    assert changes == [(1, "rai"), (2, "responsibleai")]
+    assert readbacks == [
+        ("rai", "chair none to jgenender"),
+        ("responsibleai", "Responsible AI listed as an additional office"),
+    ]

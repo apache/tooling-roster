@@ -170,8 +170,9 @@ async def _saved(
 
 
 def _more_precise(kept: str | None, read: str | None) -> str | None:
-    """The record's day where the file says only its month, as `est. 06/2025` does."""
-    if kept is not None and read is not None and len(kept) > len(read) and kept.startswith(read):
+    """The record's day where the files say only its month, as `est. 06/2025` does, or say none: none written, or
+    none the reader reads, as a yaml `:established: 07/2026`. A day the files say otherwise is theirs."""
+    if kept is not None and (read is None or (len(kept) > len(read) and kept.startswith(read))):
         return kept
     return read
 
@@ -208,7 +209,7 @@ def _renamed_from(body_id: str, bodies: dict[str, Body]) -> Body | None:
 def _carry_over_body(old: Body, new: Body) -> None:
     """Committers, which the files never carry; memberships that ended on a day, which the files forget
     the moment they end; the day a membership began, where the files have no date for it, as the
-    directors table has none; the day a body was established, where the files say the month; every
+    directors table has none; the day a body was established, where the files say the month or nothing; every
     rename, with its day, where the files name one previous name and no day; and an office's line, which
     the files never carry - unless the files list it as a committee now, which has none."""
     if new.committers is None:
